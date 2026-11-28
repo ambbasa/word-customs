@@ -458,11 +458,28 @@ export function openSettlement() {
       + s.dayReviewLog.map(r => '<div>' + (r.ok ? '✓ ' : '△ ') + escapeHtml(r.visitor) + ' — 내 판정: <strong>' + escapeHtml(r.action) + '</strong> / 규정: ' + escapeHtml(r.expected) + '</div>').join('')
       + '</div></details>'
     : '';
+  // P1-1 (12차): 구제/무마 후 정산 화면 S 표시를 즉시 갱신한다 — 토스트만으로는
+  // 플레이어가 구제 효과를 볼 수 없어 "₵15를 냈는데 S 100 그대로"로 보인다.
+  const refreshSettleSLine = () => {
+    const line = $('settle-s-line');
+    if (line) {
+      const band = s.S >= 70 ? '해고 임박' : (s.S >= 50 ? '위험' : (s.S >= 30 ? '주의' : '안전'));
+      line.textContent = '현재 의심(S): ' + s.S + '/100 · ' + band;
+      line.style.color = s.S >= 70 ? 'var(--stamp-deny)' : (s.S >= 50 ? '#D98E32' : 'inherit');
+    }
+    const clue = $('settle-s-clue');
+    if (clue) {
+      const txt = s.S >= 70 ? '※ 집 앞에 낯선 차가 세워져 있다.' : (s.S >= 50 ? '※ 감찰관이 창구 앞에서 한참을 멈춰 서 있었다.' : (s.S >= 30 ? '※ 퇴근길, 국장이 당신을 한 번 더 오래 쳐다보았다.' : ''));
+      clue.textContent = txt;
+      clue.style.display = txt ? '' : 'none';
+    }
+  };
+
   $('settle-audit').innerHTML =
     '<div style="font-weight:800;margin-bottom:4px;">' + auditHeader + '</div>'
-    + '<div style="margin-top:2px;font-weight:800;color:' + sColor + ';">현재 의심(S): ' + s.S + '/100 · ' + sBand + '</div>'
+    + '<div id="settle-s-line" style="margin-top:2px;font-weight:800;color:' + sColor + ';">현재 의심(S): ' + s.S + '/100 · ' + sBand + '</div>'
     + (caughtLogs.length ? caughtLogs.join('<br>') : '적발된 건이 없습니다.')
-    + (sClue ? '<div style="margin-top:6px;color:var(--stamp-deny);">' + sClue + '</div>' : '')
+    + '<div id="settle-s-clue" style="margin-top:6px;color:var(--stamp-deny);' + (sClue ? '' : 'display:none;') + '">' + sClue + '</div>'
     + auditActionsHtml
     + reviewHtml;
 
@@ -476,6 +493,7 @@ export function openSettlement() {
       $('settle-rating-badge').textContent = '평정 ' + s.rating;
       $('btn-audit-confess').disabled = true;
       $('btn-audit-confess').textContent = '✓ 자수 소명서 제출 완료';
+      refreshSettleSLine();
       toast('자수 소명서 제출: 의심 -' + GAME_CONFIG.AUDIT_CONFESS_S_RELIEF + ', 평정 +' + GAME_CONFIG.AUDIT_CONFESS_RATING_RELIEF);
       renderSettleExpenses();
     });
@@ -489,6 +507,7 @@ export function openSettlement() {
       s.S = Math.max(0, s.S - GAME_CONFIG.AUDIT_HUSH_S_RELIEF);
       $('btn-audit-hush').disabled = true;
       $('btn-audit-hush').textContent = '✓ 암시장 기록 무마 완료';
+      refreshSettleSLine();
       toast('암시장 기록 무마: 의심 -' + GAME_CONFIG.AUDIT_HUSH_S_RELIEF + (s.dayFines > 0 ? ', 감봉 일부 환급' : ''));
       renderSettleExpenses();
     });
