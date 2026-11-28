@@ -289,7 +289,7 @@ function resolveNightAudits() {
       if (s.pendingMercyLetters.length < 2 && !s.pendingMercyLetters.some(l => l.from === item.cargo.visitor)) {
         s.pendingMercyLetters.push({
           from: item.cargo.visitor,
-          text: item.cargo.visitor + '의 쪽지: "제7창구 심사관님, 어제 눈감아 보내 주신 ' + item.cargo.kind + ' 덕분에 무사히 안부를 전했습니다. 잊지 않겠습니다."'
+          text: item.cargo.visitor + '의 쪽지: "제7창구 심사관님, 오늘 눈감아 보내 주신 ' + item.cargo.kind + ' 덕분에 무사히 안부를 전했습니다. 잊지 않겠습니다."'
         });
       }
     }
