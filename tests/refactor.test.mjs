@@ -1009,4 +1009,61 @@ test('Round 17 P1-4(2) A안: feedback is wired into every stamp path, once per c
   assert.equal(calls, 5, 'feedback must fire after pass, deny, edit, redact and illegal-edit stamps (5 call sites)');
 });
 
+test('Round 17 §3-3 #1: audit preview fires on the morning S first reaches 60, then not again until it dips', () => {
+  const dc = fs.readFileSync(path.join(root, 'js/day-cycle.js'), 'utf8');
+  assert.ok(dc.includes("if (s.S >= 60 && !s.flags['auditPreviewActive'])"), 'preview must trigger at S>=60 with a rising-edge flag');
+  assert.ok(dc.includes('이번 주 제7창구가 표본 감사 대상입니다'), 'preview line must be the report wording verbatim');
+  assert.ok(dc.includes("s.flags['auditPreviewActive'] = true"), 'preview must set the flag so it does not repeat every morning');
+  assert.ok(dc.includes("} else if (s.S < 60 && s.flags['auditPreviewActive']) {") && dc.includes("s.flags['auditPreviewActive'] = false"), 'flag must reset below 60 so it fires again on re-crossing');
+  assert.ok(dc.indexOf('표본 감사 대상입니다') > dc.indexOf("s.flags['reliefHintShown'] = true"), 'preview sits after the S>=70 relief banner (separate: warning vs remedy)');
+});
+
+test('Round 17 §3-4 #4 / §4-3 #3: unseen-endings count is 20 with none seen, 19 with one, 0 with all', () => {
+  const catalog = config.ENDINGS_CATALOG;
+  assert.equal(catalog.length, 20, 'ending catalog must be 20');
+  assert.equal(logic.unseenEndingsCount(catalog, {}), 20, 'no endings seen -> 20 unseen');
+  assert.equal(logic.unseenEndingsCount(catalog, { 'E-01': { title: 'x', desc: 'y' } }), 19, 'one ending seen -> 19 unseen');
+  const all = {};
+  catalog.forEach(([id]) => { all[id] = { title: 'x', desc: 'y' }; });
+  assert.equal(logic.unseenEndingsCount(catalog, all), 0, 'all endings seen -> 0 unseen');
+  assert.equal(logic.unseenEndingsCount(catalog, null), 20, 'null map counts as none seen');
+  const dc = fs.readFileSync(path.join(root, 'js/day-cycle.js'), 'utf8');
+  assert.ok(dc.includes('아직 보지 못한 엔딩'), 'ending screen must show the unseen count');
+  assert.ok(dc.includes('unseenEndingsCount(ENDINGS_CATALOG, runtime.unlockedEndings)'), 'ending screen must compute it from the unlocked map');
+});
+
+test('Round 17 §4-4 #3 / §4-7 #2: near-miss finder — 1~2 off the line only, true value shown', () => {
+  const L70 = () => 70;
+  // 통과했는데 위반이 경계선 위 1 → 아슬아슬한 실패 (보고서 사례: 「사랑하는」은 71이었다).
+  assert.deepEqual(
+    logic.findNearMiss({ sims: [{ token: '사랑하는', lemma: '사랑하는', target: '사랑', value: 71 }], violations: [{ lemma: '사랑하는', target: '사랑', rule: 'R02' }] }, L70, 'pass'),
+    { word: '사랑하는', sim: 71, boundary: 70, side: 'over' });
+  // 3 차이부터는 아슬아슬하지 않다.
+  assert.equal(logic.findNearMiss({ sims: [{ token: '사랑하는', lemma: '사랑하는', target: '사랑', value: 73 }], violations: [{ lemma: '사랑하는', target: '사랑', rule: 'R02' }] }, L70, 'pass'), null);
+  // 경계선 아래 통과는 맞는 판정이라 토스트 대상이 아니다.
+  assert.equal(logic.findNearMiss({ sims: [{ token: '비상', lemma: '비상', target: '자유', value: 66 }], violations: [] }, L70, 'pass'), null);
+  // 적법 화물을 압수했는데 낱말이 경계선 아래 2 → 아슬아슬한 실패.
+  assert.deepEqual(
+    logic.findNearMiss({ sims: [{ token: '다정하게', lemma: '다정하게', target: '자유', value: 68 }], violations: [] }, L70, 'deny'),
+    { word: '다정하게', sim: 68, boundary: 70, side: 'under' });
+  // 압수 3 차이부터는 대상이 아니다.
+  assert.equal(logic.findNearMiss({ sims: [{ token: '다정하게', lemma: '다정하게', target: '자유', value: 67 }], violations: [] }, L70, 'deny'), null);
+  // 위반이 있는데 압수했으면 사유 오기입일 뿐, 유사도 근접 실패가 아니다.
+  assert.equal(logic.findNearMiss({ sims: [{ token: '다정하게', lemma: '다정하게', target: '자유', value: 68 }], violations: [{ lemma: '자유롭다', target: '자유', rule: 'R01' }] }, L70, 'deny'), null);
+  // R04/R08 위반처럼 유사도가 없는 위반은 대상이 아니다.
+  assert.equal(logic.findNearMiss({ sims: [], violations: [{ lemma: undefined, target: null, rule: 'R04' }] }, L70, 'pass'), null);
+  // 끝 구두점이 붙은 토큰은 단어만 보여준다. 가장 경계선에 가까운 후보를 고른다.
+  assert.deepEqual(
+    logic.findNearMiss({ sims: [
+      { token: '사랑하는,', lemma: '사랑하는', target: '사랑', value: 71 },
+      { token: '그리워', lemma: '그리워', target: '그리움', value: 72 }
+    ], violations: [{ lemma: '사랑하는', target: '사랑', rule: 'R02' }, { lemma: '그리워', target: '그리움', rule: 'R02' }] }, L70, 'pass'),
+    { word: '사랑하는', sim: 71, boundary: 70, side: 'over' });
+  const wk = fs.readFileSync(path.join(root, 'js/work.js'), 'utf8');
+  assert.ok(wk.includes('아슬아슬하게 틀렸다. 「'), 'near-miss toast must use the report pattern verbatim');
+  assert.ok(wk.includes("runtime.LEX.effL(t, s.day, ph, cargo.origin)"), 'near-miss must use the real effective boundary (grade/day/zone), not a fixed number');
+  assert.ok(wk.includes("if (ev.violations.length > 0) maybeShowNearMissToast(c, ev, 'pass')"), 'pass must check for a near miss only on a wrong pass');
+  assert.ok(wk.includes("if (ev.violations.length === 0) maybeShowNearMissToast(c, ev, 'deny')"), 'deny must check for a near miss only on a wrong deny');
+});
+
 console.log(`\nALL ${passed} TESTS PASSED!`);

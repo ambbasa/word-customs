@@ -804,6 +804,48 @@ export function firstRuleFeedbackLine(cargo) {
   return FIRST_RULE_FEEDBACK[cargo.id] || null;
 }
 
+// 17차 §3-4 #4 / §4-3 #3: 엔딩 화면 "아직 보지 못한 엔딩 N개" (순수 함수).
+export function unseenEndingsCount(catalog, unlocked) {
+  if (!Array.isArray(catalog)) return 0;
+  const seen = catalog.filter(([id]) => unlocked && unlocked[id]).length;
+  return catalog.length - seen;
+}
+
+// 17차 §4-4 #3 / §4-7 #2: 경계선을 1~2 차이로 틀린 "아슬아슬한 실패" 찾기 (순수 함수).
+// ev는 ENGINE.evaluate() 결과(sims: 실제 유사도, violations: 최종 위반 목록), getL(target)은 그 표제어의
+// 실효 경계선(등급·날짜·구역 반영). action 'pass'면 위반을 놓친 경우(경계선 위 0~2)만,
+// 'deny'면 적법 화물을 압수한 경우(경계선 아래 1~2)만 본다. 값은 참값 그대로 보여준다(측정은 거짓말을 안 한다).
+// R04/R08/R11/R13 위반은 유사도가 없어 대상이 아니고, 압수 사유 오기입(위반은 있는데 사유만 틀림)도 대상이 아니다.
+export function findNearMiss(ev, getL, action) {
+  if (!ev || !Array.isArray(ev.sims) || typeof getL !== 'function') return null;
+  if (action !== 'pass' && action !== 'deny') return null;
+  // 압수는 위반이 없는 적법 화물일 때만 "틀린 판정"이다. 위반이 있는데 사유만 틀린 압수는 유사도 근접 실패가 아니다.
+  if (action === 'deny' && (ev.violations || []).length > 0) return null;
+  const violKeys = new Set((ev.violations || []).map(v => v.lemma + '|' + v.target));
+  let best = null;
+  for (const s of ev.sims) {
+    const L = getL(s.target);
+    if (L === undefined || L === null) continue;
+    const diff = s.value - L;
+    if (action === 'pass') {
+      if (diff < 0 || diff > 2) continue;
+      if (!violKeys.has(s.lemma + '|' + s.target)) continue;
+    } else {
+      if (diff >= 0 || diff < -2) continue;
+      if (violKeys.has(s.lemma + '|' + s.target)) continue;
+    }
+    if (!best || Math.abs(diff) < Math.abs(best.sim - best.boundary)) {
+      best = { word: cleanNearMissToken(s.token), sim: s.value, boundary: L, side: action === 'pass' ? 'over' : 'under' };
+    }
+  }
+  return best;
+}
+
+// 엔진의 위반 단어 표기와 같은 정리(끝 구두점·앞 인용부호 제거).
+function cleanNearMissToken(tok) {
+  return String(tok || '').replace(/[.,!?…"'」』]+$/, '').replace(/^["'「『]+/, '');
+}
+
 // 14차 P2-6: 타이틀 "이어하기" 진행 상황 한 줄 — 저장 스냅샷 값만 사용한다(순수 함수).
 export function titleProgressText(saved) {
   if (!saved || !saved.day) return '';

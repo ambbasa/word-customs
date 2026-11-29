@@ -49,6 +49,7 @@ import {
   rankOf,
   storyNoteLine,
   firstRuleFeedbackLine,
+  findNearMiss,
   getMeterChipTerms
 } from './logic.js';
 import {
@@ -1601,6 +1602,7 @@ export function stampPass() {
   bouncePaper();
   maybeShowStoryNote(c);
   maybeShowFirstRuleFeedback(c);
+  if (ev.violations.length > 0) maybeShowNearMissToast(c, ev, 'pass');
   scheduleQuickFlowAdvance(c);
 }
 
@@ -1683,6 +1685,7 @@ function stampDeny(reasonCode) {
   bouncePaper();
   maybeShowStoryNote(c);
   maybeShowFirstRuleFeedback(c);
+  if (ev.violations.length === 0) maybeShowNearMissToast(c, ev, 'deny');
   scheduleQuickFlowAdvance(c);
 }
 
@@ -1734,6 +1737,16 @@ function maybeShowFirstRuleFeedback(cargo) {
   if (!line) return;
   cargo._firstRuleFeedbackShown = true;
   toast(line);
+}
+
+// 17차 §4-4 #3 / §4-7 #2: 경계선을 1~2 차이로 틀렸을 때만 실제 유사도를 보여주는 토스트.
+// 통과(위반 놓침)면 경계선 위 0~2, 압수(적법 화물)면 경계선 아래 1~2인 낱말이 있을 때만 뜬다.
+function maybeShowNearMissToast(cargo, ev, action) {
+  const s = runtime.state;
+  const ph = cargoPhase(cargo);
+  const miss = findNearMiss(ev, (t) => runtime.LEX.effL(t, s.day, ph, cargo.origin), action);
+  if (!miss) return;
+  toast('아슬아슬하게 틀렸다. 「' + miss.word + '」은 ' + miss.sim + '이었다.');
 }
 
 function scheduleQuickFlowAdvance(cargo) {

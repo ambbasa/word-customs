@@ -43,6 +43,7 @@ import {
   rankPerkText,
   mercyLetterText,
   buildEndingCardText,
+  unseenEndingsCount,
   isNonRedactAllCorrect,
   isPerfectDayForRecovery
 } from './logic.js';
@@ -271,6 +272,19 @@ export function startDayMorning(dayNum) {
   if (s.S >= 70 && !s.flags['reliefHintShown']) {
     s.flags['reliefHintShown'] = true;
     $('notice-body').innerHTML += '<div class="notice-section" style="border-color:var(--stamp-deny);color:var(--stamp-deny);font-weight:700;">⚠ 의심(S)이 ' + s.S + '로 높습니다. 감사 적발이 있으면 정산 화면에서 자수 소명서를 제출해 의심과 평정을 되돌릴 수 있습니다. (자수 소명서: −₵15 · 의심 −8 · 평정 +2)</div>';
+    saveProgress();
+  }
+
+  // 17차 §3-3 #1: 의심(S)이 60 이상이면 아침 공문에 감사 예고 한 줄을 넣는다.
+  // P1-1 구제 배너와는 별개다 — 예고(감사 전 경고) vs 사후 안내(구제 방법).
+  // 처음 60을 넘는 아침에만 뜬다. 매일 반복되면 배경 문구가 되기 때문이다.
+  // S가 60 아래로 떨어지면 플래그를 내려, 다시 넘을 때 또 알린다.
+  if (s.S >= 60 && !s.flags['auditPreviewActive']) {
+    s.flags['auditPreviewActive'] = true;
+    $('notice-body').innerHTML += '<div class="notice-section" style="border-color:#B7791F;color:#8A6D1B;font-weight:700;">이번 주 제7창구가 표본 감사 대상입니다. 의심(S)이 ' + s.S + '로 높으니 오늘 판정에 각별히 주의하세요.</div>';
+    saveProgress();
+  } else if (s.S < 60 && s.flags['auditPreviewActive']) {
+    s.flags['auditPreviewActive'] = false;
     saveProgress();
   }
 
@@ -1120,10 +1134,13 @@ export function showEnding(badge, title, desc) {
         }).join('')
       + '</div></details>'
     : '';
+  // 17차 §3-4 #4 / §4-3 #3: 아직 보지 못한 엔딩 개수. 현재 엔딩은 위에서 이미 해금 저장됐다.
+  const unseenCnt = unseenEndingsCount(ENDINGS_CATALOG, runtime.unlockedEndings);
   $('ending-stats').innerHTML =
     '<div>도달 일차: <strong>D' + s.day + '</strong> · 잔고: <strong>₵' + s.credits + '</strong> · 평정: <strong>' + s.rating + '</strong></div>'
     + '<div>원문 복원(M): <strong>' + s.M + '</strong> · 은유 복원(E): <strong>' + s.E + '</strong> · 평균 보존율(Q): <strong>' + avgQ + '%</strong></div>'
     + '<div>누적 복원 사전: <strong>' + Object.keys(runtime.persistentDict).length + '건</strong> · 일반 선처 통과: <strong>' + (s.totalMercyPassed || 0) + '건</strong> · 최다 대체어: <strong>' + topDriftTxt + '</strong></div>'
+    + '<div>아직 보지 못한 엔딩: <strong>' + unseenCnt + '개</strong> (전체 ' + ENDINGS_CATALOG.length + '개 중 ' + (ENDINGS_CATALOG.length - unseenCnt) + '개 달성)</div>'
     + d30SettleHtml
     + cbHtml
     + d30ReviewHtml;
