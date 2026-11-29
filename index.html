@@ -55,6 +55,7 @@
       <button id="btn-open-timeline-title" class="btn-secondary" disabled title="stages 데이터를 불러오는 중입니다">분기 타임라인 · 엔딩(20)</button>
       <button id="btn-open-dict-title" class="btn-secondary">복원 사전</button>
       <button id="btn-open-settings-title" class="btn-secondary">설정</button>
+      <button id="btn-exit-title" class="btn-secondary">게임 종료</button>
     </div>
     <!-- 13차 P0-2: 손상된 세이브 경고 + 분기 기록 복원 제안 영역 (평소에는 숨김) -->
     <div id="save-corrupt-warn" class="save-corrupt-warn" style="display:none;"></div>
@@ -287,6 +288,8 @@
 
 <section id="screen-settlement" class="screen">
   <div class="settle-card">
+    <!-- 15차 P3-3: 정산 중 토스트는 떠다니는 오버레이 대신 이 박스 안쪽에 뜬다 -->
+    <div id="settle-toasts" class="settle-toasts"></div>
     <div class="settle-title">
       <span id="settle-date">11월 1일 정산</span>
       <span id="settle-rating-badge">평정 60</span>
@@ -458,6 +461,7 @@
         </div>
       </div>
       <div style="border-top:2px solid var(--ink);padding-top:12px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+        <button id="btn-exit-settings" class="btn-secondary">게임 종료</button>
         <button id="btn-retry-day" class="btn-secondary">↺ 오늘 다시 시작</button>
         <button id="btn-back-title" class="btn-secondary">타이틀로</button>
         <button id="btn-settings-ok" class="btn-primary">닫기</button>

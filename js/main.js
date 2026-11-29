@@ -198,6 +198,17 @@ function buildDayJumpButtons() {
   }
 }
 
+// 15차 P3-2: 게임 종료 — 웹에서는 window.close()가 통하지 않을 수 있다.
+// 닫기가 되면 페이지는 사라지고, 안 되면 "탭을 직접 닫아주세요" 안내를 띄운다.
+// 나가는 길에 진행 상황을 저장해 둔다(도장마다 저장되지만, 혹시 모를 분실 방지).
+function exitGame() {
+  try { saveProgress(); } catch {}
+  try { window.close(); } catch {}
+  setTimeout(() => {
+    toast('브라우저 탭을 직접 닫아주세요 — 웹에서는 게임이 창을 닫을 수 없습니다.', 'warn');
+  }, 300);
+}
+
 function bindTitleEvents() {
   $('btn-parent-dad').addEventListener('click', () => {
     runtime.state.flags['부모호칭'] = '아빠';
@@ -371,6 +382,9 @@ function bindModalAndSettingsEvents() {
   if ($('btn-retry-day')) $('btn-retry-day').addEventListener('click', retryCurrentDay);
   $('btn-back-title').addEventListener('click', returnToTitle);
   $('btn-ending-title').addEventListener('click', returnToTitle);
+  // 15차 P3-2: 게임 종료 — 타이틀과 설정에서 모두 닫을 수 있다.
+  if ($('btn-exit-title')) $('btn-exit-title').addEventListener('click', exitGame);
+  if ($('btn-exit-settings')) $('btn-exit-settings').addEventListener('click', exitGame);
   // 14차 P2-7: 엔딩 카드 클립보드 복사.
   $('btn-ending-copy').addEventListener('click', copyEndingCard);
 

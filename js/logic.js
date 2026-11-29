@@ -371,6 +371,12 @@ export function getMeasuredValue(wordRaw, targetKey, mode) {
   };
 }
 
+// 15차 P3-7: 측정 구간이 경계선을 걸치는지 — 미리 측정 경고("범위가 경계선에 걸침")와 같은 조건.
+// min이 경계선 아래이고 max가 경계선 이상이면 걸침이다(측정기 판정과 동일).
+export function isBoundaryStraddle(min, max, boundary) {
+  return Number(min) < Number(boundary) && Number(max) >= Number(boundary);
+}
+
 export function findBestTargetForWord(wordRaw, cargo) {
   const { LEX, ENGINE, state: s } = runtime;
   const ph = cargo ? cargoPhase(cargo) : currentPhase();

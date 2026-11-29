@@ -37,6 +37,7 @@ import {
   computeO,
   getDriftPenalty,
   getMeasuredValue,
+  isBoundaryStraddle,
   findBestTargetForWord,
   getPreservationPreview,
   redactSafeSummary,
@@ -60,7 +61,8 @@ import {
   updateToolButtons,
   populateMeterTargets,
   renderMeterDial,
-  renderRulebook
+  renderRulebook,
+  confirmModal
 } from './ui-hud.js';
 import { addWarning, openSettlement, showEnding } from './day-cycle.js';
 import { playCutscene, getD30Cutscene } from './cutscene.js';
@@ -528,7 +530,9 @@ export function callNextVisitor() {
   const driftWordPick = showDriftEcho ? driftKeys[LEX.hashStr(cargo.id) % driftKeys.length] : null;
   $('visitor-speech').textContent = '"' + cargo.greeting + (driftWordPick ? (' …참, 요즘 거리에서 다들 「' + driftWordPick + '」라는 말을 쓰더라고요."') : '"');
 
-  if (cargo.tutorialTip && !cargo.dilemma) {
+  // 15차 P3-4: D1 튜토리얼 화물에서는 단계별 가이드가 같은 내용을 한 단계씩 가르치므로,
+  // 국장 팁(요약본)이 나란히 뜨지 않게 숨긴다. 가이드가 없는 화물의 팁은 그대로 보여준다.
+  if (cargo.tutorialTip && !cargo.dilemma && !currentD1Lesson()) {
     $('tutorial-tip-text').textContent = cargo.tutorialTip;
     $('tutorial-tip').style.display = 'flex';
     s.tipActive = true;
@@ -1232,7 +1236,7 @@ function checkIllegalReplacement(vLemma, maskedHit, c, ev, ph) {
   return false;
 }
 
-function submitInlineEdit(inputVal) {
+function submitInlineEdit(inputVal, opts) {
   const { LEX, LOCALE, state: s } = runtime;
   const rawInput = (inputVal || '').trim();
   if (!rawInput) return;
@@ -1248,7 +1252,6 @@ function submitInlineEdit(inputVal) {
     if (msgEl) msgEl.textContent = '"' + rawInput + '" — 올바른 한국어 낱말(완성형 한글 2글자 이상)을 입력하세요. (시간 소모 없음)';
     return;
   }
-  spendGameMinutes(GAME_CONFIG.EDIT_TIME_MINS);
 
   const c = s.currentCargo;
   const ph = cargoPhase(c);
@@ -1257,6 +1260,30 @@ function submitInlineEdit(inputVal) {
   const origLemma = LEX.lemmaOf(origRaw);
   const vEv = ev.violations.find(v => v.word === origRaw || v.lemma === origLemma || LEX.lemmaOf(v.word) === origLemma);
   const vMeta = findViolationMeta(c, origRaw, origLemma);
+  const targetKey = vEv ? vEv.target : (vMeta ? vMeta.target : '자유');
+
+  // 15차 P3-7: 경계선에 걸치는 수정은 확정 전에 한 번 더 묻는다.
+  // 미리 측정에서 "범위가 경계선에 걸침"이 뜬 대체어를 그대로 확정하면 자동 압수되는데,
+  // 경고 문구가 작아 무시되기 쉬웠다. 취소하면 시간도 안 쓰고 편집기가 그대로 남아
+  // 정밀 측정으로 다시 확인할 수 있다. (전체가 경계선 위인 불법 수정은 기존대로 즉시 적발.)
+  if (!opts || !opts.force) {
+    try {
+      const measured = getMeasuredValue(rawInput, targetKey, 'fast');
+      const effLVal = LEX.effL(targetKey, s.day, ph, c.origin || '제1구역');
+      if (measured && isBoundaryStraddle(measured.min, measured.max, effLVal)) {
+        void confirmModal({
+          title: '경계선 경고',
+          body: '「' + escapeHtml(rawInput) + '」의 측정 구간이 경계선에 걸칩니다. 정밀 측정으로 먼저 확인하는 것이 안전합니다.<br>그래도 이대로 수정하면 자동 압수될 수 있습니다. 그래도 수정하시겠습니까?',
+          okLabel: '그래도 수정',
+          cancelLabel: '취소',
+          danger: true
+        }).then(ok => { if (ok) submitInlineEdit(rawInput, { force: true }); });
+        return;
+      }
+    } catch (e) { /* 측정 실패 시 기존 흐름대로 진행 */ }
+  }
+
+  spendGameMinutes(GAME_CONFIG.EDIT_TIME_MINS);
 
   const illegal = checkIllegalReplacement(vLemma, maskedHit, c, ev, ph);
   if (illegal) {
@@ -1281,7 +1308,6 @@ function submitInlineEdit(inputVal) {
     return;
   }
 
-  const targetKey = vEv ? vEv.target : (vMeta ? vMeta.target : '자유');
   const O = computeO(origLemma, vLemma, targetKey, s.day, ph);
   const oStar = (vMeta && vMeta.oStar) ? vMeta.oStar : 70;
   const P = Math.min(100, Math.round((100 * O) / oStar));

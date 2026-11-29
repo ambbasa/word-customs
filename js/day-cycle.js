@@ -46,7 +46,7 @@ import {
   isNonRedactAllCorrect,
   isPerfectDayForRecovery
 } from './logic.js';
-import { $, showScreen, toast, applySettings, renderAlignmentDashboard, renderTitleProgress, confirmModal } from './ui-hud.js';
+import { $, showScreen, toast, applySettings, renderAlignmentDashboard, renderTitleProgress, confirmModal, setToastInlineSettlement } from './ui-hud.js';
 import { playCutscene, getEveningCutscene, renderTypedDialogue, closeCutscene } from './cutscene.js';
 
 export function addWarning(reason) {
@@ -421,6 +421,8 @@ export function openSettlement() {
   if (runtime.timers.clock) clearInterval(runtime.timers.clock);
 
   const sampleCount = s.dayAuditQueue.length;
+  // 15차 P3-3: 야간 감사 경고 토스트가 정산 내용을 가리지 않게, 정산 박스 안쪽으로 보낸다.
+  setToastInlineSettlement(true);
   const { detectedCount, caughtLogs, streakRecovery, streakSRelief, allCorrectBonus, processedRatio } = resolveNightAudits();
 
   // 13차 P1-4: 평정 70 미만 3일 연속이면 오늘 저녁에 서연 조언 쪽지를 준다(기존 서연 조언 시스템 활용).
@@ -672,6 +674,8 @@ export function renderSettleExpenses() {
 
 export function confirmSettlement() {
   const s = runtime.state;
+  // 15차 P3-3: 정산을 떠나면 토스트를 다시 떠다니는 오버레이로 돌린다.
+  setToastInlineSettlement(false);
   // (P1) 정산 화면이 뜨기 전(오늘 정산 미실행)에는 확정하지 않는다.
   // 정산 확정 버튼이 숨은 상태로 클릭되면 _settleIncome이 undefined라 잔고가 NaN이 된다.
   if (s.settledDay !== s.day) return;
@@ -1182,6 +1186,8 @@ export function closeSettingsModal() {
 
 export function retryCurrentDay() {
   closeSettingsModal();
+  // 15차 P3-3: 정산을 떠나면 토스트를 다시 떠다니는 오버레이로 돌린다.
+  setToastInlineSettlement(false);
   if (runtime.timers.clock) { clearInterval(runtime.timers.clock); runtime.timers.clock = null; }
   if (runtime.timers.measure) { clearTimeout(runtime.timers.measure); runtime.timers.measure = null; }
   const curDay = runtime.state.day || 1;

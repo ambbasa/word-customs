@@ -37,8 +37,13 @@ export function renderTitleProgress() {
   el.textContent = text;
 }
 
+// 15차 P3-3: 정산 중에는 토스트를 떠다니는 오버레이(#toast-container)가 아니라
+// 정산 박스 안쪽(#settle-toasts)에 넣는다 — 정산 내용을 가리지 않으면서 피드백은 남긴다.
+let toastInlineSettlement = false;
+export function setToastInlineSettlement(on) { toastInlineSettlement = !!on; }
+
 export function toast(msg, type = 'info') {
-  const wrap = $('toast-container');
+  const wrap = (toastInlineSettlement && $('settle-toasts')) ? $('settle-toasts') : $('toast-container');
   while (wrap.children.length >= 3) wrap.firstElementChild.remove();
   const el = document.createElement('div');
   el.className = 'toast' + (type === 'warn' ? ' warn' : type === 'err' ? ' err' : '');

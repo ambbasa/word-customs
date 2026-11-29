@@ -894,4 +894,59 @@ test('Round 14 P2-12: restoration dashboard bar and label both use /40', () => {
   assert.ok(!line.includes('totalMem / 30'), 'bar must not use /30 anymore');
 });
 
+test('Round 15 P3-1: D7 dream cutscene is 3 lines (was a 1-line flash)', async () => {
+  const cutscene = await import('../js/cutscene.js');
+  runtime.state = applyJumpPreset(createFreshState(7), 7);
+  const d7 = cutscene.getEveningCutscene(7, runtime.DAYS_DATA[7]);
+  assert(d7 && d7.title.includes('꿈'), 'D7 should stage the dream beat');
+  assert.equal(d7.lines.length, 3, 'D7 cutscene should be 3 lines like D20/D21');
+  assert.equal(d7.lines[0].s, '하람', 'first line is 하람 asking about 「꿈」');
+});
+
+test('Round 15 P3-2: exit buttons exist on title and in settings, wired in main.js', () => {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.ok(html.includes('id="btn-exit-title"'), 'title must have an exit button');
+  assert.ok(html.includes('id="btn-exit-settings"'), 'settings must have an exit button');
+  const main = fs.readFileSync(path.join(root, 'js/main.js'), 'utf8');
+  assert.ok(main.includes('function exitGame()'), 'exitGame must exist');
+  assert.ok(main.includes("btn-exit-title')"), 'title exit button must be bound');
+  assert.ok(main.includes('window.close()'), 'exit must attempt window.close()');
+  assert.ok(main.includes('브라우저 탭을 직접 닫아주세요'), 'exit must fall back to a close-the-tab notice');
+});
+
+test('Round 15 P3-3: settlement toasts render inside the settlement card', () => {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.ok(html.includes('id="settle-toasts"'), 'settlement card must have an inline toast container');
+  const hud = fs.readFileSync(path.join(root, 'js/ui-hud.js'), 'utf8');
+  assert.ok(hud.includes('export function setToastInlineSettlement'), 'toast routing flag must exist');
+  assert.ok(hud.includes("('settle-toasts')"), 'toast must route to the settlement container');
+  const dc = fs.readFileSync(path.join(root, 'js/day-cycle.js'), 'utf8');
+  assert.ok(dc.includes('setToastInlineSettlement(true)'), 'settlement must switch toasts inline');
+  assert.ok(dc.includes('setToastInlineSettlement(false)'), 'leaving settlement must restore floating toasts');
+});
+
+test('Round 15 P3-4: D1 tutorial cargos do not show the director tip alongside the guide', () => {
+  const src = fs.readFileSync(path.join(root, 'js/work.js'), 'utf8');
+  assert.ok(src.includes('!currentD1Lesson()'), 'cargo tip must be suppressed while the D1 guide lesson is active');
+});
+
+test('Round 15 P3-5/P3-6: jump confirm and parent-title note already exist (no duplicate)', () => {
+  const main = fs.readFileSync(path.join(root, 'js/main.js'), 'utf8');
+  assert.ok(main.includes('이전 날짜의 스토리와 화물을 건너뜁니다'), 'chapter jump must already warn about skipped story');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.ok(html.includes('parent-pick-note'), 'parent-title choice must already carry an explanation');
+  assert.ok(html.includes('하람이 플레이어를 부르는 호칭입니다'), 'the note must explain what the choice changes');
+});
+
+test('Round 15 P3-7: boundary straddle predicate matches the meter verdict', () => {
+  assert.equal(logic.isBoundaryStraddle(60, 72, 70), true, 'range crossing the line straddles');
+  assert.equal(logic.isBoundaryStraddle(66, 72, 70), true, '66±6 vs L70 straddles (the D8-7 case)');
+  assert.equal(logic.isBoundaryStraddle(70, 76, 70), false, 'whole range above the line is over, not straddle');
+  assert.equal(logic.isBoundaryStraddle(50, 69, 70), false, 'whole range below the line is under, not straddle');
+  assert.equal(logic.isBoundaryStraddle(70, 70, 70), false, 'exact line value is over');
+  const src = fs.readFileSync(path.join(root, 'js/work.js'), 'utf8');
+  assert.ok(src.includes('isBoundaryStraddle(measured.min, measured.max, effLVal)'), 'edit submit must check the straddle');
+  assert.ok(src.includes('그래도 수정하시겠습니까?'), 'straddling edit must ask once more before committing');
+});
+
 console.log(`\nALL ${passed} TESTS PASSED!`);
