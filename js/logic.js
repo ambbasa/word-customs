@@ -721,6 +721,81 @@ export function checkMilestones(s) {
   });
 }
 
+// 14차 P2-9: 직급/칭호 — 평정 수치를 재활용한다. 특전은 작게 잡는다(밸런스 유지).
+// 정식(70): 측정 시간 2분 단축. 수석(85): + 하루 첫 측정 무료. 특급(95): + 하루 측정 2회 무료.
+// checkRanks(s)는 아직 청구하지 않은 직급 중 지금 조건을 만족하는 것만 반환한다(순수 함수 — 이정표와 같은 패턴).
+export const RANKS = Object.freeze([
+  { id: 'trainee', min: 0, name: '수습 심사관', discountMins: 0, freeMeasures: 0 },
+  { id: 'regular', min: 70, name: '정식 심사관', discountMins: 2, freeMeasures: 0 },
+  { id: 'senior', min: 85, name: '수석 심사관', discountMins: 2, freeMeasures: 1 },
+  { id: 'special', min: 95, name: '특급 심사관', discountMins: 2, freeMeasures: 2 }
+]);
+
+export function rankOf(rating) {
+  let cur = RANKS[0];
+  for (const r of RANKS) if ((rating || 0) >= r.min) cur = r;
+  return cur;
+}
+
+export function checkRanks(s) {
+  const claimed = s.ranksClaimed || {};
+  const rating = s.rating || 0;
+  return RANKS.filter(r => r.min > 0 && !claimed[r.id] && rating >= r.min);
+}
+
+export function rankPerkText(rank) {
+  if (!rank) return '';
+  if (rank.id === 'regular') return '측정 시간 2분 단축';
+  if (rank.id === 'senior') return '측정 시간 2분 단축 · 하루 첫 측정 무료';
+  if (rank.id === 'special') return '측정 시간 2분 단축 · 하루 측정 2회 무료';
+  return '';
+}
+
+// 14차 P2-10: 선처 쪽지 다양화 — 기존 템플릿 1개에서 12개로 늘린다.
+// deterministicPick으로 화물 id 기준 고정 선택(같은 화물은 항상 같은 쪽지).
+export const MERCY_LETTER_TEMPLATES = Object.freeze([
+  '{v}의 쪽지: "제7창구 심사관님, 오늘 눈감아 보내 주신 {k} 덕분에 무사히 안부를 전했습니다. 잊지 않겠습니다."',
+  '{v}의 쪽지: "심사관님 덕분에 {k}가 무사히 도착했습니다. 창구 너머에서도 당신의 손길을 기억하겠습니다."',
+  '{v}의 쪽지: "오늘 {k}를 보내 주셔서 고맙습니다. 검열관의 눈을 피해 전해진 말은, 받는 사람에겐 봄날 같았습니다."',
+  '{v}의 쪽지: "그 {k}, 잘 받았습니다. 당신이 도장을 찍던 순간의 망설임을 잊지 않겠습니다."',
+  '{v}의 쪽지: "제7창구 심사관님, {k} 한 통이 오늘 우리 집 식탁에 올랐습니다. 고맙습니다."',
+  '{v}의 쪽지: "심사관님, {k}를 그냥 보내 주신 걸 압니다. 그 용기, 언젠가 갚겠습니다."',
+  '{v}의 쪽지: "오늘 {k} 덕분에 오랫동안 못 전한 말을 전했습니다. 당신의 자리에 복이 있기를."',
+  '{v}의 쪽지: "그 {k}는 무사히 도착했습니다. 창구 유리 너머로 본 당신의 뒷모습이 아직도 눈에 선합니다."',
+  '{v}의 쪽지: "심사관님, {k}를 살려 주셔서 고맙습니다. 지워진 말은 사라지지 않더군요. 당신 덕분입니다."',
+  '{v}의 쪽지: "오늘 {k}를 받고 울었습니다. 말 한 줄이 사람 하나를 살릴 수 있다는 걸, 당신이 보여 주셨습니다."',
+  '{v}의 쪽지: "제7창구 심사관님, {k}가 도착했습니다. 다음에도 같은 창구에서 뵐 수 있기를 바랍니다."',
+  '{v}의 쪽지: "심사관님 덕분에 {k}가 검열을 피했습니다. 이 은혜는, 말로 다 못 갚습니다."'
+]);
+
+export function mercyLetterText(visitor, kind, seedKey) {
+  const tpl = deterministicPick(seedKey || visitor || 'mercy', MERCY_LETTER_TEMPLATES);
+  return tpl.replaceAll('{v}', visitor || '익명의 방문객').replaceAll('{k}', kind || '편지');
+}
+
+// 14차 P2-3: 이야기 화물 표시 — storyNote 원문은 설계 메모(회수일·스포일러 포함)라 그대로 보여주지 않는다.
+// 필드 존재 자체를 신호로 삼아 세계관 문장 한 줄을 띄운다.
+export const STORY_NOTE_LINE = '📝 이 화물은 심상치 않다 — 어딘가 기록해 둔다.';
+
+export function storyNoteLine(cargo) {
+  return cargo && cargo.storyNote ? STORY_NOTE_LINE : null;
+}
+
+// 14차 P2-6: 타이틀 "이어하기" 진행 상황 한 줄 — 저장 스냅샷 값만 사용한다(순수 함수).
+export function titleProgressText(saved) {
+  if (!saved || !saved.day) return '';
+  const act = saved.day <= 10 ? '1막' : (saved.day <= 20 ? '2막' : '3막');
+  const warn = (saved.S || 0) >= 70 ? ', 감사가 다가옵니다' : '';
+  return 'D' + saved.day + ' · 평정 ' + (saved.rating || 0) + ' · 잔고 ₵' + (saved.credits || 0)
+    + ' · 의심 ' + (saved.S || 0) + ' — ' + act + warn;
+}
+
+// 14차 P2-7: 엔딩 카드 공유 문구 (순수 함수 — 클립보드 복사는 호출자가 한다).
+export function buildEndingCardText(s, badge, title) {
+  const restored = (s.M || 0) + (s.E || 0);
+  return '나는 단어 세관에서 「' + title + '」 엔딩에 도달했다. (' + badge + ') 평정 ' + (s.rating || 0) + ', 복원 ' + restored + '/40, ' + (s.day || 0) + '일';
+}
+
 // 전원 정답 판정 — 9차 먹칠 결정: 먹칠(삭제) 건은 전원 보너스 대상에서 제외한다.
 // 먹칠이 아닌 화물의 복기가 전건 ok이고, 먹칠이 아닌 건이 1건 이상일 때만 true.
 // (먹칠만 한 날은 비먹칠 건이 0건이라 false — 보너스 없음.)

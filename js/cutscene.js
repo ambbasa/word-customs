@@ -98,7 +98,10 @@ function stripSpeakerPrefix(speaker, text) {
   return text;
 }
 
-// 저녁 컷씬 명세 { title, sting, lines: [{s, t}] } 또는 null. DOM 없음 — 단위 테스트 가능.
+// 저녁 컷씬 명세 { title, sting, lines: [{s, t}], defer?: boolean } 또는 null. DOM 없음 — 단위 테스트 가능.
+// 14차 P2-1: 저녁 이벤트에 cutscene 배열이 있으면 그 줄들을 쓴다(2~3줄).
+// 줄마다 when이 있으면 evalWhen으로 거른다. when이 있는 줄이 하나라도 있으면 defer=true를 반환한다 —
+// 선택 결과에 따라 달라지는 컷씬(D21)은 선택이 끝난 뒤에 재생해야 하므로, 호출자가 재생을 미룬다.
 export function getEveningCutscene(dayNum, dayData) {
   const ev = (dayData && dayData.evening) || {};
   if (ev.event && ev.event.id && EVENT_BEATS[ev.event.id]) {
@@ -107,6 +110,14 @@ export function getEveningCutscene(dayNum, dayData) {
     if (ev.event.id === '#11') {
       const useAlt = ev.event.alt && evalWhen(ev.event.alt.when);
       speaker = useAlt ? '두더지' : '모리';
+    }
+    if (Array.isArray(ev.event.cutscene) && ev.event.cutscene.length > 0) {
+      const hasWhen = ev.event.cutscene.some(l => l.when);
+      const lines = ev.event.cutscene
+        .filter(l => evalWhen(l.when))
+        .map(l => ({ s: l.s || '연출', t: renderTemplate(l.t || '') }))
+        .filter(l => l.t);
+      if (lines.length > 0) return { title: beat.title, sting: beat.sting, lines, defer: hasWhen };
     }
     const text = stripSpeakerPrefix(speaker, eventCutsceneText(ev.event));
     return { title: beat.title, sting: beat.sting, lines: [{ s: speaker || '연출', t: text }] };

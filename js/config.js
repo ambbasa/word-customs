@@ -117,6 +117,9 @@ export const REVISION_FALLBACK_TIME = Object.freeze({
 
 export const PRESSURE_DAYS = new Set([6, 8, 12, 16, 20, 24, 28, 30]);
 export const INSPECTOR_DAYS_SET = new Set([9, 15, 19, 23, 27, 30]);
+// 14차 P2-4: 국장 순찰 강화일 — 야간 감사 확률 +10%p (아침 공문에 예고한다).
+export const PATROL_DAYS_SET = new Set([17]);
+export const PATROL_AUDIT_BONUS = 0.10;
 export const BREAKDOWN_DAYS = new Set([13, 18, 25]);
 export const SURGE_DAYS = new Set([21, 24, 28]);
 

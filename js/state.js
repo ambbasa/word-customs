@@ -132,6 +132,12 @@ export function createFreshState(startDay = 1) {
     milestonesClaimed: {},
     // 13차 P1-5: 오늘 달성한 이정표 축하 쪽지 — 오늘 저녁 대화에 한 번만 나온다.
     eveningMilestoneNotes: [],
+    // 14차 P2-9: 이미 달성한 직급 id 집합 — 중복 축하를 막는다. 날짜를 넘나든다.
+    ranksClaimed: {},
+    // 14차 P2-9: 오늘 달성한 직급 축하 쪽지 — 오늘 저녁 대화에 한 번만 나온다.
+    eveningRankNotes: [],
+    // 14차 P2-9: 오늘 쓴 직급 무료 측정 횟수 — 아침에 초기화된다.
+    rankFreeMeasuresUsed: 0,
     dayAuditQueue: [],
     dayComplaints: [],
     dayWrongDenyReasons: [],
@@ -251,7 +257,9 @@ export function saveProgress() {
     meterBrokenDone: s.meterBrokenDone, tutorialStep: s.tutorialStep, tutorialDone: s.tutorialDone,
     daySIncrease: s.daySIncrease || 0, lowRatingDays: s.lowRatingDays || 0,
     milestonesClaimed: s.milestonesClaimed || {},
-    eveningAdviceNotes: s.eveningAdviceNotes, eveningMilestoneNotes: s.eveningMilestoneNotes || []
+    ranksClaimed: s.ranksClaimed || {},
+    eveningAdviceNotes: s.eveningAdviceNotes, eveningMilestoneNotes: s.eveningMilestoneNotes || [],
+    eveningRankNotes: s.eveningRankNotes || []
   };
   safeWriteJson(STORAGE_KEYS.SAVE, snap);
 }
@@ -292,6 +300,8 @@ export function resetDayState(dayNum) {
     dayEditsUsed: 0,
     daySIncrease: 0,
     eveningMilestoneNotes: [],
+    // 14차 P2-9: 직급 무료 측정 횟수는 하루 단위 — 아침에 초기화한다.
+    rankFreeMeasuresUsed: 0,
     dayAuditQueue: [],
     dayComplaints: [],
     dayWrongDenyReasons: [],

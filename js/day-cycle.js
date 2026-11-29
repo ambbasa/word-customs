@@ -39,11 +39,15 @@ import {
   reviewHintFor,
   trackLowRatingDays,
   checkMilestones,
+  checkRanks,
+  rankPerkText,
+  mercyLetterText,
+  buildEndingCardText,
   isNonRedactAllCorrect,
   isPerfectDayForRecovery
 } from './logic.js';
-import { $, showScreen, toast, applySettings, renderAlignmentDashboard, confirmModal } from './ui-hud.js';
-import { playCutscene, getEveningCutscene, renderTypedDialogue } from './cutscene.js';
+import { $, showScreen, toast, applySettings, renderAlignmentDashboard, renderTitleProgress, confirmModal } from './ui-hud.js';
+import { playCutscene, getEveningCutscene, renderTypedDialogue, closeCutscene } from './cutscene.js';
 
 export function addWarning(reason) {
   const s = runtime.state;
@@ -302,7 +306,7 @@ function resolveNightAudits() {
       if (s.pendingMercyLetters.length < 2 && !s.pendingMercyLetters.some(l => l.from === item.cargo.visitor)) {
         s.pendingMercyLetters.push({
           from: item.cargo.visitor,
-          text: item.cargo.visitor + '의 쪽지: "제7창구 심사관님, 오늘 눈감아 보내 주신 ' + item.cargo.kind + ' 덕분에 무사히 안부를 전했습니다. 잊지 않겠습니다."'
+          text: mercyLetterText(item.cargo.visitor, item.cargo.kind, item.cargo.id)
         });
       }
     }
@@ -407,6 +411,8 @@ export async function requestEarlyRetire() {
 
 export function openSettlement() {
   const s = runtime.state;
+  // 14차 P2-8: 정산 화면으로 나가면 사무실 앰비언스를 멈춘다.
+  SFX.stopAmbience();
   // (B) 정산 멱등성 가드 — 같은 날 두 번 실행되면 두 번째 호출은 즉시 반환한다.
   // retryCurrentDay는 아침 저장본에서 상태를 다시 로딩하므로 가드가 리셋된다.
   if (s.settledDay === s.day) return;
@@ -432,6 +438,16 @@ export function openSettlement() {
   const milestoneBonus = newMilestones.length * GAME_CONFIG.MILESTONE_BONUS;
   if (newMilestones.length > 0) {
     s.eveningMilestoneNotes = newMilestones.map(m => ({ id: m.id, text: m.text }));
+  }
+
+  // 14차 P2-9: 직급 달성 — 이정표와 같은 패턴으로, 오늘 저녁에 칭호 축하 쪽지를 준다(축하금은 없다).
+  const newRanks = checkRanks(s);
+  newRanks.forEach(r => { s.ranksClaimed[r.id] = true; });
+  if (newRanks.length > 0) {
+    if (!Array.isArray(s.eveningRankNotes)) s.eveningRankNotes = [];
+    newRanks.forEach(r => {
+      s.eveningRankNotes.push({ id: r.id, text: '직급 달성! 「' + r.name + '」 — ' + rankPerkText(r) + ' 특전이 적용됩니다.' });
+    });
   }
   const d = runtime.DAYS_DATA[s.day];
 
@@ -717,7 +733,7 @@ export function confirmSettlement() {
   openEvening();
 }
 
-function buildEveningDialogueLines(d, trackRel) {
+export function buildEveningDialogueLines(d, trackRel) {
   const s = runtime.state;
   const lines = [];
   if (Array.isArray(s.pendingMercyLetters) && s.pendingMercyLetters.length > 0) {
@@ -737,6 +753,16 @@ function buildEveningDialogueLines(d, trackRel) {
   if (Array.isArray(s._todayMilestoneNotes) && s._todayMilestoneNotes.length > 0) {
     s._todayMilestoneNotes.forEach(item => {
       lines.push({ s: '이정표', t: item.text });
+    });
+  }
+  // 14차 P2-9: 오늘 달성한 직급 축하 쪽지 — 이정표 쪽지와 같은 방식으로 한 번만 렌더링한다.
+  if (Array.isArray(s.eveningRankNotes) && s.eveningRankNotes.length > 0) {
+    s._todayRankNotes = s.eveningRankNotes.slice();
+    s.eveningRankNotes = [];
+  }
+  if (Array.isArray(s._todayRankNotes) && s._todayRankNotes.length > 0) {
+    s._todayRankNotes.forEach(item => {
+      lines.push({ s: '직급', t: item.text });
     });
   }
   if (Array.isArray(s.eveningAdviceNotes) && s.eveningAdviceNotes.length > 0) {
@@ -764,6 +790,11 @@ function buildEveningDialogueLines(d, trackRel) {
   }
   if (d.evening && Array.isArray(d.evening.extra)) {
     d.evening.extra.forEach(line => { if (evalWhen(line.when)) lines.push({ s: line.s || '저녁', t: line.t }); });
+  }
+  // 14차 P2-2: 저녁 끝에 "다음 날이 궁금한" 한 줄 — 대사량을 늘리는 대신 훅 한 줄만 덧붙인다.
+  // (D30은 다음 날이 없어 훅이 없다.)
+  if (d.eveningHook && d.eveningHook.t && evalWhen(d.eveningHook.when)) {
+    lines.push({ s: d.eveningHook.s || '서연', t: d.eveningHook.t });
   }
   return lines;
 }
@@ -822,8 +853,16 @@ function renderEveningEventBox(evObj, onResolved) {
 
       s.eveningEventDone = true;
       $('btn-next-day').disabled = false;
+      // 14차 P2-5: 선택지에 S/T 효과를 미리 노출하지 않는다(몰입 유지). 대신 선택 직후,
+      // S가 움직이는 선택이면 모호한 한 줄로 결과를 알린다 — 수치는 절대 노출하지 않는다.
+      // (12차 C안 — 해고 판정 전 저녁을 열어 선택의 S 효과를 힌트로 보여주기 — 와 연결되는 부분 조치다.
+      //  C안 자체(저녁을 판정 전에 여는 것)는 별도 설계 결정으로 남아 있다.)
+      let sHint = '';
+      if (typeof ch.S === 'number' && ch.S > 0) sHint = '이 선택은 어딘가에 기록될 것이다. 감시의 눈은 당신을 오래 본다.';
+      else if (typeof ch.S === 'number' && ch.S < 0) sHint = '감시 기록에서 무언가 한 줄, 조용히 지워진 것 같다.';
       evBox.innerHTML = '<div class="ev-title">[선택 완료: ' + escapeHtml(lbl) + ']</div>'
-        + '<div class="ev-text">' + escapeHtml(ch.after || ch.note || '선택이 기록되었습니다.') + '</div>';
+        + '<div class="ev-text">' + escapeHtml(ch.after || ch.note || '선택이 기록되었습니다.') + '</div>'
+        + (sHint ? '<div class="ev-text" style="color:#8FA3B5;">' + escapeHtml(sHint) + '</div>' : '');
       onResolved();
       if (ch.ending === 'E-05') {
         showEnding('E-05', '먼저 떠난 사람', '습기 찬 하수로의 어둠 속에서 가족의 손을 놓치지 않으려 꽉 쥐었다. 새벽빛과 함께 국경을 넘었지만, 세관 창구에 남겨진 화물들이 어떤 결말을 맞았는지는 끝내 듣지 못했다.');
@@ -890,6 +929,8 @@ export function openEvening() {
     heroImg.style.filter = 'saturate(' + (0.45 + prog * 0.85).toFixed(2) + ') sepia(' + (prog * 0.16).toFixed(2) + ') brightness(' + (0.86 + prog * 0.18).toFixed(2) + ')';
   }
   SFX.eveningChord(restoredTotal);
+  // 14차 P2-8: 저녁 앰비언스 — 기존 eveningChord에 느린 패드를 덧씌운다.
+  SFX.eveningPad(restoredTotal);
 
   const trackRel = { shouldCount: true };
   renderAlignmentDashboard('evening-alignment');
@@ -906,22 +947,42 @@ export function openEvening() {
       ).join('') || '<div class="dialogue-line">조용한 저녁이 지났다.</div>';
     }
   };
-  renderDialogue();
-  renderEveningEventBox(d.evening && d.evening.event, renderDialogue);
-  renderSeoyeonAdviceBox();
-
   // 스토리 컷씬 — 핵심 저녁 비트를 전 화면 카드로 한 번 무대에 올린다.
   // (기존 저녁 대화·선택 박스는 그대로 두고, 카드가 그 위에 뜨는 오버레이라 흐름이 안 바뀐다.)
   // 복원 시네마틱은 컷씬이 끝난 뒤에 뜬다 — 두 모달이 겹치면 복원 카드가 컷씬을 덮어버린다.
-  const cutsceneSpec = getEveningCutscene(s.day, d);
   const playRestorations = () => {
     if (s.dayRestorations.length > 0) {
       s._restoreQueue = s.dayRestorations.slice();
       playRestorationCinematic(s._restoreQueue.shift());
     }
   };
-  if (cutsceneSpec) void playCutscene(cutsceneSpec).then(playRestorations);
-  else playRestorations();
+  const cutsceneSpec = getEveningCutscene(s.day, d);
+  // 14차 P2-1: 선택 결과에 따라 달라지는 컷씬(defer)은 선택이 끝난 뒤에 재생한다.
+  // 명세는 선택 후에 다시 계산한다(플래그가 그때 정해지므로).
+  let deferredCutscenePending = false;
+  const playDeferredCutscene = () => {
+    if (!deferredCutscenePending) return;
+    deferredCutscenePending = false;
+    const spec = getEveningCutscene(s.day, d);
+    if (spec) void playCutscene(spec).then(playRestorations);
+    else playRestorations();
+  };
+  const onEventResolved = () => {
+    renderDialogue();
+    playDeferredCutscene();
+  };
+  renderDialogue();
+  renderEveningEventBox(d.evening && d.evening.event, onEventResolved);
+  renderSeoyeonAdviceBox();
+
+  const eventShown = $('evening-event-box') && $('evening-event-box').style.display !== 'none';
+  if (cutsceneSpec && cutsceneSpec.defer && eventShown) {
+    deferredCutscenePending = true;
+  } else if (cutsceneSpec) {
+    void playCutscene(cutsceneSpec).then(playRestorations);
+  } else {
+    playRestorations();
+  }
 
   $('btn-next-day').textContent = s.day >= 30 ? '근무 마침' : ('잠자리에 든다 → D' + (s.day + 1));
   showScreen('screen-evening');
@@ -959,6 +1020,9 @@ export function playRestorationCinematic(item) {
 }
 
 export function proceedFromEvening() {
+  // 14차 P2-1: 지연 컷씬이 열린 채로 다음 날로 넘어가지 않게 먼저 닫는다.
+  // (선택 뒤에 뜬 컷씬을 닫지 않고 넘어가면 모달이 남은 채로 근무 화면이 열려 키보드가 막힌다.)
+  closeCutscene();
   if (runtime.state.day >= 30) {
     showEnding('COMPLETE', '되찾은 말들', '30일의 근무를 마쳤습니다.');
     return;
@@ -968,6 +1032,10 @@ export function proceedFromEvening() {
 
 export function showEnding(badge, title, desc) {
   const s = runtime.state;
+  // 14차 P2-8: 엔딩 화면에서는 앰비언스를 멈춘다.
+  SFX.stopAmbience();
+  // 14차 P2-7: 엔딩 카드 복사 버튼이 쓸 마지막 엔딩 정보를 저장한다.
+  s._lastEnding = { badge, title };
   if (ENDINGS_CATALOG.some(([id]) => id === badge)) saveUnlockedEnding(badge, title, desc);
   $('ending-badge').textContent = badge;
   $('ending-title').textContent = title;
@@ -1137,9 +1205,40 @@ export function returnToTitle() {
   runtime.state.clockRunning = false;
   runtime.state.stickyOpen = false;
   if ($('sticky-note-panel')) $('sticky-note-panel').classList.remove('open');
+  // 14차 P2-8: 타이틀로 돌아가면 앰비언스를 멈춘다.
+  SFX.stopAmbience();
   // 13차 P0-1: 타이틀로 돌아올 때도 "새 근무 시작" 버튼의 기존 기록 삭제 표시를 갱신한다.
   const saved = loadProgress();
   $('btn-continue').style.display = saved ? 'inline-block' : 'none';
   $('btn-start-new').textContent = saved ? ('새 근무 시작 (D' + saved.day + ' 기록 삭제)') : '새 근무 시작 (D1)';
+  // 14차 P2-6: 이어하기 진행 상황 한 줄도 함께 갱신한다.
+  renderTitleProgress();
   showScreen('screen-title');
+}
+
+// 14차 P2-7: 엔딩 카드 텍스트를 클립보드에 복사한다 (clipboard API 실패 시 구식 방식으로 폴백).
+export async function copyEndingCard() {
+  const s = runtime.state;
+  const last = s._lastEnding || { badge: '', title: '' };
+  const text = buildEndingCardText(s, last.badge, last.title);
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      toast('엔딩 카드를 복사했습니다.');
+      return;
+    }
+    throw new Error('no clipboard');
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      toast('엔딩 카드를 복사했습니다.');
+    } catch (e2) {
+      toast('복사에 실패했습니다: ' + text, 'warn');
+    }
+    document.body.removeChild(ta);
+  }
 }

@@ -732,4 +732,166 @@ test('Round 13 P1-3: saveProgress snapshot carries mid-day state for resume', ()
   assert.equal(JSON.parse(localStorage.getItem('word_customs_v4_save')).inShift, false);
 });
 
+// ---------------------------------------------------------------------------
+// Round 14 P2
+// ---------------------------------------------------------------------------
+
+const cutscene = await import('../js/cutscene.js');
+const dayCycle = await import('../js/day-cycle.js');
+
+test('Round 14 P2-9: ranks from rating — 70/85/95 with small perks, once-only', () => {
+  assert.equal(logic.rankOf(0).name, '수습 심사관');
+  assert.equal(logic.rankOf(69).name, '수습 심사관');
+  assert.equal(logic.rankOf(70).name, '정식 심사관');
+  assert.equal(logic.rankOf(70).discountMins, 2);
+  assert.equal(logic.rankOf(70).freeMeasures, 0);
+  assert.equal(logic.rankOf(85).name, '수석 심사관');
+  assert.equal(logic.rankOf(85).freeMeasures, 1);
+  assert.equal(logic.rankOf(95).name, '특급 심사관');
+  assert.equal(logic.rankOf(95).freeMeasures, 2);
+  assert.equal(logic.rankOf(100).name, '특급 심사관');
+  const s = createFreshState(14);
+  s.rating = 96;
+  assert.deepEqual(logic.checkRanks(s).map(r => r.id), ['regular', 'senior', 'special']);
+  logic.checkRanks(s).forEach(r => { s.ranksClaimed[r.id] = true; });
+  assert.deepEqual(logic.checkRanks(s), [], 'claimed ranks must not trigger again');
+  const s2 = createFreshState(5);
+  s2.rating = 71;
+  assert.deepEqual(logic.checkRanks(s2).map(r => r.id), ['regular']);
+  assert.match(logic.rankPerkText(logic.rankOf(85)), /무료/);
+});
+
+test('Round 14 P2-9: fresh state carries rank fields; free-measure count resets daily', () => {
+  runtime.state = createFreshState(5);
+  assert.deepEqual(runtime.state.ranksClaimed, {});
+  assert.deepEqual(runtime.state.eveningRankNotes, []);
+  assert.equal(runtime.state.rankFreeMeasuresUsed, 0);
+  runtime.state.ranksClaimed = { regular: true };
+  runtime.state.rankFreeMeasuresUsed = 1;
+  resetDayState(6);
+  assert.equal(runtime.state.rankFreeMeasuresUsed, 0, 'free-measure count resets every morning');
+  assert.deepEqual(runtime.state.ranksClaimed, { regular: true }, 'claimed ranks survive across days');
+});
+
+test('Round 14 P2-1: D20/D21 cutscenes are 2-3 lines; D21 branches on the choice', () => {
+  const d20 = runtime.DAYS_DATA[20];
+  const d21 = runtime.DAYS_DATA[21];
+  assert.ok(Array.isArray(d20.evening.event.cutscene) && d20.evening.event.cutscene.length === 3, 'D20 cutscene must have 3 lines');
+  assert.ok(Array.isArray(d21.evening.event.cutscene) && d21.evening.event.cutscene.length >= 5, 'D21 cutscene must have base + branch lines');
+  runtime.state = createFreshState(21);
+  runtime.state.flags['D21.박주임'] = '증언';
+  const specTestify = cutscene.getEveningCutscene(21, d21);
+  assert.equal(specTestify.lines.length, 3, 'testify branch: base + 2 lines');
+  assert.equal(specTestify.defer, true, 'choice-dependent cutscene must defer until after the choice');
+  assert.match(specTestify.lines[1].t, /박주임/);
+  runtime.state.flags['D21.박주임'] = '침묵';
+  const specSilent = cutscene.getEveningCutscene(21, d21);
+  assert.equal(specSilent.lines.length, 3, 'silence branch: base + 2 lines');
+  assert.notEqual(specSilent.lines[1].t, specTestify.lines[1].t, 'branches must differ');
+  runtime.state = createFreshState(20);
+  const spec20 = cutscene.getEveningCutscene(20, d20);
+  assert.equal(spec20.lines.length, 3);
+  assert.equal(spec20.defer, false, 'D20 cutscene plays immediately (no choice branch)');
+});
+
+test('Round 14 P2-2: evening hooks exist for D1-D29 and render last', () => {
+  for (let d = 1; d <= 29; d++) {
+    const hook = runtime.DAYS_DATA[d].eveningHook;
+    assert.ok(hook && hook.s && hook.t, `D${d} must have an eveningHook`);
+  }
+  assert.equal(runtime.DAYS_DATA[30].eveningHook, undefined, 'D30 has no next day, so no hook');
+  runtime.state = createFreshState(2);
+  const lines = dayCycle.buildEveningDialogueLines(runtime.DAYS_DATA[2], { shouldCount: true });
+  assert.ok(lines.length > 0);
+  assert.equal(lines[lines.length - 1].t, runtime.DAYS_DATA[2].eveningHook.t, 'hook must be the last evening line');
+  assert.equal(lines[lines.length - 1].s, '서연');
+});
+
+test('Round 14 P2-3: storyNote cargos show a note line; others do not', () => {
+  assert.equal(logic.storyNoteLine({ storyNote: 'x' }), logic.STORY_NOTE_LINE);
+  assert.equal(logic.storyNoteLine({}), null);
+  assert.equal(logic.storyNoteLine(null), null);
+  const d1 = runtime.DAYS_DATA[1];
+  const storyCargo = d1.cargos.find(c => c.storyNote);
+  assert.ok(storyCargo, 'D1 must have a story cargo (D1-4)');
+  assert.equal(logic.storyNoteLine(storyCargo), logic.STORY_NOTE_LINE);
+  assert.ok(!logic.STORY_NOTE_LINE.includes('D12'), 'the displayed line must not leak the designer memo (no spoilers)');
+});
+
+test('Round 14 P2-4: D15 bait hint + D17 patrol (notice + audit bonus)', () => {
+  assert.ok(runtime.DAYS_DATA[15].noticeItems.some(it => it.includes('감찰관의 점검')), 'D15 morning notice must hint at the bait (without naming it)');
+  assert.ok(runtime.DAYS_DATA[17].noticeItems.some(it => it.includes('순찰')), 'D17 morning notice must announce the patrol');
+  assert.equal(config.PATROL_DAYS_SET.has(17), true);
+  assert.equal(config.PATROL_AUDIT_BONUS, 0.10);
+});
+
+test('Round 14 P2-5: evening choice S hint is vague (no numbers) and exists in code', () => {
+  const src = fs.readFileSync(path.join(root, 'js/day-cycle.js'), 'utf8');
+  assert.ok(src.includes('어딘가에 기록될 것이다'), 'positive-S hint must exist');
+  assert.ok(src.includes('조용히 지워진 것 같다'), 'negative-S hint must exist');
+});
+
+test('Round 14 P2-6: title progress line from snapshot values only', () => {
+  assert.equal(logic.titleProgressText({ day: 16, rating: 96, credits: 187, S: 38 }), 'D16 · 평정 96 · 잔고 ₵187 · 의심 38 — 2막');
+  assert.match(logic.titleProgressText({ day: 24, rating: 80, credits: 90, S: 75 }), /3막.*감사가 다가옵니다/);
+  assert.match(logic.titleProgressText({ day: 5, rating: 65, credits: 40, S: 10 }), /1막/);
+  assert.equal(logic.titleProgressText(null), '');
+  assert.equal(logic.titleProgressText({}), '');
+});
+
+test('Round 14 P2-7: ending card text format', () => {
+  const s = createFreshState(30);
+  s.rating = 96; s.M = 7; s.E = 2;
+  assert.equal(logic.buildEndingCardText(s, 'C3', '반대편 창구'), '나는 단어 세관에서 「반대편 창구」 엔딩에 도달했다. (C3) 평정 96, 복원 9/40, 30일');
+});
+
+test('Round 14 P2-8: ambience API exists and respects mute (no AudioContext in node)', () => {
+  assert.equal(typeof SFX.officeAmbience, 'function');
+  assert.equal(typeof SFX.eveningPad, 'function');
+  assert.equal(typeof SFX.stopAmbience, 'function');
+  SFX.muted = true;
+  SFX.officeAmbience();
+  assert.equal(SFX._amb, null, 'muted: ambience must not start');
+  SFX.eveningPad(5);
+  SFX.stopAmbience();
+  SFX.muted = false;
+  SFX.officeAmbience();
+  assert.equal(SFX._amb, null, 'no AudioContext in node: must not start and must not throw');
+  SFX.stopAmbience();
+});
+
+test('Round 14 P2-10: PASS reactions 100+ unique; mercy letters diversified', () => {
+  const vals = new Set();
+  for (let d = 1; d <= 30; d++) {
+    for (const c of runtime.DAYS_DATA[d].cargos) {
+      for (const x of ((c.react && c.react.PASS) || [])) vals.add(x);
+      if (c.reactPass) vals.add(c.reactPass);
+    }
+  }
+  assert.ok(vals.size >= 100, `unique PASS lines must be 100+, got ${vals.size}`);
+  assert.equal(logic.MERCY_LETTER_TEMPLATES.length, 12);
+  const a = logic.mercyLetterText('모라', '편지', 'D15-3');
+  const b = logic.mercyLetterText('모라', '편지', 'D15-3');
+  assert.equal(a, b, 'same cargo must always get the same letter');
+  assert.match(a, /모라의 쪽지/);
+  const seen = new Set();
+  for (let i = 0; i < 12; i++) seen.add(logic.mercyLetterText('손님' + i, '편지', 'D1-' + i));
+  assert.ok(seen.size >= 5, 'different cargos must get varied letters');
+});
+
+test('Round 14 P2-11: radio 0.73 line carries the explanation', () => {
+  const src = fs.readFileSync(path.join(root, 'js/work.js'), 'utf8');
+  assert.ok(src.includes('만족도 0.73'), 'the 0.73 line must still exist');
+  assert.ok(src.includes('(국가 집계치 · 근무 평정과 무관)'), 'the explanation must be attached');
+});
+
+test('Round 14 P2-12: restoration dashboard bar and label both use /40', () => {
+  const src = fs.readFileSync(path.join(root, 'js/ui-hud.js'), 'utf8');
+  const line = src.split('\n').find(l => l.includes("기억 복원 (M+E)"));
+  assert.ok(line, 'dashboard restoration card must exist');
+  assert.ok(line.includes('/40'), 'label must be /40');
+  assert.ok(line.includes('totalMem / 40'), 'bar must be /40');
+  assert.ok(!line.includes('totalMem / 30'), 'bar must not use /30 anymore');
+});
+
 console.log(`\nALL ${passed} TESTS PASSED!`);

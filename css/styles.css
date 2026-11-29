@@ -721,6 +721,11 @@ button:disabled { opacity: 0.42; cursor: not-allowed; }
   background: #FBE9E4; padding: 10px 12px; margin-top: 12px;
   font-size: 0.86rem; line-height: 1.7; text-align: left;
 }
+/* 14차 P2-6: 타이틀 이어하기 진행 상황 한 줄 */
+.title-progress {
+  margin-top: 10px; font-size: 0.86rem; font-weight: 700; color: #534D42;
+  background: #EFE7D3; border: 1.5px solid var(--ink); padding: 8px 10px;
+}
 .expense-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; margin: 12px 0; }
 .expense-toggle {
   display: flex; align-items: center; justify-content: space-between;

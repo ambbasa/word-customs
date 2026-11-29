@@ -20,6 +20,7 @@ import {
   renderMeterDial,
   renderSemanticRadar,
   renderRulebook,
+  renderTitleProgress,
   confirmModal
 } from './ui-hud.js';
 import {
@@ -36,7 +37,8 @@ import {
   openSettingsModal,
   closeSettingsModal,
   retryCurrentDay,
-  returnToTitle
+  returnToTitle,
+  copyEndingCard
 } from './day-cycle.js';
 import {
   startWorkShift,
@@ -130,6 +132,8 @@ function refreshTitleState() {
   $('btn-start-new').textContent = saved
     ? ('새 근무 시작 (D' + saved.day + ' 기록 삭제)')
     : '새 근무 시작 (D1)';
+  // 14차 P2-6: 이어하기 아래에 진행 상황 한 줄을 표시한다.
+  renderTitleProgress();
   const warn = $('save-corrupt-warn');
   if (!warn) return;
   if (isSaveCorrupted()) {
@@ -367,6 +371,8 @@ function bindModalAndSettingsEvents() {
   if ($('btn-retry-day')) $('btn-retry-day').addEventListener('click', retryCurrentDay);
   $('btn-back-title').addEventListener('click', returnToTitle);
   $('btn-ending-title').addEventListener('click', returnToTitle);
+  // 14차 P2-7: 엔딩 카드 클립보드 복사.
+  $('btn-ending-copy').addEventListener('click', copyEndingCard);
 
   $('btn-hud-mute').addEventListener('click', () => {
     runtime.state.settings.muted = !runtime.state.settings.muted;

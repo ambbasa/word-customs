@@ -4,6 +4,8 @@ import {
   GAME_CONFIG,
   PRESSURE_DAYS,
   INSPECTOR_DAYS_SET,
+  PATROL_DAYS_SET,
+  PATROL_AUDIT_BONUS,
   BREAKDOWN_DAYS,
   SURGE_DAYS,
   RULES_META,
@@ -43,6 +45,8 @@ import {
   resolveEndingDecision,
   isLinguistActive,
   isMeterUnlocked,
+  rankOf,
+  storyNoteLine,
   getMeterChipTerms
 } from './logic.js';
 import {
@@ -91,6 +95,8 @@ export function startWorkShift() {
   const s = runtime.state;
   showScreen('screen-work');
   SFX.paper();
+  // 14차 P2-8: 근무 중 사무실 앰비언스 루프 (음소거면 시작하지 않는다).
+  SFX.officeAmbience();
   const d = runtime.DAYS_DATA[s.day];
 
   $('visitor-portrait').innerHTML = renderPortraitSVG('director', 'normal');
@@ -334,7 +340,9 @@ function renderDeskKeepsakes() {
       label: '📻 창구 라디오',
       msg: () => driftKeys.length
         ? '라디오 잡음 사이로 아나운서 목소리: "최근 시민들 사이에서 「' + driftKeys[driftKeys.length - 1] + '」 표현이 번지고 있습니다…"'
-        : '라디오 방송: "오늘 중앙구 평균 만족도 0.73. 표준 어휘 사용은 질서의 시작입니다."'
+        // 14차 P2-11: "만족도 0.73"이 무엇인지 한 줄 설명을 붙인다. (보고서는 D1 아침 공문이라 했지만
+        //  실제 문구는 책상 라디오 소품 대사로, D21에만 붙은 별도 설명본은 코드에 없었다 — 같은 설명을 여기에 붙인다.)
+        : '라디오 방송: "오늘 중앙구 평균 만족도 0.73. 표준 어휘 사용은 질서의 시작입니다." (국가 집계치 · 근무 평정과 무관)'
     }
   ];
   if (s.day >= 5 && ['PASS', 'SLIPPED', 'EDIT'].includes(f['D5-3'])) {
@@ -990,7 +998,10 @@ export function runMeasurement(mode, overrideWord) {
   }
   const word = (overrideWord && String(overrideWord).trim()) || $('meter-direct-input').value.trim() || s.probeWord;
   if (!word) { toast('본문에서 낱말을 클릭하거나 직접 입력칸에 단어를 치세요.', 'warn'); return; }
-  if (isLinguistActive() && s.dayMeasureUsed >= s.dayMeasureQuota) {
+  // 14차 P2-9: 직급 특전 — 수석 이상은 하루 N회 측정 무료(시간·할당 모두 0), 정식 이상은 측정 시간 2분 단축.
+  const rank = rankOf(s.rating);
+  const freeMeasure = (rank.freeMeasures - (s.rankFreeMeasuresUsed || 0)) > 0;
+  if (isLinguistActive() && !freeMeasure && s.dayMeasureUsed >= s.dayMeasureQuota) {
     SFX.warn();
     toast('언어학자 모드: 오늘의 측정기 연산 할당(' + s.dayMeasureQuota + '회)을 모두 사용했습니다!', 'err');
     return;
@@ -999,8 +1010,14 @@ export function runMeasurement(mode, overrideWord) {
   const isAuto = s.meterTarget === 'AUTO';
   const targetKey = isAuto ? findBestTargetForWord(word, s.currentCargo).target : (s.meterTarget || '자유');
   const spec = getMeterSpec(s.meterLv);
-  const cost = mode === 'fine' ? spec.fineCost : spec.fastCost;
-  if (isLinguistActive()) { s.dayMeasureUsed++; updateWorkHUD(); }
+  let cost = mode === 'fine' ? spec.fineCost : spec.fastCost;
+  if (rank.discountMins > 0) cost = Math.max(1, cost - rank.discountMins);
+  if (freeMeasure) {
+    cost = 0;
+    s.rankFreeMeasuresUsed = (s.rankFreeMeasuresUsed || 0) + 1;
+    toast('「' + rank.name + '」 특전: 측정 무료 (' + s.rankFreeMeasuresUsed + '/' + rank.freeMeasures + '회 사용)');
+  }
+  if (isLinguistActive() && !freeMeasure) { s.dayMeasureUsed++; updateWorkHUD(); }
   if (s.currentCargo) {
     const was = s.currentCargo._measured;
     s.currentCargo._measured = true;
@@ -1118,6 +1135,8 @@ function queueNightAudit(cargo, violations) {
   const s = runtime.state;
   let p = runtime.ENGINE.auditP(cargo, s.day, violations, cargo._eval);
   if (s.dayAuditQueue.length >= 1 || s.rating < 50) p = Math.min(0.95, p + 0.10);
+  // 14차 P2-4: 국장 순찰 강화일(D17)은 야간 감사 확률 +10%p (아침 공문에 예고).
+  if (PATROL_DAYS_SET.has(s.day)) p = Math.min(0.95, p + PATROL_AUDIT_BONUS);
   const detected = p >= 1 ? true : deterministicRoll(cargo.id + '|audit', Math.round(p * 100));
   const maxGrade = Math.min(...violations.map(v => v.grade || 3));
   s.dayAuditQueue.push({ cargo, grade: maxGrade, p, detected });
@@ -1371,6 +1390,7 @@ function commitEditStamp() {
   updateToolButtons();
   renderDeskCargo();
   bouncePaper();
+  maybeShowStoryNote(c);
   scheduleQuickFlowAdvance(c);
 }
 
@@ -1490,6 +1510,7 @@ function commitRedactStamp() {
   updateToolButtons();
   renderDeskCargo();
   bouncePaper();
+  maybeShowStoryNote(c);
   scheduleQuickFlowAdvance(c);
 }
 
@@ -1548,6 +1569,7 @@ export function stampPass() {
   updateToolButtons();
   renderDeskCargo();
   bouncePaper();
+  maybeShowStoryNote(c);
   scheduleQuickFlowAdvance(c);
 }
 
@@ -1628,6 +1650,7 @@ function stampDeny(reasonCode) {
   updateToolButtons();
   renderDeskCargo();
   bouncePaper();
+  maybeShowStoryNote(c);
   scheduleQuickFlowAdvance(c);
 }
 
@@ -1662,6 +1685,13 @@ export function questionVisitor() {
     toast('추궁 결과(-5분): 특이 반응 없음.');
   }
   updateToolButtons();
+}
+
+// 14차 P2-3: 이야기 화물(storyNote 보유)은 도장 직후 작은 쪽지 한 줄을 띄운다.
+// storyNote 원문은 설계 메모라 그대로 보여주지 않고, 필드 존재를 신호로 쓴다.
+function maybeShowStoryNote(cargo) {
+  const line = storyNoteLine(cargo);
+  if (line) toast(line);
 }
 
 function scheduleQuickFlowAdvance(cargo) {

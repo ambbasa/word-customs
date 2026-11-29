@@ -2,7 +2,7 @@
 
 import { PORTRAIT_MAP, RULES_META } from './config.js';
 import { SFX } from './sfx.js';
-import { runtime } from './state.js';
+import { runtime, loadProgress } from './state.js';
 import {
   escapeHtml,
   getShiftMaxMins,
@@ -14,7 +14,9 @@ import {
   getActiveTermsList,
   getMeterChipTerms,
   isLinguistActive,
-  getFamilyStatusLabel
+  getFamilyStatusLabel,
+  rankOf,
+  titleProgressText
 } from './logic.js';
 
 export const $ = id => document.getElementById(id);
@@ -23,6 +25,16 @@ export function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   $(id).classList.add('active');
   if (id !== 'screen-work') document.body.classList.remove('d30-final');
+}
+
+// 14차 P2-6: 타이틀 "이어하기" 진행 상황 한 줄을 저장 스냅샷 값으로 갱신한다.
+export function renderTitleProgress() {
+  const el = $('title-progress');
+  if (!el) return;
+  const saved = loadProgress();
+  const text = titleProgressText(saved);
+  el.style.display = text ? 'block' : 'none';
+  el.textContent = text;
 }
 
 export function toast(msg, type = 'info') {
@@ -65,6 +77,8 @@ export function applySettings() {
 
   SFX.muted = !!s.settings.muted;
   if ($('btn-hud-mute')) $('btn-hud-mute').textContent = SFX.muted ? '소리 OFF' : '소리 ON';
+  // 14차 P2-8: 음소거를 켜면 재생 중인 앰비언스 루프도 즉시 멈춘다.
+  if (SFX.muted) SFX.stopAmbience();
 }
 
 export function renderPortraitSVG(charId, mood = 'normal') {
@@ -106,6 +120,8 @@ export function updateWorkHUD() {
   $('hud-day').textContent = d.dateLabel;
   $('hud-queue').textContent = Math.max(0, d.cargos.length - s.queueIndex);
   $('hud-rating').textContent = s.rating;
+  // 14차 P2-9: 평정 옆에 직급 칭호를 표시한다.
+  if ($('hud-rank')) $('hud-rank').textContent = rankOf(s.rating).name;
   $('hud-credits').textContent = '₵' + s.credits;
   $('hud-family').textContent = getFamilyStatusLabel();
   $('hud-family-pill').classList.toggle('plate-alert', s.foodMissed >= 1 || s.familyGone);
@@ -475,7 +491,9 @@ export function renderAlignmentDashboard(containerId) {
   const cards = [
     { name: '감시 의심 (S)', val: s.S + '% · ' + sLabel, pct: s.S, col: s.S >= 70 ? '#E04F3E' : (s.S >= 40 ? '#F4B942' : '#35F2A0') },
     { name: '지하 신뢰 (T)', val: s.T + ' · ' + tLabel, pct: s.T, col: '#38BDF8' },
-    { name: '기억 복원 (M+E)', val: s.M + '+' + s.E + ' (' + totalMem + '/40)', pct: Math.min(100, Math.round((totalMem / 30) * 100)), col: '#F2A33A' },
+    // 14차 P2-12: 막대와 라벨 분모를 /40(복원 사전 최대치)으로 통일한다.
+    // 기존 막대는 /30이었는데, 30은 엔딩 조건이 아니라 임의의 값이었다(A1 조건은 M≤5·평정≥80).
+    { name: '기억 복원 (M+E)', val: s.M + '+' + s.E + ' (' + totalMem + '/40)', pct: Math.min(100, Math.round((totalMem / 40) * 100)), col: '#F2A33A' },
     { name: '평균 보존율 (Q)', val: s.editPs.length ? (avgQ + '% (' + s.editPs.length + '건)') : '미기록', pct: avgQ, col: avgQ >= 85 ? '#35F2A0' : '#A78BFA' }
   ];
   el.innerHTML = cards.map(c =>

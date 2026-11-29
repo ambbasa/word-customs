@@ -54,5 +54,73 @@ export const SFX = {
     layer1.forEach((n, i) => this.tone(n, 1.1, 'triangle', 0.055, i * 0.22));
     if (restoredTotal >= 3) layer2.forEach((n, i) => this.tone(n, 1.2, 'sine', 0.045, 0.55 + i * 0.22));
     if (restoredTotal >= 8) layer3.forEach((n, i) => this.tone(n, 1.4, 'triangle', 0.04, 0.95 + i * 0.2));
+  },
+  // 14차 P2-8: 앰비언스 — 외부 파일 없이 WebAudio 신스만으로.
+  // 사무실 소음 루프(필터링된 잡음 + 가끔 종이 소리), 저녁 패드(느린 아르페지오).
+  // 음소거 토글을 존중한다 — muted면 시작하지 않고, 음소거 켜지면 즉시 멈춘다.
+  _amb: null,
+  _ambTimer: null,
+  _noiseBuf(ctx) {
+    if (this._noiseBufCache) return this._noiseBufCache;
+    const len = ctx.sampleRate * 2;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      last = (last + 0.02 * white) / 1.02;
+      data[i] = last * 3.0;
+    }
+    this._noiseBufCache = buf;
+    return buf;
+  },
+  officeAmbience() {
+    if (this.muted) return;
+    const ctx = this.ensure();
+    if (!ctx || this._amb) return;
+    const src = ctx.createBufferSource();
+    src.buffer = this._noiseBuf(ctx);
+    src.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(320, ctx.currentTime);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.028, ctx.currentTime + 2);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start();
+    this._amb = { src, gain };
+    // 가끔 종이 넘기는 소리 (2.5~6초 간격, 낮은 볼륨).
+    const tick = () => {
+      if (!this._amb) return;
+      this.paper();
+      this._ambTimer = setTimeout(tick, 2500 + Math.random() * 3500);
+    };
+    this._ambTimer = setTimeout(tick, 3000);
+  },
+  eveningPad(restoredTotal) {
+    // 저녁 패드 — eveningChord 위에 느리게 깔리는 낮은 아르페지오(한 번만 연주).
+    if (this.muted) return;
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const base = [130.81, 196.00, 261.63, 329.63];
+    base.forEach((n, i) => this.tone(n, 5.0, 'sine', 0.022, i * 1.1));
+    if (restoredTotal >= 3) {
+      [392.00, 493.88].forEach((n, i) => this.tone(n, 4.0, 'triangle', 0.018, 2.2 + i * 1.3));
+    }
+  },
+  stopAmbience() {
+    if (this._ambTimer) { clearTimeout(this._ambTimer); this._ambTimer = null; }
+    if (this._amb) {
+      try {
+        this._amb.gain.gain.setValueAtTime(this._amb.gain.gain.value, this._amb.src.context.currentTime);
+        this._amb.gain.gain.exponentialRampToValueAtTime(0.0001, this._amb.src.context.currentTime + 0.4);
+        const src = this._amb.src;
+        setTimeout(() => { try { src.stop(); } catch (e) {} }, 500);
+      } catch (e) {}
+      this._amb = null;
+    }
   }
 };

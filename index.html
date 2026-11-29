@@ -58,6 +58,8 @@
     </div>
     <!-- 13차 P0-2: 손상된 세이브 경고 + 분기 기록 복원 제안 영역 (평소에는 숨김) -->
     <div id="save-corrupt-warn" class="save-corrupt-warn" style="display:none;"></div>
+    <!-- 14차 P2-6: 이어하기 진행 상황 한 줄 (저장 스냅샷 값만 사용) -->
+    <div id="title-progress" class="title-progress" style="display:none;"></div>
     <details class="day-jump-details">
       <summary>날짜 직접 선택 (D1 ~ D30 · 챕터 점프)</summary>
       <div id="day-jump-btns" class="day-jump-btns"></div>
@@ -107,7 +109,7 @@
         <span id="hud-clock-end" class="hide-mobile" style="font-size:0.72rem;color:#4A5A68;" title="퇴근 마감 시각">마감 오후 3:00</span>
       </div>
       <span class="plate plate-warm">대기 <strong id="hud-queue">0</strong>명</span>
-      <span class="plate plate-dark hide-mobile">평정 <strong id="hud-rating">60</strong></span>
+      <span class="plate plate-dark hide-mobile">평정 <strong id="hud-rating">60</strong> · <strong id="hud-rank">수습 심사관</strong></span>
       <span class="plate plate-warm">잔고 <strong id="hud-credits">₵40</strong></span>
       <span id="hud-family-pill" class="plate plate-warm">가족 <strong id="hud-family">보통</strong></span>
       <span id="hud-warn-pill" class="plate plate-alert" style="display:none;">경고 <strong id="hud-warns">0</strong></span>
@@ -338,6 +340,7 @@
     <p id="ending-desc" style="font-family:var(--font-serif);line-height:1.8;margin-bottom:18px;font-weight:700;"></p>
     <div id="ending-stats" class="audit-box" style="text-align:left;margin-bottom:18px;"></div>
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+      <button id="btn-ending-copy" class="btn-secondary">엔딩 카드 복사</button>
       <button id="btn-ending-dict" class="btn-secondary">복원 사전 확인</button>
       <button id="btn-ending-title" class="btn-primary">타이틀로 돌아가기</button>
     </div>
