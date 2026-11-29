@@ -75,6 +75,10 @@ export function createFreshState(startDay = 1) {
     meterBrokenUntil: 0,
     meterBrokenDone: false,
     eveningEventDone: false,
+    // 16차 C안 B: S=100 해고 보류 — 정산에서 저녁 뒤로 미룬 해고 판정이 살아 있는지.
+    // 저녁 세션용 일시 플래그(_eveningTyped와 같은 부류)로, 세이브 스냅샷에는 넣지 않는다.
+    // 저녁 중 탭을 닫으면 아침/근무 중 저장본에서 다시 시작하고, 정산에서 다시 판정한다.
+    dismissalPending: false,
     driftWords: {},
     meterView: 'dial',
     lastMeterRes: null,
@@ -324,7 +328,9 @@ export function resetDayState(dayNum) {
     eveningEventDone: false,
     stickyCaughtToday: false,
     dayMeasureUsed: 0,
-    _todayMercyLetters: []
+    _todayMercyLetters: [],
+    // 16차 C안 B: 전날 저녁에 남은 해고 보류가 새 아침으로 새지 않게 아침에 지운다.
+    dismissalPending: false
   });
 }
 

@@ -949,4 +949,43 @@ test('Round 15 P3-7: boundary straddle predicate matches the meter verdict', () 
   assert.ok(src.includes('그래도 수정하시겠습니까?'), 'straddling edit must ask once more before committing');
 });
 
+test('Round 16 C안 B: dismissalPending flag exists in fresh state and resets each morning', () => {
+  runtime.state = createFreshState(21);
+  assert.equal(runtime.state.dismissalPending, false, 'fresh state must not carry a pending dismissal');
+  runtime.state.dismissalPending = true;
+  resetDayState(21);
+  assert.equal(runtime.state.dismissalPending, false, 'morning setup must clear a stale dismissal flag');
+});
+
+test('Round 16 C안 B: hasEveningContent — bare D30 has none, D21/D24 do, a mercy letter counts', async () => {
+  const dayCycle = await import('../js/day-cycle.js');
+  // D30은 저녁 데이터 자체가 없어, 상태 쪽지가 없으면 내용이 없다.
+  runtime.state = createFreshState(30);
+  assert.equal(dayCycle.hasEveningContent(), false, 'bare D30 evening must be empty');
+  // D30에 선처 쪽지가 도착하면 그날 저녁은 볼 내용이 있다.
+  runtime.state.pendingMercyLetters = [{ text: '고마워요.' }];
+  assert.equal(dayCycle.hasEveningContent(), true, 'a pending mercy letter must count as evening content');
+  // D21은 인트로 + 핵심 선택(#9)이 있다.
+  runtime.state = createFreshState(21);
+  assert.equal(dayCycle.hasEveningContent(), true, 'D21 evening must have content (intro + #9)');
+  // D24는 선택이 없어도 인트로 + 훅이 있다.
+  runtime.state = createFreshState(24);
+  assert.equal(dayCycle.hasEveningContent(), true, 'D24 evening must have content (intro + hook)');
+});
+
+test('Round 16 C안 B: only the S judgement is deferred — E-02~E-04 stay immediate, re-check after evening', () => {
+  const dc = fs.readFileSync(path.join(root, 'js/day-cycle.js'), 'utf8');
+  const e02 = dc.indexOf("if (s.rating <= 0) return showEnding('E-02'");
+  const e03 = dc.indexOf("if (s.rentMissed >= 3) return showEnding('E-03'");
+  const e04 = dc.indexOf("if (s.seoyeonHealth === '사망' && s.familyGone) return showEnding('E-04'");
+  const defer = dc.indexOf('s.dismissalPending = true');
+  assert.ok(e02 > 0 && e03 > 0 && e04 > 0 && defer > 0, 'all four dismissal branches must exist');
+  assert.ok(e02 < defer && e03 < defer && e04 < defer, 'E-02~E-04 must fire before the deferred S judgement');
+  assert.ok(dc.includes('if (!hasEveningContent()) return showEnding(\'E-01\''), 'empty evening must fire E-01 at once');
+  const pf = dc.indexOf('export function proceedFromEvening()');
+  const recheck = dc.indexOf("if (s.dismissalPending)", pf);
+  assert.ok(recheck > pf, 'proceedFromEvening must re-check the pending dismissal');
+  assert.ok(dc.includes('저녁이 끝나고 잠자리에 들려는 순간'), 'deferred E-01 must say it comes after the last evening');
+});
+
 console.log(`\nALL ${passed} TESTS PASSED!`);

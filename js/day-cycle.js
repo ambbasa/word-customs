@@ -729,12 +729,55 @@ export function confirmSettlement() {
     s.medMissed = Math.max(s.medMissed, 2);
   }
 
-  if (s.S >= 100) return showEnding('E-01', '압수된 사람', '정산 화면 위로 감찰관의 긴 그림자가 드리운다. 문이 열리고 당신의 심사관 증표가 회수된 다음 날, 제7창구 유리 너머에는 처음 보는 심사관이 앉아 있다.');
+  // 16차 C안 B: S 판정만 저녁 뒤로 미룬다. E-02~E-04는 그대로 즉시 적용한다.
+  // (기존에는 S 판정이 맨 먼저라, 평정 0·집세 미납과 겹치면 E-01이 먼저 떴다.
+  //  이제는 E-02~E-04가 먼저 뜨고, S만 마지막 저녁 뒤에 확정한다.)
   if (s.rating <= 0) return showEnding('E-02', '반납된 도장', '해고 통지서가 책상 위에 놓였다. 국장이 당신의 손에서 세 개의 도장을 조용히 거두어 간다. "말은 지켰나? …아니, 이제는 대답하지 말게."');
   if (s.rentMissed >= 3) return showEnding('E-03', '주소 없음', '집세 3일 연속 미납으로 퇴거 명령이 집행되었다. 문패가 떼어진 현관을 등지고 돌아서자, 편지를 받을 주소마저 도시에서 사라진다.');
   if (s.seoyeonHealth === '사망' && s.familyGone) return showEnding('E-04', '빈 집', '불 꺼진 부엌에 혼자 앉아 있다. 식탁 위에는 서연이 평생 모아 둔 옛말 공책 한 권만이 바람에 넘어가고 있다.');
+  if (s.S >= 100) {
+    // 열릴 저녁에 볼 내용이 없으면 빈 저녁 화면을 보여주지 않고 바로 E-01로 간다.
+    if (!hasEveningContent()) return showEnding('E-01', '압수된 사람', '정산 화면 위로 감찰관의 긴 그림자가 드리운다. 문이 열리고 당신의 심사관 증표가 회수된 다음 날, 제7창구 유리 너머에는 처음 보는 심사관이 앉아 있다.');
+    // "S 100이면 마지막 저녁이 열린다" — 해고는 저녁 선택이 끝난 뒤 다시 본다.
+    s.dismissalPending = true;
+  }
 
   openEvening();
+}
+
+// 16차 C안 B: S=100으로 해고가 보류된 날, 열릴 저녁에 볼 만한 내용이 있는지 본다.
+// 대사·선택·컷씬·복원·쪽지가 전부 없으면 저녁을 열지 않고 바로 E-01로 간다.
+// (D30은 저녁 데이터 자체가 없어, 상태 쪽지가 없을 때는 내용이 없다.)
+// buildEveningDialogueLines/openEvening과 같은 출처를 읽되, 큐를 소모하지 않고 읽기만 한다.
+export function hasEveningContent() {
+  const s = runtime.state;
+  const d = runtime.DAYS_DATA[s.day] || {};
+  const ev = d.evening || {};
+  // 상태 쪽지류 — 선처·이정표·직급·서연 조언 (저녁에 한 번만 렌더링되는 것들)
+  if (Array.isArray(s.pendingMercyLetters) && s.pendingMercyLetters.length > 0) return true;
+  if (Array.isArray(s.eveningMilestoneNotes) && s.eveningMilestoneNotes.length > 0) return true;
+  if (Array.isArray(s.eveningRankNotes) && s.eveningRankNotes.length > 0) return true;
+  if (Array.isArray(s.eveningAdviceNotes) && s.eveningAdviceNotes.length > 0) return true;
+  // 가족 대사 (윤희 떠남 / 하람 배고픔)
+  if (s.familyGone || s.foodMissed >= 1) return true;
+  // 날짜 대사 — 저녁 인트로·국장 인터뷰/고백·추가 대사·다음 날 훅
+  if ((d.eveningIntro || []).some(l => evalWhen(l.when))) return true;
+  if (Array.isArray(ev.interview) && ev.interview.some(l => evalWhen(l.when))) return true;
+  if (Array.isArray(ev.director) && ev.director.some(l => evalWhen(l.when))) return true;
+  if (Array.isArray(ev.extra) && ev.extra.some(l => evalWhen(l.when))) return true;
+  if (d.eveningHook && d.eveningHook.t && evalWhen(d.eveningHook.when)) return true;
+  // 핵심 선택 (아직 안 한 경우)
+  if (ev.event && evalWhen(ev.event.when) && !s.eveningEventDone) return true;
+  // 저녁 컷씬
+  if (getEveningCutscene(s.day, d)) return true;
+  // 복원 시네마틱
+  if (Array.isArray(s.dayRestorations) && s.dayRestorations.length > 0) return true;
+  // 하람 옛말 대사
+  if (Object.keys(s.driftWords || {}).length > 0 && s.day >= 4 && !s.familyGone) return true;
+  // 서연 조언 박스 (조언 대상 단어가 있고 서연이 조언할 수 있을 때만 뜬다)
+  if (s.day >= 2 && Array.isArray(s.daySeenWords) && s.daySeenWords.length > 0
+    && s.seoyeonSadDays === 0 && !['아픔', '위독', '사망'].includes(s.seoyeonHealth)) return true;
+  return false;
 }
 
 export function buildEveningDialogueLines(d, trackRel) {
@@ -859,8 +902,8 @@ function renderEveningEventBox(evObj, onResolved) {
       $('btn-next-day').disabled = false;
       // 14차 P2-5: 선택지에 S/T 효과를 미리 노출하지 않는다(몰입 유지). 대신 선택 직후,
       // S가 움직이는 선택이면 모호한 한 줄로 결과를 알린다 — 수치는 절대 노출하지 않는다.
-      // (12차 C안 — 해고 판정 전 저녁을 열어 선택의 S 효과를 힌트로 보여주기 — 와 연결되는 부분 조치다.
-      //  C안 자체(저녁을 판정 전에 여는 것)는 별도 설계 결정으로 남아 있다.)
+      // 16차 C안 B: 해고 판정 전 저녁 열기가 구현됐다 — S=100이면 이 저녁이 "마지막 저녁"이 되고,
+      // 여기서 S를 낮추면 해고가 면제된다. 이 힌트는 그 선택의 결과를 알려주는 부분 조치다.
       let sHint = '';
       if (typeof ch.S === 'number' && ch.S > 0) sHint = '이 선택은 어딘가에 기록될 것이다. 감시의 눈은 당신을 오래 본다.';
       else if (typeof ch.S === 'number' && ch.S < 0) sHint = '감시 기록에서 무언가 한 줄, 조용히 지워진 것 같다.';
@@ -1027,6 +1070,17 @@ export function proceedFromEvening() {
   // 14차 P2-1: 지연 컷씬이 열린 채로 다음 날로 넘어가지 않게 먼저 닫는다.
   // (선택 뒤에 뜬 컷씬을 닫지 않고 넘어가면 모달이 남은 채로 근무 화면이 열려 키보드가 막힌다.)
   closeCutscene();
+  // 16차 C안 B: S=100으로 보류된 해고 — 저녁 뒤 S를 다시 본다.
+  // 저녁 선택으로 S가 100 아래로 내려갔으면 다음 날로 진행하고, 그대로 100이면 그날 밤 E-01.
+  // D30 "근무 마침"도 마찬가지다 — COMPLETE보다 E-01이 먼저다.
+  const s = runtime.state;
+  if (s.dismissalPending) {
+    s.dismissalPending = false;
+    if (s.S >= 100) {
+      showEnding('E-01', '압수된 사람', '저녁이 끝나고 잠자리에 들려는 순간, 현관 초인종이 울렸다. 감찰관의 긴 그림자가 드리운다. 당신의 심사관 증표가 회수된 다음 날, 제7창구 유리 너머에는 처음 보는 심사관이 앉아 있다.');
+      return;
+    }
+  }
   if (runtime.state.day >= 30) {
     showEnding('COMPLETE', '되찾은 말들', '30일의 근무를 마쳤습니다.');
     return;
