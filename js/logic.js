@@ -643,6 +643,84 @@ export function auditHitSIncrease(grade, dayNum) {
   return grade === 1 ? 12 : (grade === 2 ? 8 : 5);
 }
 
+// 13차 P1-1: 하루 의심(S) 상승폭 상한.
+// 양의 증가분은 하루 누적 DAILY_S_INCREASE_CAP(+15) 안에서만 적용하고, 초과분은 버린다.
+// 음의 변화(구제·선처 등 감소)는 전액 적용하고 상한 소진량에 반영하지 않는다.
+// 근무 중 즉시 적발·NULL 지체 관찰·야간 감사 적발 같은 비자발적 상승에만 쓰고,
+// 저녁·화물 선택지의 S 효과(플레이어의 의도적 선택)는 이 함수를 거치지 않는다.
+// 반환값은 실제로 적용된 S 변화량(토스트·요약 문구의 숫자를 거짓 없이 쓰기 위해).
+export function applySuspicion(s, delta) {
+  if (delta > 0) {
+    const used = s.daySIncrease || 0;
+    const allowed = Math.max(0, GAME_CONFIG.DAILY_S_INCREASE_CAP - used);
+    const applied = Math.min(delta, allowed);
+    s.daySIncrease = used + applied;
+    s.S = Math.max(0, Math.min(100, s.S + applied));
+    return applied;
+  }
+  s.S = Math.max(0, Math.min(100, s.S + delta));
+  return delta;
+}
+
+// 13차 P1-4: 정산 복기에서 틀린 화물에 다는 한 줄 힌트 — "틀렸다"만 보여주던 복기가
+// "어떻게 맞출 수 있는지"를 알려주도록 한다. expected 문자열에서 첫 규칙 코드를 뽑아 매핑한다.
+export const REVIEW_HINTS = Object.freeze({
+  R01: '힌트: 통제 어휘는 표기 그대로·활용형·합성어도 위반입니다. 의심 낱말은 측정기로 확인하세요.',
+  R02: '힌트: 경계선 근처 낱말은 정밀 측정으로 재보세요. 구간이 경계선에 걸리면 정밀 측정이 필요합니다.',
+  R04: '힌트: 대조 도구로 신고서와 원본을 겹쳐보세요. (D4부터 사용 가능)',
+  R05: '힌트: 감정어는 허가증이 필요합니다. 허가증 일련번호를 확인하세요.',
+  R08: '힌트: 허가증 일련번호·유효기간·관인을 확인하세요. 위조는 압수 전용입니다.',
+  R11: '힌트: 초성 표기·행 첫 글자 세로 읽기도 위반입니다.',
+  R13: '힌트: 경계선 아래 회색 구간 낱말이 3개 모이면 위반입니다.'
+});
+
+export function reviewHintFor(expected) {
+  const m = String(expected || '').match(/R\d+/);
+  return m ? (REVIEW_HINTS[m[0]] || '') : '';
+}
+
+// 13차 P1-4: 평정 70 미만 연속 일수 추적 — 3일 연속이면 저녁에 서연 조언 쪽지를 준다.
+// 반환: { lowDays: 갱신된 연속 일수, shouldAdvise: 조언을 줄 차례인지 }.
+export function trackLowRatingDays(lowDays, rating) {
+  const next = rating < 70 ? (lowDays || 0) + 1 : 0;
+  return { lowDays: next, shouldAdvise: next >= 3 };
+}
+
+// 13차 P1-5: 이정표(마일스톤) — 평정 90 이상 구간에 "다음 목표"를 둔다.
+// 평정 자체를 직급 게이지로 바꾸는 큰 개편은 하지 않고, 이미 있는 수치(평정·복원·선처·무결점 연속일)를
+// 재활용해 달성 시 저녁 축하 한 줄 + 축하금(MILESTONE_BONUS)을 준다.
+// checkMilestones(s)는 아직 달성하지 않은 이정표 중 지금 조건을 만족하는 것만 반환한다(순수 함수 — 청구 여부는 호출자가 표시한다).
+export const MILESTONES = Object.freeze([
+  { id: 'rating70', label: '평정 70', text: '평정 70 달성! 정식 심사관의 길에 들어섰다. (축하금 ₵5가 정산에 더해졌다)' },
+  { id: 'rating85', label: '평정 85', text: '평정 85 달성! 수석 심사관의 문턱이다. (축하금 ₵5가 정산에 더해졌다)' },
+  { id: 'rating95', label: '평정 95', text: '평정 95 달성! 모범 심사관의 품격이다. (축하금 ₵5가 정산에 더해졌다)' },
+  { id: 'restore10', label: '복원 10건', text: '기억 복원 10건 달성! 복원 사전이 두꺼워진다. (축하금 ₵5가 정산에 더해졌다)' },
+  { id: 'restore20', label: '복원 20건', text: '기억 복원 20건 달성! 지워진 말들이 하나둘 돌아오고 있다. (축하금 ₵5가 정산에 더해졌다)' },
+  { id: 'restore30', label: '복원 30건', text: '기억 복원 30건 달성! 사전이 거의 완성되어 간다. (축하금 ₵5가 정산에 더해졌다)' },
+  { id: 'mercy10', label: '선처 10건', text: '선처 통과 10건 달성! 창구 너머의 사람들이 당신의 손길을 기억한다. (축하금 ₵5가 정산에 더해졌다)' },
+  { id: 'perfect5', label: '무결점 5일 연속', text: '연속 무결점 5일 달성! 흔들림 없는 도장이다. (축하금 ₵5가 정산에 더해졌다)' }
+]);
+
+export function checkMilestones(s) {
+  const claimed = s.milestonesClaimed || {};
+  const rating = s.rating || 0;
+  const restored = (s.M || 0) + (s.E || 0);
+  const mercy = s.totalMercyPassed || 0;
+  const perfect = s.consecutivePerfectDays || 0;
+  return MILESTONES.filter(m => {
+    if (claimed[m.id]) return false;
+    if (m.id === 'rating70') return rating >= 70;
+    if (m.id === 'rating85') return rating >= 85;
+    if (m.id === 'rating95') return rating >= 95;
+    if (m.id === 'restore10') return restored >= 10;
+    if (m.id === 'restore20') return restored >= 20;
+    if (m.id === 'restore30') return restored >= 30;
+    if (m.id === 'mercy10') return mercy >= 10;
+    if (m.id === 'perfect5') return perfect >= 5;
+    return false;
+  });
+}
+
 // 전원 정답 판정 — 9차 먹칠 결정: 먹칠(삭제) 건은 전원 보너스 대상에서 제외한다.
 // 먹칠이 아닌 화물의 복기가 전건 ok이고, 먹칠이 아닌 건이 1건 이상일 때만 true.
 // (먹칠만 한 날은 비먹칠 건이 0건이라 false — 보너스 없음.)
@@ -679,7 +757,11 @@ export function computeD30Settlement(s, dayData) {
   const normalProcessed = Math.max(0, (s.dayProcessed || 0) - redactProcessed);
   const procPay = normalProcessed * GAME_CONFIG.PROC_PAY_NORMAL + redactProcessed * GAME_CONFIG.PROC_PAY_REDACT;
   const dayFines = s.dayFines || 0;
-  const income = Math.max(0, GAME_CONFIG.BASE_PAY + procPay + (s.dayBonus || 0) + allCorrectBonus + diligence + resBonus - dayFines);
+  // 13차 P1-5: D30 최종 화물 결정 경로는 정산을 거치지 않으므로, 여기서도 이정표 축하금을 계산한다.
+  // checkMilestones는 순수 함수라 청구 표시는 하지 않는다(D30 뒤에는 다음 날이 없어 중복 지급 우려가 없다).
+  const newMilestones = checkMilestones(s);
+  const milestoneBonus = newMilestones.length * GAME_CONFIG.MILESTONE_BONUS;
+  const income = Math.max(0, GAME_CONFIG.BASE_PAY + procPay + (s.dayBonus || 0) + allCorrectBonus + diligence + resBonus + milestoneBonus - dayFines);
   const costs = calculateDailyCosts(30, s.seoyeonHealth, s.medExempt, s.coldMedDue);
   let rem = (s.credits || 0) + income;
   const paid = {};
@@ -693,7 +775,9 @@ export function computeD30Settlement(s, dayData) {
     basePay: GAME_CONFIG.BASE_PAY,
     procPay, normalProcessed, redactProcessed,
     dayBonus: s.dayBonus || 0,
-    allCorrectBonus, diligence, resBonus, dayFines,
+    allCorrectBonus, diligence, resBonus, milestoneBonus,
+    milestoneNames: newMilestones.map(m => m.label),
+    dayFines,
     income, costs, paid, paidTotal,
     net: income - paidTotal
   };

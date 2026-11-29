@@ -2,14 +2,28 @@
 
 import { GAME_CONFIG, STORAGE_KEYS, TIMELINE_BRANCHES } from './config.js';
 
+// 13차 P0-2: 파싱 실패를 조용히 삼키지 않고 기록한다. 손상된 세이브는 타이틀에서
+// 경고를 띄우고, 분기 스냅샷(branch_snaps)이 있으면 복원을 제안한다.
+const corruptedKeys = new Set();
+
 function safeReadJson(key, fallback) {
   try {
     if (typeof localStorage === 'undefined') return fallback;
     const raw = localStorage.getItem(key);
     return raw ? JSON.parse(raw) : fallback;
   } catch {
+    corruptedKeys.add(key);
     return fallback;
   }
+}
+
+// 메인 세이브(word_customs_v4_save)가 손상되어 이어하기를 할 수 없는 상태인지.
+export function isSaveCorrupted() {
+  return corruptedKeys.has(STORAGE_KEYS.SAVE);
+}
+
+export function getCorruptedKeys() {
+  return [...corruptedKeys];
 }
 
 function safeWriteJson(key, val) {
@@ -110,6 +124,14 @@ export function createFreshState(startDay = 1) {
     dayWarnings: 0,
     dayFines: 0,
     dayEditsUsed: 0,
+    // 13차 P1-1: 당일 의심(S) 상승 누적 — 하루 상한(+15) 소진량을 잰다. 아침에 초기화된다.
+    daySIncrease: 0,
+    // 13차 P1-4: 평정 70 미만 연속 일수 — 3일 연속이면 저녁에 서연 조언 쪽지를 준다. 날짜를 넘나든다.
+    lowRatingDays: 0,
+    // 13차 P1-5: 이미 달성해 축하금을 받은 이정표 id 집합 — 중복 지급을 막는다. 날짜를 넘나든다.
+    milestonesClaimed: {},
+    // 13차 P1-5: 오늘 달성한 이정표 축하 쪽지 — 오늘 저녁 대화에 한 번만 나온다.
+    eveningMilestoneNotes: [],
     dayAuditQueue: [],
     dayComplaints: [],
     dayWrongDenyReasons: [],
@@ -210,7 +232,26 @@ export function saveProgress() {
     driftWords: s.driftWords, flags: s.flags,
     memos: s.memos, familyMemos: s.familyMemos,
     seoyeonQueue: s.seoyeonQueue, seoyeonNotes: s.seoyeonNotes,
-    settings: s.settings
+    settings: s.settings,
+    // 13차 P1-3: 중간 저장 — 화물 처리 완료마다 저장하므로, 탭을 닫아도 그날 진행이 남는다.
+    // inShift가 true면 이어하기가 아침이 아니라 근무 중으로 재개한다.
+    // settledDay는 일부러 저장하지 않는다: 정산 화면에서 저장된 경우에도 다음 이어하기는
+    // 그날 아침부터 다시 시작하게(정산 감사·회복을 두 번 적용하는 것을 막기 위해) 한다.
+    // inShift는 "정산 전 + 화물 1건 이상 처리했거나 시계가 흐른" 날에만 true다.
+    inShift: s.settledDay !== s.day && (s.queueIndex > 0 || s.clockMins > 0),
+    queueIndex: s.queueIndex, clockMins: s.clockMins, dayMeasureQuota: s.dayMeasureQuota,
+    dayProcessed: s.dayProcessed, dayRedactedCount: s.dayRedactedCount, dayBonus: s.dayBonus,
+    dayWarnings: s.dayWarnings, dayFines: s.dayFines, dayEditsUsed: s.dayEditsUsed,
+    dayAuditQueue: s.dayAuditQueue, dayComplaints: s.dayComplaints,
+    dayWrongDenyReasons: s.dayWrongDenyReasons, dayRestorations: s.dayRestorations,
+    daySeenWords: s.daySeenWords, dayReviewLog: s.dayReviewLog,
+    dayInstantCaught: s.dayInstantCaught, dayNullPsychHits: s.dayNullPsychHits,
+    dayAdviceCount: s.dayAdviceCount, dayPendingSettleFlags: s.dayPendingSettleFlags,
+    dayMeasureUsed: s.dayMeasureUsed, meterBrokenUntil: s.meterBrokenUntil,
+    meterBrokenDone: s.meterBrokenDone, tutorialStep: s.tutorialStep, tutorialDone: s.tutorialDone,
+    daySIncrease: s.daySIncrease || 0, lowRatingDays: s.lowRatingDays || 0,
+    milestonesClaimed: s.milestonesClaimed || {},
+    eveningAdviceNotes: s.eveningAdviceNotes, eveningMilestoneNotes: s.eveningMilestoneNotes || []
   };
   safeWriteJson(STORAGE_KEYS.SAVE, snap);
 }
@@ -249,6 +290,8 @@ export function resetDayState(dayNum) {
     dayWarnings: 0,
     dayFines: 0,
     dayEditsUsed: 0,
+    daySIncrease: 0,
+    eveningMilestoneNotes: [],
     dayAuditQueue: [],
     dayComplaints: [],
     dayWrongDenyReasons: [],

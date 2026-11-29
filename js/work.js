@@ -12,7 +12,7 @@ import {
   getMeterSpec
 } from './config.js';
 import { SFX } from './sfx.js';
-import { runtime, resetInteractionModes } from './state.js';
+import { runtime, resetInteractionModes, saveProgress } from './state.js';
 import {
   escapeHtml,
   getShiftMaxMins,
@@ -38,6 +38,7 @@ import {
   findBestTargetForWord,
   getPreservationPreview,
   redactSafeSummary,
+  applySuspicion,
   resolveCargoVariants,
   resolveEndingDecision,
   isLinguistActive,
@@ -65,8 +66,25 @@ function isClockPaused() {
   if (!s.clockRunning || isLinguistActive()) return true;
   if (isD30FinalCargo(s.currentCargo)) return true;
   if (s.paused || s.measuring || s.tipActive || s.dilemmaOpen || s.revisionOpen) return true;
-  return ['modal-settings', 'modal-deny', 'modal-dict', 'modal-revision']
+  return ['modal-settings', 'modal-deny', 'modal-dict', 'modal-revision', 'modal-confirm']
     .some(id => $(id).classList.contains('active'));
+}
+
+// 13차 P1-3: 중간 저장본(inShift)으로 이어하기 — 아침이 아니라 근무 중으로 재개한다.
+// startWorkShift()는 큐·시계·미터를 현재 상태 그대로 다시 그리고, 책상에는 남은 대기 수를 보여준다.
+export function resumeMidShift() {
+  const s = runtime.state;
+  startWorkShift();
+  s.clockRunning = s.day >= 2 || s.queueIndex >= 2;
+  if (s.meterBrokenUntil > s.clockMins) $('meter-broken-bar').style.display = 'flex';
+  const d = runtime.DAYS_DATA[s.day];
+  if (s.queueIndex >= d.cargos.length) {
+    $('desk-surface').innerHTML = '<div class="desk-empty">오늘 대기열(' + d.cargos.length + '건)을 모두 처리했습니다.<br>[퇴근 정산 →] 버튼을 누르세요.</div>';
+  } else {
+    $('desk-surface').innerHTML = '<div class="desk-empty">근무 재개 — 남은 대기 ' + (d.cargos.length - s.queueIndex) + '명. 호출 벨을 눌러 계속하세요.</div>';
+  }
+  updateWorkHUD();
+  updateToolButtons();
 }
 
 export function startWorkShift() {
@@ -379,7 +397,7 @@ function handleNullPsychCheck() {
   $('null-slit').innerHTML = '<span class="null-tag">NULL</span>' + msg;
   if (s.dayNullPsychHits < GAME_CONFIG.NULL_MAX_PSYCH_HITS) {
     s.dayNullPsychHits++;
-    s.S = Math.min(100, s.S + 1);
+    applySuspicion(s, 1);
     toast('NULL 지체 관찰 기록 (의심 소폭 상승)', 'warn');
   }
 }
@@ -1069,7 +1087,7 @@ export function checkInspectorStickyNote() {
     s.stickyCaughtToday = true;
     SFX.warn();
     addWarning('감찰관에게 책상 포스트잇 적발');
-    s.S = Math.min(100, s.S + 5);
+    applySuspicion(s, 5);
     toast('감찰관 고윤: "심사관 책상에 비인가 메모가 붙어 있군요." (경고 · 의심 상승)', 'err');
   }
 }
@@ -1227,7 +1245,7 @@ function submitInlineEdit(inputVal) {
     SFX.warn();
     const grade = vEv ? vEv.grade : 1;
     addWarning('부정 수정 적발');
-    s.S = Math.min(100, s.S + (grade === 1 ? 12 : (grade === 2 ? 8 : 5)));
+    applySuspicion(s, grade === 1 ? 12 : (grade === 2 ? 8 : 5));
     resetInteractionModes();
     s.dayProcessed++;
     s.dayInstantCaught++;
@@ -1451,8 +1469,8 @@ function commitRedactStamp() {
       s.dayInstantCaught++;
       SFX.warn();
       addWarning('인쇄물 먹칠 누락 — 게이트 스캐너 즉시 적발');
-      s.S = Math.min(100, s.S + 12);
-      s.stamped = { type: 'redact', summary: '먹칠 누락 적발! (경고 · 의심 +12)' };
+      const appliedS = applySuspicion(s, 12);
+      s.stamped = { type: 'redact', summary: '먹칠 누락 적발! (경고 · 의심 +' + appliedS + ')' };
       $('visitor-speech').textContent = '"어… 경보가 울리네요? 지워지지 않은 말이 남았나 봐요."';
     } else {
       queueNightAudit(c, remainingViols);
@@ -1507,7 +1525,7 @@ export function stampPass() {
   } else if (c.format === 'printed' && ev.violations.some(v => v.rule === 'R01')) {
     SFX.warn();
     addWarning('게이트 스캐너 적발');
-    s.S = Math.min(100, s.S + 12);
+    applySuspicion(s, 12);
     s.dayInstantCaught++;
     s.dayReviewLog.push({ visitor: c.visitor, action: '통과(스캐너 적발)', expected: ev.violations.map(v => v.rule + ':' + v.word).join(', '), ok: false });
     s.stamped = { type: 'pass', summary: '⚠ 게이트 스캐너 경보! (경고)' };
@@ -1699,4 +1717,7 @@ export function finishCurrentCargo() {
   }
   updateWorkHUD();
   updateToolButtons();
+  // 13차 P1-3: 화물 처리 완료마다 가벼운 중간 저장 — 탭을 닫아도 그날 진행이 남는다.
+  // 마감으로 정산이 열리는 경로는 위에서 이미 return했으므로, 여기 저장본은 정산 전 상태다.
+  saveProgress();
 }

@@ -14,6 +14,18 @@ const LOCALE_API = require(path.join(root, 'stages/locales/adapter.js'));
 require(path.join(root, 'stages/locales/ko-KR.js')).createKoAdapter(LEX, ENGINE, LOCALE_API);
 require(path.join(root, 'stages/locales/en-US.js')).createEnAdapter(LOCALE_API);
 
+// Round 13: Node에는 localStorage가 없어 saveProgress를 검증할 수 없으므로,
+// state.js를 불러오기 전에 최소 인메모리 shim을 둔다(브라우저와 같은 get/set 의미).
+if (typeof localStorage === 'undefined') {
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: k => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: k => store.delete(k),
+    clear: () => store.clear()
+  };
+}
+
 // Import refactored ES modules
 const config = await import('../js/config.js');
 const { SFX } = await import('../js/sfx.js');
@@ -299,10 +311,13 @@ test('D30 settlement lines reuse the settlement income formula', () => {
   const res = logic.computeD30Settlement(full, day30);
   assert.equal(res.allCorrectBonus, 5, 'Full non-final queue processed should pay the bonus');
   assert.equal(res.diligence, 10, 'Rating 85 with 8/9 processed should pay diligence');
-  assert.equal(res.income, 70, '10 base + 40 proc + 5 bonus + 5 all-correct + 10 diligence');
+  // 13차 P1-5: 평정 85는 이정표 rating70 + rating85를 달성한다 (2개 × ₵5).
+  assert.equal(res.milestoneBonus, 10, 'Rating 85 reaches rating70 + rating85 milestones');
+  assert.deepEqual(res.milestoneNames, ['평정 70', '평정 85']);
+  assert.equal(res.income, 80, '10 base + 40 proc + 5 bonus + 5 all-correct + 10 diligence + 10 milestone');
   assert.equal(res.costs.rentCost, 30);
   assert.equal(res.paidTotal, 75, '30 rent + 15 food + 10 heat + 20 med');
-  assert.equal(res.net, -5);
+  assert.equal(res.net, 5);
 
   const partial = {
     ...full, dayProcessed: 5, dayReviewLog: okLog.slice(0, 5), queueIndex: 5, dayBonus: 0
@@ -310,7 +325,8 @@ test('D30 settlement lines reuse the settlement income formula', () => {
   const res2 = logic.computeD30Settlement(partial, day30);
   assert.equal(res2.allCorrectBonus, 0, '5/8 processable is under the 90% all-correct quota');
   assert.equal(res2.diligence, 10, '5/8 processable clears the 50% diligence gate');
-  assert.equal(res2.income, 45, '10 base + 25 proc + 10 diligence');
+  assert.equal(res2.milestoneBonus, 10, 'Milestones are checked on the D30 final-cargo path too');
+  assert.equal(res2.income, 55, '10 base + 25 proc + 10 diligence + 10 milestone');
 });
 
 test('Mercy headline rotates across 3 variants by day', async () => {
@@ -539,14 +555,14 @@ test('Round 9 D30 settlement: redact-only day pays no all-correct bonus, mixed d
   };
   const r1 = logic.computeD30Settlement(redactOnly, day30);
   assert.equal(r1.allCorrectBonus, 0, 'Redact-only D30 earns no all-correct bonus');
-  assert.equal(r1.income, 41, '10 base + 16 redact proc + 5 bonus + 10 diligence, no all-correct');
+  assert.equal(r1.income, 51, '10 base + 16 redact proc + 5 bonus + 10 diligence + 10 milestone (rating 85)');
   const mixed = {
     ...redactOnly, dayRedactedCount: 1,
     dayReviewLog: [...Array.from({ length: 7 }, () => mk('통과', true)), mk('먹칠(삭제)', true)]
   };
   const r2 = logic.computeD30Settlement(mixed, day30);
   assert.equal(r2.allCorrectBonus, 5, 'Mixed day with all non-redact ok still earns the bonus');
-  assert.equal(r2.income, 67, '10 base + 37 proc + 5 bonus + 5 all-correct + 10 diligence');
+  assert.equal(r2.income, 77, '10 base + 37 proc + 5 bonus + 5 all-correct + 10 diligence + 10 milestone');
 });
 
 test('Round 9 P1-3: meter prices in notices match config (Lv2 45 / Lv3 90)', () => {
@@ -624,6 +640,96 @@ test('Round 11: R04 cargos spread across D7-D30 (13 total), each a single decl-f
   // D4 tutorial note warns the mismatch can appear on any day
   assert(runtime.DAYS_DATA[4].tutorialNote.includes('어느 날이든'),
     'D4 tutorial note must say declaration mismatches can appear on any day');
+});
+
+test('Round 13 P1-1: daily S increase cap (+15) via applySuspicion', () => {
+  assert.equal(config.GAME_CONFIG.DAILY_S_INCREASE_CAP, 15);
+  const s = createFreshState(23);
+  s.S = 77;
+  assert.equal(logic.applySuspicion(s, 10), 10);
+  assert.equal(s.S, 87);
+  assert.equal(logic.applySuspicion(s, 10), 5, 'second hit is capped at the daily +15 budget');
+  assert.equal(s.S, 92);
+  assert.equal(logic.applySuspicion(s, 8), 0, 'budget exhausted: further increases are dropped');
+  assert.equal(s.S, 92);
+  assert.equal(logic.applySuspicion(s, -8), -8, 'relief always applies in full');
+  assert.equal(s.S, 84);
+  assert.equal(s.daySIncrease, 15, 'relief does not refund the daily budget');
+  // 다음 날이면 예산이 초기화된다
+  runtime.state = s;
+  resetDayState(24);
+  assert.equal(runtime.state.daySIncrease, 0);
+});
+
+test('Round 13 P1-4: review hints map rule codes to actionable advice', () => {
+  assert(logic.reviewHintFor('R04:[신고서 종류]').includes('대조 도구'));
+  assert(logic.reviewHintFor('R02:해방이다').includes('정밀 측정'));
+  assert(logic.reviewHintFor('R01:자유').includes('측정기'));
+  assert(logic.reviewHintFor('R05:눈물이').includes('허가증'));
+  assert(logic.reviewHintFor('R08:위조').includes('관인'));
+  assert(logic.reviewHintFor('R11:ㅈㅇ').includes('초성'));
+  assert(logic.reviewHintFor('R13:회색').includes('3개'));
+  assert.equal(logic.reviewHintFor('적법(통과)'), '');
+  assert.equal(logic.reviewHintFor(''), '');
+});
+
+test('Round 13 P1-4: low-rating streak advises on the 3rd day below 70', () => {
+  let t = logic.trackLowRatingDays(0, 65);
+  assert.deepEqual(t, { lowDays: 1, shouldAdvise: false });
+  t = logic.trackLowRatingDays(t.lowDays, 62);
+  assert.deepEqual(t, { lowDays: 2, shouldAdvise: false });
+  t = logic.trackLowRatingDays(t.lowDays, 69);
+  assert.deepEqual(t, { lowDays: 3, shouldAdvise: true });
+  assert.deepEqual(logic.trackLowRatingDays(2, 75), { lowDays: 0, shouldAdvise: false }, 'a good day resets the streak');
+});
+
+test('Round 13 P1-5: milestones trigger once and pay ₵5 each', () => {
+  assert.equal(config.GAME_CONFIG.MILESTONE_BONUS, 5);
+  const s = createFreshState(14);
+  s.rating = 99; s.M = 12; s.E = 8; s.totalMercyPassed = 11; s.consecutivePerfectDays = 5;
+  const first = logic.checkMilestones(s).map(m => m.id);
+  assert.deepEqual(first, ['rating70', 'rating85', 'rating95', 'restore10', 'restore20', 'mercy10', 'perfect5']);
+  first.forEach(id => { s.milestonesClaimed[id] = true; });
+  assert.deepEqual(logic.checkMilestones(s), [], 'claimed milestones must not trigger again');
+  const s2 = createFreshState(5);
+  s2.rating = 71;
+  assert.deepEqual(logic.checkMilestones(s2).map(m => m.id), ['rating70']);
+});
+
+test('Round 13 P1-3/P1-5: fresh state carries new fields; resetDayState keeps cross-day counters', () => {
+  runtime.state = createFreshState(5);
+  assert.equal(runtime.state.daySIncrease, 0);
+  assert.equal(runtime.state.lowRatingDays, 0);
+  assert.deepEqual(runtime.state.milestonesClaimed, {});
+  assert.deepEqual(runtime.state.eveningMilestoneNotes, []);
+  runtime.state.daySIncrease = 12;
+  runtime.state.lowRatingDays = 2;
+  runtime.state.milestonesClaimed = { rating70: true };
+  resetDayState(6);
+  assert.equal(runtime.state.daySIncrease, 0, 'daily S budget resets every morning');
+  assert.equal(runtime.state.lowRatingDays, 2, 'low-rating streak survives across days');
+  assert.deepEqual(runtime.state.milestonesClaimed, { rating70: true }, 'claimed milestones survive across days');
+  assert.deepEqual(runtime.state.eveningMilestoneNotes, [], 'evening milestone notes reset every morning');
+});
+
+test('Round 13 P1-3: saveProgress snapshot carries mid-day state for resume', () => {
+  runtime.state = createFreshState(5);
+  runtime.state.queueIndex = 4;
+  runtime.state.clockMins = 120;
+  runtime.state.dayProcessed = 4;
+  runtime.state.dayReviewLog = [{ visitor: 'v', action: '통과', expected: '적법', ok: true }];
+  runtime.state.daySIncrease = 8;
+  stateMod.saveProgress();
+  const snap = JSON.parse(localStorage.getItem('word_customs_v4_save'));
+  assert.equal(snap.inShift, true, 'a day with processed cargos must resume mid-shift');
+  assert.equal(snap.queueIndex, 4);
+  assert.equal(snap.dayProcessed, 4);
+  assert.equal(snap.dayReviewLog.length, 1);
+  assert.equal(snap.daySIncrease, 8);
+  // 아침 저장본은 중간 저장이 아니다
+  runtime.state = createFreshState(6);
+  stateMod.saveProgress();
+  assert.equal(JSON.parse(localStorage.getItem('word_customs_v4_save')).inShift, false);
 });
 
 console.log(`\nALL ${passed} TESTS PASSED!`);

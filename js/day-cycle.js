@@ -35,10 +35,14 @@ import {
   isD30FinalCargo,
   computeD30Settlement,
   auditHitSIncrease,
+  applySuspicion,
+  reviewHintFor,
+  trackLowRatingDays,
+  checkMilestones,
   isNonRedactAllCorrect,
   isPerfectDayForRecovery
 } from './logic.js';
-import { $, showScreen, toast, applySettings, renderAlignmentDashboard } from './ui-hud.js';
+import { $, showScreen, toast, applySettings, renderAlignmentDashboard, confirmModal } from './ui-hud.js';
 import { playCutscene, getEveningCutscene, renderTypedDialogue } from './cutscene.js';
 
 export function addWarning(reason) {
@@ -258,6 +262,14 @@ export function startDayMorning(dayNum) {
     (dObj.noticeExamples ? '<div class="notice-example">' + escapeHtml(dObj.noticeExamples) + '</div>' : '') +
     '<div style="font-size:0.84rem;color:#534D42;margin-top:8px;">오늘 대기열: ' + dObj.cargos.length + '건 · 근무 시간: 오전 8:00 ~ ' + formatClock12(getShiftMaxMins(dayNum)) + ' (위쪽 시계는 현재 시각입니다. 남은 시간이 아닙니다.)</div>';
 
+  // 13차 P1-1: 의심(S)이 70 이상이면 구제(자수 소명서)의 존재를 아침 공문에 한 번만 알린다.
+  // 구제는 정산 화면 작은 글씨로만 설명되어 있어, 모르는 플레이어는 감사로 죽기까지 그 존재를 모른다.
+  if (s.S >= 70 && !s.flags['reliefHintShown']) {
+    s.flags['reliefHintShown'] = true;
+    $('notice-body').innerHTML += '<div class="notice-section" style="border-color:var(--stamp-deny);color:var(--stamp-deny);font-weight:700;">⚠ 의심(S)이 ' + s.S + '로 높습니다. 감사 적발이 있으면 정산 화면에서 자수 소명서를 제출해 의심과 평정을 되돌릴 수 있습니다. (자수 소명서: −₵15 · 의심 −8 · 평정 +2)</div>';
+    saveProgress();
+  }
+
   $('notice-seoyeon').style.display = arrivedNotes.length > 0 ? 'block' : 'none';
   if (arrivedNotes.length > 0) {
     $('notice-seoyeon').innerHTML = '<strong>서연의 아침 쪽지:</strong><br>' + arrivedNotes.map(n => escapeHtml(n.text)).join('<br>');
@@ -275,7 +287,8 @@ function resolveNightAudits() {
     if (item.detected) {
       detectedCount++;
       addWarning('야간 감사 적발 (' + item.cargo.visitor + ')');
-      s.S = Math.min(100, s.S + auditHitSIncrease(item.grade, s.day));
+      // 13차 P1-1: 하루 S 상승 상한(+15) — 감사 복권이 하루 만에 캠페인을 끝내는 것을 막는다.
+      applySuspicion(s, auditHitSIncrease(item.grade, s.day));
       caughtLogs.push('• [적발] ' + escapeHtml(item.cargo.visitor) + ' 화물 → 경고');
       if (item.cargo.resistance) s.T = Math.min(100, s.T + 1);
     } else if (item.cargo.memory) {
@@ -375,6 +388,23 @@ function resolveNightAudits() {
   return { detectedCount, caughtLogs, streakRecovery, streakSRelief, allCorrectBonus, allCorrect, processedRatio };
 }
 
+// 13차 P1-2: 조기 퇴근 — 대기열이 남아 있어도 퇴근할 수 있다. 미처리 화물은 반송(감사 대상 아님) 처리되며,
+// 기존 "방치 시 반송" 규칙과 같다. 미처리 화물이 있으면 확인 모달을 먼저 띄운다.
+// (리베이스 통합: UX 패스 공용 confirmModal로 묻는다.)
+export async function requestEarlyRetire() {
+  const s = runtime.state;
+  const d = runtime.DAYS_DATA[s.day];
+  const remaining = Math.max(0, d.cargos.length - s.queueIndex);
+  if (remaining <= 0) { openSettlement(); return; }
+  const ok = await confirmModal({
+    title: '조기 퇴근',
+    body: '미처리 화물 ' + remaining + '건이 남아 있습니다. 남은 화물은 반송되며 오늘은 정산합니다.',
+    okLabel: '퇴근한다',
+    cancelLabel: '계속 근무'
+  });
+  if (ok) openSettlement();
+}
+
 export function openSettlement() {
   const s = runtime.state;
   // (B) 정산 멱등성 가드 — 같은 날 두 번 실행되면 두 번째 호출은 즉시 반환한다.
@@ -386,6 +416,23 @@ export function openSettlement() {
 
   const sampleCount = s.dayAuditQueue.length;
   const { detectedCount, caughtLogs, streakRecovery, streakSRelief, allCorrectBonus, processedRatio } = resolveNightAudits();
+
+  // 13차 P1-4: 평정 70 미만 3일 연속이면 오늘 저녁에 서연 조언 쪽지를 준다(기존 서연 조언 시스템 활용).
+  const lowTrack = trackLowRatingDays(s.lowRatingDays || 0, s.rating);
+  s.lowRatingDays = lowTrack.lowDays;
+  if (lowTrack.shouldAdvise && s.seoyeonHealth !== '사망' && s.seoyeonSadDays === 0) {
+    if (!Array.isArray(s.eveningAdviceNotes)) s.eveningAdviceNotes = [];
+    s.eveningAdviceNotes.push({ day: s.day, text: '요즘 판정이 흔들려. 대조 도구 써봤어? 신고서랑 원본을 겹쳐보면 틀린 곳이 보여. 경계선 근처 낱말은 정밀 측정으로 재보는 것도 잊지 마.' });
+    s.lowRatingDays = 0;
+  }
+
+  // 13차 P1-5: 이정표 달성 — 축하금(개당 ₵5)을 정산 수입에 더하고, 오늘 저녁에 축하 쪽지를 준다.
+  const newMilestones = checkMilestones(s);
+  newMilestones.forEach(m => { s.milestonesClaimed[m.id] = true; });
+  const milestoneBonus = newMilestones.length * GAME_CONFIG.MILESTONE_BONUS;
+  if (newMilestones.length > 0) {
+    s.eveningMilestoneNotes = newMilestones.map(m => ({ id: m.id, text: m.text }));
+  }
   const d = runtime.DAYS_DATA[s.day];
 
   const resBonus = (s.T >= GAME_CONFIG.RESISTANCE_TRUST_MIN && s.prevResPassed > 0)
@@ -401,10 +448,10 @@ export function openSettlement() {
     ? GAME_CONFIG.DILIGENCE_BONUS : 0;
   // D1 튜토리얼 날 수당 — 화물 4건→3건으로 줄어도 D1 수입(₵30)이 그대로 유지된다.
   const tutorialStipend = s.day === 1 ? GAME_CONFIG.TUTORIAL_STIPEND : 0;
-  const income = Math.max(0, basePay + procPay + tutorialStipend + s.dayBonus + allCorrectBonus + diligence + resBonus - s.dayFines);
+  const income = Math.max(0, basePay + procPay + tutorialStipend + s.dayBonus + allCorrectBonus + diligence + resBonus + milestoneBonus - s.dayFines);
   s._settleIncome = income;
   // D30 최종 정산 표시용으로 당일 수입 내역을 저장해 둔다.
-  s._settleLines = { basePay, procPay, tutorialStipend, normalProcessed, redactProcessed, dayBonus: s.dayBonus, allCorrectBonus, diligence, resBonus, dayFines: s.dayFines };
+  s._settleLines = { basePay, procPay, tutorialStipend, normalProcessed, redactProcessed, dayBonus: s.dayBonus, allCorrectBonus, diligence, resBonus, milestoneBonus, milestoneNames: newMilestones.map(m => m.label), dayFines: s.dayFines };
 
   const costs = calculateDailyCosts(s.day, s.seoyeonHealth, s.medExempt, s.coldMedDue);
   let rem = s.credits + income;
@@ -430,6 +477,7 @@ export function openSettlement() {
     + (streakRecovery > 0 ? '<div class="settle-line"><span>연속 무경고 회복 (' + s.consecutivePerfectDays + '일 연속' + (streakSRelief > 0 ? (' · 의심 -' + streakSRelief) : '') + ')</span><span>평정 +' + streakRecovery + '</span></div>' : '')
     + (diligence > 0 ? '<div class="settle-line"><span>성실 수당 (평정 80↑)</span><span>+₵' + diligence + '</span></div>' : '')
     + (resBonus > 0 ? '<div class="settle-line"><span>레지스탕스 사례금</span><span>+₵' + resBonus + '</span></div>' : '')
+    + (milestoneBonus > 0 ? '<div class="settle-line"><span>이정표 달성 축하금 (' + newMilestones.map(m => m.label).join(', ') + ')</span><span>+₵' + milestoneBonus + '</span></div>' : '')
     + '<div class="settle-line ' + (s.dayFines > 0 ? 'neg' : '') + '"><span>경고 ' + s.dayWarnings + '건 (감봉)</span><span>' + (s.dayFines > 0 ? '-₵' + s.dayFines : '₵0') + '</span></div>'
     + '<div class="settle-line total"><span>오늘 순수입</span><span>+₵' + income + '</span></div>';
 
@@ -455,7 +503,12 @@ export function openSettlement() {
   const reviewHtml = s.dayReviewLog.length
     ? '<details style="margin-top:8px;border-top:1px dashed #354556;padding-top:6px;"><summary style="cursor:pointer;color:#9CB0C4;font-size:0.78rem;">오늘 심사 복기 보기 (' + s.dayReviewLog.filter(r => r.ok).length + '/' + s.dayReviewLog.length + '건 규정 일치)</summary>'
       + '<div style="margin-top:6px;display:flex;flex-direction:column;gap:3px;font-size:0.75rem;">'
-      + s.dayReviewLog.map(r => '<div>' + (r.ok ? '✓ ' : '△ ') + escapeHtml(r.visitor) + ' — 내 판정: <strong>' + escapeHtml(r.action) + '</strong> / 규정: ' + escapeHtml(r.expected) + '</div>').join('')
+      + s.dayReviewLog.map(r => {
+          // 13차 P1-4: 틀린 화물에는 "어떻게 맞출 수 있는지" 힌트 한 줄을 단다.
+          const hint = !r.ok ? reviewHintFor(r.expected) : '';
+          return '<div>' + (r.ok ? '✓ ' : '△ ') + escapeHtml(r.visitor) + ' — 내 판정: <strong>' + escapeHtml(r.action) + '</strong> / 규정: ' + escapeHtml(r.expected) + '</div>'
+            + (hint ? '<div class="review-hint">' + escapeHtml(hint) + '</div>' : '');
+        }).join('')
       + '</div></details>'
     : '';
   // P1-1 (12차): 구제/무마 후 정산 화면 S 표시를 즉시 갱신한다 — 토스트만으로는
@@ -475,8 +528,16 @@ export function openSettlement() {
     }
   };
 
+  // 13차 P1-1: 의심(S)이 70 이상이면 정산 화면 상단에 경고 배너를 올린다.
+  // 구제 버튼 자체는 감사 적발이 있는 날에만 뜨는 기존 규칙을 유지한다(감사 없이 구제를 남발하면 경제가 깨진다).
+  // 배너는 "구제라는 수단이 있다"는 사실 자체를 알려주는 것이 목적이다.
+  const sWarnBanner = s.S >= 70
+    ? '<div class="settle-warn-banner">⚠ 의심(S) ' + s.S + ' — 해고 임박. 감사 적발이 있었다면 아래 자수 소명서로 의심과 평정을 되돌릴 수 있습니다. (자수 소명서: −₵15 · 의심 −8 · 평정 +2)</div>'
+    : '';
+
   $('settle-audit').innerHTML =
-    '<div style="font-weight:800;margin-bottom:4px;">' + auditHeader + '</div>'
+    sWarnBanner
+    + '<div style="font-weight:800;margin-bottom:4px;">' + auditHeader + '</div>'
     + '<div id="settle-s-line" style="margin-top:2px;font-weight:800;color:' + sColor + ';">현재 의심(S): ' + s.S + '/100 · ' + sBand + '</div>'
     + (caughtLogs.length ? caughtLogs.join('<br>') : '적발된 건이 없습니다.')
     + '<div id="settle-s-clue" style="margin-top:6px;color:var(--stamp-deny);' + (sClue ? '' : 'display:none;') + '">' + sClue + '</div>'
@@ -666,6 +727,16 @@ function buildEveningDialogueLines(d, trackRel) {
   if (Array.isArray(s._todayMercyLetters) && s._todayMercyLetters.length > 0) {
     s._todayMercyLetters.forEach(item => {
       lines.push({ s: '익명의 쪽지', t: item.text });
+    });
+  }
+  // 13차 P1-5: 오늘 달성한 이정표 축하 쪽지 — 선처 쪽지와 같은 방식으로 한 번만 렌더링한다.
+  if (Array.isArray(s.eveningMilestoneNotes) && s.eveningMilestoneNotes.length > 0) {
+    s._todayMilestoneNotes = s.eveningMilestoneNotes.slice();
+    s.eveningMilestoneNotes = [];
+  }
+  if (Array.isArray(s._todayMilestoneNotes) && s._todayMilestoneNotes.length > 0) {
+    s._todayMilestoneNotes.forEach(item => {
+      lines.push({ s: '이정표', t: item.text });
     });
   }
   if (Array.isArray(s.eveningAdviceNotes) && s.eveningAdviceNotes.length > 0) {
@@ -916,7 +987,11 @@ export function showEnding(badge, title, desc) {
   const d30ReviewHtml = (s.day === 30 && s.dayReviewLog && s.dayReviewLog.length > 0)
     ? '<details style="margin-top:10px;border-top:1px dashed #435364;padding-top:8px;text-align:left;"><summary style="cursor:pointer;color:#9CB0C4;font-size:0.78rem;">D30 최종 근무 복기 (' + s.dayReviewLog.filter(r => r.ok).length + '/' + s.dayReviewLog.length + '건 규정 일치)</summary>'
       + '<div style="margin-top:6px;display:flex;flex-direction:column;gap:3px;font-size:0.74rem;color:#DCE6F0;">'
-      + s.dayReviewLog.map(r => '<div>' + (r.ok ? '✓ ' : '△ ') + escapeHtml(r.visitor) + ' — 내 판정: <strong>' + escapeHtml(r.action) + '</strong> / 규정: ' + escapeHtml(r.expected) + '</div>').join('')
+      + s.dayReviewLog.map(r => {
+          const hint = !r.ok ? reviewHintFor(r.expected) : '';
+          return '<div>' + (r.ok ? '✓ ' : '△ ') + escapeHtml(r.visitor) + ' — 내 판정: <strong>' + escapeHtml(r.action) + '</strong> / 규정: ' + escapeHtml(r.expected) + '</div>'
+            + (hint ? '<div class="review-hint">' + escapeHtml(hint) + '</div>' : '');
+        }).join('')
       + '</div></details>'
     : '';
   $('ending-stats').innerHTML =
@@ -939,7 +1014,9 @@ function renderD30SettlementHtml() {
       basePay: computed.basePay, procPay: computed.procPay, normalProcessed: computed.normalProcessed,
       redactProcessed: computed.redactProcessed, dayBonus: computed.dayBonus,
       allCorrectBonus: computed.allCorrectBonus, diligence: computed.diligence,
-      resBonus: computed.resBonus, dayFines: computed.dayFines,
+      resBonus: computed.resBonus, milestoneBonus: computed.milestoneBonus || 0,
+      milestoneNames: computed.milestoneNames || [],
+      dayFines: computed.dayFines,
       income: computed.income, costs: computed.costs, paid: computed.paid, paidTotal: computed.paidTotal
     };
     s._d30SettleSummary = sum;
@@ -956,6 +1033,7 @@ function renderD30SettlementHtml() {
     + (sum.allCorrectBonus > 0 ? '<div class="settle-line"><span>무결점 전원 일치 보너스</span><span>+₵' + sum.allCorrectBonus + '</span></div>' : '')
     + (sum.diligence > 0 ? '<div class="settle-line"><span>성실 수당</span><span>+₵' + sum.diligence + '</span></div>' : '')
     + (sum.resBonus > 0 ? '<div class="settle-line"><span>레지스탕스 사례금</span><span>+₵' + sum.resBonus + '</span></div>' : '')
+    + (sum.milestoneBonus > 0 ? '<div class="settle-line"><span>이정표 달성 축하금 (' + (sum.milestoneNames || []).join(', ') + ')</span><span>+₵' + sum.milestoneBonus + '</span></div>' : '')
     + (sum.dayFines > 0 ? '<div class="settle-line neg"><span>경고 감봉</span><span>−₵' + sum.dayFines + '</span></div>' : '')
     + '<div class="settle-line total"><span>오늘 순수입</span><span>+₵' + sum.income + '</span></div>'
     + costRows
@@ -1059,6 +1137,9 @@ export function returnToTitle() {
   runtime.state.clockRunning = false;
   runtime.state.stickyOpen = false;
   if ($('sticky-note-panel')) $('sticky-note-panel').classList.remove('open');
-  $('btn-continue').style.display = loadProgress() ? 'inline-block' : 'none';
+  // 13차 P0-1: 타이틀로 돌아올 때도 "새 근무 시작" 버튼의 기존 기록 삭제 표시를 갱신한다.
+  const saved = loadProgress();
+  $('btn-continue').style.display = saved ? 'inline-block' : 'none';
+  $('btn-start-new').textContent = saved ? ('새 근무 시작 (D' + saved.day + ' 기록 삭제)') : '새 근무 시작 (D1)';
   showScreen('screen-title');
 }

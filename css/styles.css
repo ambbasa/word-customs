@@ -704,6 +704,23 @@ button:disabled { opacity: 0.42; cursor: not-allowed; }
   background: #F6F0E2; border: 2px solid var(--ink);
   padding: 10px 12px; margin: 12px 0; font-size: 0.82rem; line-height: 1.6;
 }
+/* 13차 P1-1: 정산 화면 상단 의심 경고 배너 (S≥70) */
+.settle-warn-banner {
+  border: 2px solid var(--stamp-deny); color: var(--stamp-deny);
+  background: #FBE9E4; padding: 8px 10px; margin-bottom: 8px;
+  font-weight: 700; font-size: 0.84rem; line-height: 1.6;
+}
+/* 13차 P1-4: 정산 복기 틀린 화물 아래 힌트 한 줄 */
+.review-hint {
+  color: #5B6B7A; font-size: 0.72rem; line-height: 1.5;
+  padding-left: 14px; margin: -1px 0 3px;
+}
+/* 13차 P0-2: 타이틀 손상 세이브 경고 */
+.save-corrupt-warn {
+  border: 2px solid var(--stamp-deny); color: var(--stamp-deny);
+  background: #FBE9E4; padding: 10px 12px; margin-top: 12px;
+  font-size: 0.86rem; line-height: 1.7; text-align: left;
+}
 .expense-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; margin: 12px 0; }
 .expense-toggle {
   display: flex; align-items: center; justify-content: space-between;

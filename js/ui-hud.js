@@ -36,6 +36,8 @@ export function toast(msg, type = 'info') {
   setTimeout(() => el.remove(), 2700);
 }
 
+// 13차 P0-1·P1-2 확인 모달은 UX 패스(P2-5)의 공용 confirmModal(Promise 기반, Esc/Enter·포커스 복원)을 쓴다.
+// (구 showConfirm 콜백 버전은 리베이스 충돌 해소 과정에서 confirmModal로 통합했다.)
 export function applySettings() {
   const s = runtime.state;
   document.body.classList.toggle('plain-hand', !!s.settings.plainHand);
@@ -136,7 +138,11 @@ export function updateToolButtons() {
   const canCall = !s.currentCargo && hasMore && (isLinguistActive() || s.clockMins < getShiftMaxMins(s.day));
   $('btn-bell').disabled = !canCall;
   $('btn-bell').classList.toggle('pulse', canCall);
-  $('btn-end-shift-early').style.display = (!s.currentCargo && !hasMore) ? 'inline-block' : 'none';
+  // 13차 P1-2: 대기열이 남아 있어도 퇴근 버튼을 항상 표시한다 — "오늘은 여기까지"의 출구.
+  // 단, 봉투를 열어 심사 중인 화물이 있을 때는 숨긴다(판정 중인 화물은 끝내고 퇴근한다).
+  // D30은 최종 화물 「사전」이 아직 남아 있으면 숨긴다(최종 선택을 건너뛰는 퇴근을 막기 위해).
+  const isD30FinalPending = s.day === 30 && s.queueIndex < d.cargos.length;
+  $('btn-end-shift-early').style.display = (!isD30FinalPending && (!s.currentCargo || !s.envelopeOpened)) ? 'inline-block' : 'none';
 }
 
 /* (P0-2) 측정기 칩이 좁은 열에서 잘리지 않도록, 실제로 보여줄 소수만 고른다.

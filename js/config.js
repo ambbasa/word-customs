@@ -61,6 +61,11 @@ export const GAME_CONFIG = Object.freeze({
   AUDIT_CONFESS_RATING_RELIEF: 2,
   AUDIT_HUSH_COST: 25,
   AUDIT_HUSH_S_RELIEF: 12,
+  // 13차 P1-1: 하루 의심(S) 상승폭 상한 — 감사 복권이 하루 만에 캠페인을 끝내는 것을 막는다.
+  // 근무 중·야간 감사 등 비자발적 S 상승에만 적용하고, 저녁·화물 선택지의 S 효과(의도적 선택)는 제외한다.
+  DAILY_S_INCREASE_CAP: 15,
+  // 13차 P1-5: 이정표(마일스톤) 달성 축하금 — 이정표 1개당 ₵5, 정산 수입에 더해진다.
+  MILESTONE_BONUS: 5,
   SURGE_MAX_UNPROCESSED: 4,
   OVERTIME_MINS: 30,
   MS_PER_MIN_NORMAL: 420,

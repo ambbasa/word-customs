@@ -7,7 +7,8 @@ import {
   createFreshState,
   applyJumpPreset,
   saveProgress,
-  loadProgress
+  loadProgress,
+  isSaveCorrupted
 } from './state.js';
 import { getShiftMaxMins, isLinguistActive, escapeHtml } from './logic.js';
 import {
@@ -26,6 +27,7 @@ import {
   stopIntro,
   startDayMorning,
   openSettlement,
+  requestEarlyRetire,
   confirmSettlement,
   proceedFromEvening,
   playRestorationCinematic,
@@ -38,6 +40,7 @@ import {
 } from './day-cycle.js';
 import {
   startWorkShift,
+  resumeMidShift,
   spendGameMinutes,
   callNextVisitor,
   openEnvelope,
@@ -110,9 +113,52 @@ async function bootStages() {
     setLoading(false);
     statusEl.classList.add('hidden');
     if (loadProgress()) $('btn-continue').style.display = 'inline-block';
+    // 13차 P0-1·P0-2: 버튼 라벨(기록 삭제 표시)·손상 세이브 경고까지 갱신한다.
+    refreshTitleState();
   } catch (e) {
     statusEl.classList.add('err');
     if (statusText) statusText.textContent = 'stages 데이터를 불러오지 못했습니다 — 새로고침하거나 로컬 서버로 열어 주세요.';
+  }
+}
+
+// 타이틀 버튼 상태 갱신 — 부팅 시와 타이틀로 돌아올 때마다 호출한다.
+// 13차 P0-1: 이어하기가 있으면 "새 근무 시작" 버튼에 기존 기록 삭제 위험 표시를 덧붙인다.
+// 13차 P0-2: 세이브가 손상됐으면 경고를 띄우고, 분기 스냅샷이 있으면 복원을 제안한다.
+function refreshTitleState() {
+  const saved = loadProgress();
+  $('btn-continue').style.display = saved ? 'inline-block' : 'none';
+  $('btn-start-new').textContent = saved
+    ? ('새 근무 시작 (D' + saved.day + ' 기록 삭제)')
+    : '새 근무 시작 (D1)';
+  const warn = $('save-corrupt-warn');
+  if (!warn) return;
+  if (isSaveCorrupted()) {
+    const snaps = Object.keys(runtime.branchSnaps || {}).map(Number).sort((a, b) => b - a);
+    warn.style.display = 'block';
+    warn.innerHTML = '<strong>⚠ 저장 데이터를 읽지 못했습니다.</strong><br>이어하기를 할 수 없습니다. 저장 파일이 손상되었습니다.'
+      + (snaps.length
+        ? '<br>분기 기록(D' + snaps.join(' · D') + ')이 남아 있어 복원할 수 있습니다. <button id="btn-restore-branch" class="btn-secondary" style="margin-top:6px;">D' + snaps[0] + ' 분기 기록으로 복원</button>'
+        : '');
+    const rb = $('btn-restore-branch');
+    if (rb) {
+      rb.addEventListener('click', () => {
+        const d = snaps[0];
+        const snap = runtime.branchSnaps[String(d)];
+        if (!snap) return;
+        const p = runtime.state.flags['부모호칭'] || '아빠';
+        const prevSettings = Object.assign({}, runtime.state.settings);
+        runtime.state = Object.assign(createFreshState(d), JSON.parse(JSON.stringify(snap)));
+        runtime.state.settings = prevSettings;
+        runtime.state.flags['부모호칭'] = p;
+        runtime.state.flags['윤희호칭'] = p === '아빠' ? '엄마' : '아빠';
+        applySettings();
+        toast('D' + d + ' 분기 기록으로 복원합니다. 손상된 세이브는 새 저장으로 덮어씁니다.');
+        startDayMorning(d);
+      });
+    }
+  } else {
+    warn.style.display = 'none';
+    warn.innerHTML = '';
   }
 }
 
@@ -161,15 +207,33 @@ function bindTitleEvents() {
     $('btn-parent-mom').classList.add('picked');
     $('btn-parent-dad').classList.remove('picked');
   });
-  $('btn-start-new').addEventListener('click', () => {
-    const p = runtime.state.flags['부모호칭'] || '아빠';
-    const prevSettings = Object.assign({}, runtime.state.settings);
-    runtime.state = createFreshState(1);
-    runtime.state.settings = prevSettings;
-    runtime.state.flags['부모호칭'] = p;
-    runtime.state.flags['윤희호칭'] = p === '아빠' ? '엄마' : '아빠';
-    applySettings();
-    playIntro();
+  $('btn-start-new').addEventListener('click', async () => {
+    const startFresh = () => {
+      const p = runtime.state.flags['부모호칭'] || '아빠';
+      const prevSettings = Object.assign({}, runtime.state.settings);
+      runtime.state = createFreshState(1);
+      runtime.state.settings = prevSettings;
+      runtime.state.flags['부모호칭'] = p;
+      runtime.state.flags['윤희호칭'] = p === '아빠' ? '엄마' : '아빠';
+      applySettings();
+      playIntro();
+    };
+    // 13차 P0-1: 기존 세이브가 있으면 확인 모달 없이 덮어쓰지 않는다.
+    // (리베이스 통합: UX 패스 공용 confirmModal로 묻는다.)
+    const saved = loadProgress();
+    if (saved && saved.day) {
+      const ok = await confirmModal({
+        title: '새 근무 시작',
+        body: 'D' + saved.day + ' 진행 중인 근무가 있습니다. 새로 시작하면 사라집니다.',
+        okLabel: '새로 시작',
+        cancelLabel: '취소',
+        danger: true
+      });
+      if (!ok) return;
+      startFresh();
+    } else {
+      startFresh();
+    }
   });
   $('btn-continue').addEventListener('click', () => {
     const saved = loadProgress();
@@ -179,7 +243,9 @@ function bindTitleEvents() {
       runtime.state.seoyeonQueue = runtime.state.seoyeonQueue ? [runtime.state.seoyeonQueue] : [];
     }
     applySettings();
-    startDayMorning(runtime.state.day);
+    // 13차 P1-3: 중간 저장본이면 아침이 아니라 근무 중으로 재개한다.
+    if (saved.inShift) resumeMidShift();
+    else startDayMorning(runtime.state.day);
   });
   $('btn-intro-skip').addEventListener('click', () => {
     stopIntro();
@@ -235,7 +301,7 @@ function bindWorkEvents() {
     SFX.stamp('edit');
     toast('측정기를 긴급 수리했습니다. (-' + GAME_CONFIG.REPAIR_TIME_MINS + '게임분)');
   });
-  $('btn-end-shift-early').addEventListener('click', openSettlement);
+  $('btn-end-shift-early').addEventListener('click', requestEarlyRetire);
   $('btn-measure-fast').addEventListener('click', () => runMeasurement('fast'));
   $('btn-measure-fine').addEventListener('click', () => runMeasurement('fine'));
   $('meter-direct-input').addEventListener('keydown', e => {
@@ -326,6 +392,7 @@ function bindKeyboardShortcuts() {
     if (e.key === 'Escape') {
       const s = runtime.state;
       if (s.activeEditWord) { s.activeEditWord = null; renderDeskCargo(); }
+      else if ($('modal-confirm') && $('modal-confirm').classList.contains('active')) $('modal-confirm').classList.remove('active');
       else if ($('sticky-note-panel') && $('sticky-note-panel').classList.contains('open')) { s.stickyOpen = false; $('sticky-note-panel').classList.remove('open'); }
       else if ($('modal-timeline') && $('modal-timeline').classList.contains('active')) $('modal-timeline').classList.remove('active');
       else if ($('modal-deny').classList.contains('active')) $('modal-deny').classList.remove('active');
