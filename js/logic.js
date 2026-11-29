@@ -787,6 +787,23 @@ export function storyNoteLine(cargo) {
   return cargo && cargo.storyNote ? STORY_NOTE_LINE : null;
 }
 
+// 17차 P1-4(2) A안: 새 규칙 첫 등장 화물 7건 중 D1-1은 D1 튜토리얼 피드백이 이미 있어 제외하고,
+// 나머지 6건에만 도장 직후 피드백 한 줄을 띄운다. 화물 수는 그대로 둔다(데이터 변경 0건).
+// 문구는 prep-p14-2-option-a.md 초안 그대로. D11-4는 R05 이중 위반이지만 문구는 R08에만 초점을 맞춘다.
+export const FIRST_RULE_FEEDBACK = Object.freeze({
+  'D2-1': '「해방이다」는 「자유」와 너무 가까워서 근접 금지(R02) 위반이야. 의심 낱말은 재보고, 경계선을 넘으면 압수해 봐.',
+  'D4-2': '신고서와 원본이 다르면 서류 대조(R04) 위반이야. 대조 도구로 신고서와 원본을 겹쳐 봐.',
+  'D5-3': '「눈물이」는 감정어라 R05 위반이야. 노래 가사라도 감정어는 그냥 통과시킬 수 없어.',
+  'D11-4': '허가증 일련번호를 봐. 「감-2O87-0733」은 숫자 0이 아니라 문자 O야. 위조된 허가증(R08)은 압수야.',
+  'D16-2': '초성만 쓴 낱말도 읽어 봐. 「ㅈㅇ」는 「자유」, 「ㅅㄹ」은 「사랑」이야. 숨긴 말도 R11 위반이야.',
+  'D20-3': '회색 낱말 하나는 괜찮아도, 세 개가 모이면 R13 위반이야. 누적 개수를 세어 봐.'
+});
+
+export function firstRuleFeedbackLine(cargo) {
+  if (!cargo || !cargo.id) return null;
+  return FIRST_RULE_FEEDBACK[cargo.id] || null;
+}
+
 // 14차 P2-6: 타이틀 "이어하기" 진행 상황 한 줄 — 저장 스냅샷 값만 사용한다(순수 함수).
 export function titleProgressText(saved) {
   if (!saved || !saved.day) return '';

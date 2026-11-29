@@ -988,4 +988,25 @@ test('Round 16 C안 B: only the S judgement is deferred — E-02~E-04 stay immed
   assert.ok(dc.includes('저녁이 끝나고 잠자리에 들려는 순간'), 'deferred E-01 must say it comes after the last evening');
 });
 
+test('Round 17 P1-4(2) A안: first-rule feedback lines are the six drafted lines, D1-1 excluded', () => {
+  assert.equal(logic.firstRuleFeedbackLine({ id: 'D2-1' }), '「해방이다」는 「자유」와 너무 가까워서 근접 금지(R02) 위반이야. 의심 낱말은 재보고, 경계선을 넘으면 압수해 봐.');
+  assert.equal(logic.firstRuleFeedbackLine({ id: 'D4-2' }), '신고서와 원본이 다르면 서류 대조(R04) 위반이야. 대조 도구로 신고서와 원본을 겹쳐 봐.');
+  assert.equal(logic.firstRuleFeedbackLine({ id: 'D5-3' }), '「눈물이」는 감정어라 R05 위반이야. 노래 가사라도 감정어는 그냥 통과시킬 수 없어.');
+  assert.equal(logic.firstRuleFeedbackLine({ id: 'D11-4' }), '허가증 일련번호를 봐. 「감-2O87-0733」은 숫자 0이 아니라 문자 O야. 위조된 허가증(R08)은 압수야.');
+  assert.equal(logic.firstRuleFeedbackLine({ id: 'D16-2' }), '초성만 쓴 낱말도 읽어 봐. 「ㅈㅇ」는 「자유」, 「ㅅㄹ」은 「사랑」이야. 숨긴 말도 R11 위반이야.');
+  assert.equal(logic.firstRuleFeedbackLine({ id: 'D20-3' }), '회색 낱말 하나는 괜찮아도, 세 개가 모이면 R13 위반이야. 누적 개수를 세어 봐.');
+  assert.equal(Object.keys(logic.FIRST_RULE_FEEDBACK).length, 6, 'exactly six first-rule feedback lines');
+  assert.equal(logic.firstRuleFeedbackLine({ id: 'D1-1' }), null, 'D1-1 already has the D1 tutorial feedback, no new line');
+  assert.equal(logic.firstRuleFeedbackLine({ id: 'D2-2' }), null, 'non-first cargo gets no line');
+  assert.equal(logic.firstRuleFeedbackLine(null), null, 'no cargo, no line');
+});
+
+test('Round 17 P1-4(2) A안: feedback is wired into every stamp path, once per cargo', () => {
+  const src = fs.readFileSync(path.join(root, 'js/work.js'), 'utf8');
+  assert.ok(src.includes("function maybeShowFirstRuleFeedback(cargo)"), 'feedback helper must exist');
+  assert.ok(src.includes('cargo._firstRuleFeedbackShown'), 'feedback must be guarded to once per cargo');
+  const calls = [...src.matchAll(/maybeShowFirstRuleFeedback\(c\)/g)].length;
+  assert.equal(calls, 5, 'feedback must fire after pass, deny, edit, redact and illegal-edit stamps (5 call sites)');
+});
+
 console.log(`\nALL ${passed} TESTS PASSED!`);

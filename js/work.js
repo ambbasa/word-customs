@@ -48,6 +48,7 @@ import {
   isMeterUnlocked,
   rankOf,
   storyNoteLine,
+  firstRuleFeedbackLine,
   getMeterChipTerms
 } from './logic.js';
 import {
@@ -1302,6 +1303,7 @@ function submitInlineEdit(inputVal, opts) {
     $('visitor-speech').textContent = '"' + renderTemplate(reactText, { v: rawInput, vLemma, w: origRaw, wLemma: origLemma }) + '"';
     recordCargoFlags(c, 'EDIT_BAD', { v: rawInput, vLemma });
     showD1StepFeedback(c, 'edit-bad');
+    maybeShowFirstRuleFeedback(c);
     updateWorkHUD();
     updateToolButtons();
     renderDeskCargo();
@@ -1417,6 +1419,7 @@ function commitEditStamp() {
   renderDeskCargo();
   bouncePaper();
   maybeShowStoryNote(c);
+  maybeShowFirstRuleFeedback(c);
   scheduleQuickFlowAdvance(c);
 }
 
@@ -1537,6 +1540,7 @@ function commitRedactStamp() {
   renderDeskCargo();
   bouncePaper();
   maybeShowStoryNote(c);
+  maybeShowFirstRuleFeedback(c);
   scheduleQuickFlowAdvance(c);
 }
 
@@ -1596,6 +1600,7 @@ export function stampPass() {
   renderDeskCargo();
   bouncePaper();
   maybeShowStoryNote(c);
+  maybeShowFirstRuleFeedback(c);
   scheduleQuickFlowAdvance(c);
 }
 
@@ -1677,6 +1682,7 @@ function stampDeny(reasonCode) {
   renderDeskCargo();
   bouncePaper();
   maybeShowStoryNote(c);
+  maybeShowFirstRuleFeedback(c);
   scheduleQuickFlowAdvance(c);
 }
 
@@ -1718,6 +1724,16 @@ export function questionVisitor() {
 function maybeShowStoryNote(cargo) {
   const line = storyNoteLine(cargo);
   if (line) toast(line);
+}
+
+// 17차 P1-4(2) A안: 새 규칙 첫 등장 화물은 도장 직후 피드백 한 줄을 띄운다 (정답/오답 무관, 1회만).
+// 화물 id → 문구 표(firstRuleFeedbackLine)에 없는 화물(D1-1 포함)은 아무것도 안 한다.
+function maybeShowFirstRuleFeedback(cargo) {
+  if (!cargo || cargo._firstRuleFeedbackShown) return;
+  const line = firstRuleFeedbackLine(cargo);
+  if (!line) return;
+  cargo._firstRuleFeedbackShown = true;
+  toast(line);
 }
 
 function scheduleQuickFlowAdvance(cargo) {
