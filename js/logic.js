@@ -783,8 +783,48 @@ export function mercyLetterText(visitor, kind, seedKey) {
 // 필드 존재 자체를 신호로 삼아 세계관 문장 한 줄을 띄운다.
 export const STORY_NOTE_LINE = '📝 이 화물은 심상치 않다 — 어딘가 기록해 둔다.';
 
+// 18차 §3-1 #1: D1-4 전용 이야기 쪽지 — 일반 문구 대신 보고서 초안 그대로 한 줄을 띄운다.
+// D1-4는 storyNote를 가진 이야기 화물이므로, 이 분기가 없으면 일반 문구가 뜬다.
+export const D14_STORY_NOTE_LINE = '이 시집의 필체가 어딘가 익숙하다. 서연의 옛 공책과 같은 필체다.';
+
 export function storyNoteLine(cargo) {
-  return cargo && cargo.storyNote ? STORY_NOTE_LINE : null;
+  if (!cargo || !cargo.storyNote) return null;
+  if (cargo.id === 'D1-4') return D14_STORY_NOTE_LINE;
+  return STORY_NOTE_LINE;
+}
+
+// 18차 §3-1 #1: D12-3 한결 회수 — "D1에 본 그 시집"을 언급하는 한 줄.
+// D1-4를 통과한 경우 인사말 변형(D1-4.결과=PASS)이 이미 『자유의 끝』을 언급하므로
+// 중복 표시하지 않는다. 수정·먹칠은 결과 플래그가 남지 않으므로 도장 코드로 판단한다.
+// (D1-4.결과: onStamp setFlags PASS/DENY만 남는다. 도장 코드: PASS/DENY/EDIT_*/REDACT,
+//  통과 후 야간 감사 결과로 바뀔 수 있는 SLIPPED/CAUGHT.)
+export const D12_RECALL_LINE = 'D1에 본 그 시집 『자유의 끝』 — 그 시인이 직접 찾아왔다.';
+
+export function d12RecallLine(d14Result, d14Stamp) {
+  if (d14Result === 'PASS') return null;
+  if (d14Result === 'DENY' || d14Result === 'EDIT') return D12_RECALL_LINE;
+  if (!d14Result && d14Stamp && (d14Stamp === 'REDACT' || d14Stamp.startsWith('EDIT') || d14Stamp === 'SLIPPED' || d14Stamp === 'CAUGHT')) return D12_RECALL_LINE;
+  return null;
+}
+
+// 18차 §3-1 #2: D2 아침 서연 쪽지 + D3 하준 편지 처리 후 답장. 문구는 보고서 초안 그대로.
+// D4 아침 헤드라인(D3 하준 선택 반영)과는 다른 층이다 — 헤드라인은 신문(세상 반응),
+// 답장은 서연의 개인 쪽지(엄마가 읽을 수 있게 됐는지)라 내용이 겹치지 않는다.
+export const SEOYEON_D2_NOTE = "오늘 오는 편지 중에 '사랑'이라는 말이 들어간 게 있으면, 꼭 나한테 말해줘. 이유가 있어.";
+export const SEOYEON_D3_REPLY_EDIT = '그 편지, 고마워. 엄마가 읽을 수 있게 됐어.';
+export const SEOYEON_D3_REPLY_DENY = '그 편지가 압수됐어… 엄마는 못 읽어.';
+
+export function seoyeonD3ReplyText(stampCode) {
+  if (stampCode === 'EDIT') return SEOYEON_D3_REPLY_EDIT;
+  if (stampCode === 'DENY') return SEOYEON_D3_REPLY_DENY;
+  return null;
+}
+
+// 18차 §3-1 #3: D3-5 하준 편지 도장 전 확인 모달. 문구는 보고서 초안 그대로.
+export const HAJUN_DILEMMA_BODY = '이 편지를 고쳐 쓰면 어머니는 아들의 마음을 끝까지 읽을 수 있지만, 당신은 규정을 어긴다';
+
+export function isHajunDilemmaCargo(cargo) {
+  return !!(cargo && cargo.id === 'D3-5');
 }
 
 // 17차 P1-4(2) A안: 새 규칙 첫 등장 화물 7건 중 D1-1은 D1 튜토리얼 피드백이 이미 있어 제외하고,

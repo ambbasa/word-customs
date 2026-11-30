@@ -48,6 +48,10 @@ import {
   isMeterUnlocked,
   rankOf,
   storyNoteLine,
+  d12RecallLine,
+  seoyeonD3ReplyText,
+  HAJUN_DILEMMA_BODY,
+  isHajunDilemmaCargo,
   firstRuleFeedbackLine,
   findNearMiss,
   getMeterChipTerms
@@ -1156,6 +1160,12 @@ function recordCargoFlags(cargo, code, editCtx = {}) {
   if (cargo.id === 'D3-5') s.flags['D3.하준'] = normCode;
   if (cargo.id === 'D17-8') s.flags['D17.솔'] = normCode;
   if (cargo.id === 'D16-6') s.flags['D16.금순'] = normCode;
+  // 18차 §3-1 #2: D3-5 하준 편지 처리 후 서연 답장 — D2 아침 쪽지의 회수.
+  // D2 쪽지를 받은 플레이어에게는 "부탁한 그 편지"의 답장이 되고, 날짜 점프로 D2를
+  // 건넌 플레이어에게도 답장 자체는 통한다("그 편지, 고마워" — 서연이 챙기는 편지).
+  // 그래서 D2 쪽지 수신 여부를 조건으로 달지 않는다. 수정/압수만 답장이 있다
+  // (통과는 보고서에 정의된 답장이 없다). 1회만 보낸다.
+  if (cargo.id === 'D3-5') maybeSendSeoyeonHajunReply(normCode);
   if (!cargo.setFlags) return;
 
   const applyMap = (map) => {
@@ -1304,6 +1314,7 @@ function submitInlineEdit(inputVal, opts) {
     $('visitor-speech').textContent = '"' + renderTemplate(reactText, { v: rawInput, vLemma, w: origRaw, wLemma: origLemma }) + '"';
     recordCargoFlags(c, 'EDIT_BAD', { v: rawInput, vLemma });
     showD1StepFeedback(c, 'edit-bad');
+    maybeShowD12RecallNote(c);
     maybeShowFirstRuleFeedback(c);
     updateWorkHUD();
     updateToolButtons();
@@ -1338,6 +1349,8 @@ function commitEditStamp() {
   const s = runtime.state;
   const c = s.currentCargo;
   if (!c || s.stamped) return;
+  // 18차 §3-1 #3: D3-5 하준 편지는 수정 도장 확정 전에 한 번 멈춰 확인한다.
+  if (hajunDilemmaPending()) { askHajunDilemma(() => commitEditStamp()); return; }
   const editList = Object.values(c.edits);
   const avgP = Math.round(editList.reduce((a, b) => a + b.P, 0) / editList.length);
   const bonus = Math.floor(avgP / 25);
@@ -1420,6 +1433,7 @@ function commitEditStamp() {
   renderDeskCargo();
   bouncePaper();
   maybeShowStoryNote(c);
+  maybeShowD12RecallNote(c);
   maybeShowFirstRuleFeedback(c);
   scheduleQuickFlowAdvance(c);
 }
@@ -1489,6 +1503,8 @@ function commitRedactStamp() {
   const s = runtime.state;
   const c = s.currentCargo;
   if (!c || !s.envelopeOpened || s.stamped || s.dilemmaOpen || isD30FinalCargo(c)) return;
+  // 18차 §3-1 #3: D3-5 하준 편지는 먹칠 도장 확정 전에 한 번 멈춰 확인한다.
+  if (hajunDilemmaPending()) { askHajunDilemma(() => commitRedactStamp()); return; }
   const redactedEntries = Object.entries(c.edits).filter(([, e]) => e && e.redacted);
   if (redactedEntries.length === 0) { SFX.warn(); toast('먼저 본문에서 먹칠할 낱말을 클릭하세요.', 'warn'); return; }
 
@@ -1541,6 +1557,7 @@ function commitRedactStamp() {
   renderDeskCargo();
   bouncePaper();
   maybeShowStoryNote(c);
+  maybeShowD12RecallNote(c);
   maybeShowFirstRuleFeedback(c);
   scheduleQuickFlowAdvance(c);
 }
@@ -1551,6 +1568,8 @@ export function stampPass() {
   const s = runtime.state;
   const c = s.currentCargo;
   if (!c || !s.envelopeOpened || s.stamped || s.dilemmaOpen) return;
+  // 18차 §3-1 #3: D3-5 하준 편지는 도장 전에 한 번 멈춰 확인한다.
+  if (hajunDilemmaPending()) { askHajunDilemma(() => stampPass()); return; }
   if (isD30FinalCargo(c)) { toast('최종 화물 「사전」은 위 선택 버튼(A/B/C/D)으로 결정하세요.', 'warn'); return; }
   if (Object.keys(c.edits).length > 0) c.edits = {};
   resetInteractionModes();
@@ -1601,6 +1620,7 @@ export function stampPass() {
   renderDeskCargo();
   bouncePaper();
   maybeShowStoryNote(c);
+  maybeShowD12RecallNote(c);
   maybeShowFirstRuleFeedback(c);
   if (ev.violations.length > 0) maybeShowNearMissToast(c, ev, 'pass');
   scheduleQuickFlowAdvance(c);
@@ -1610,6 +1630,8 @@ export function openDenyModal() {
   const s = runtime.state;
   const c = s.currentCargo;
   if (!c || !s.envelopeOpened || s.stamped || s.dilemmaOpen) return;
+  // 18차 §3-1 #3: D3-5 하준 편지는 도장 전에 한 번 멈춰 확인한다(사유 선택 전).
+  if (hajunDilemmaPending()) { askHajunDilemma(() => openDenyModal()); return; }
   if (isD30FinalCargo(c)) { toast('최종 화물 「사전」은 위 선택 버튼(A/B/C/D)으로 결정하세요.', 'warn'); return; }
   if (s.activeEditWord) s.activeEditWord = null;
 
@@ -1636,6 +1658,8 @@ function stampDeny(reasonCode) {
   const s = runtime.state;
   const c = s.currentCargo;
   if (!c || s.stamped) return;
+  // 18차 §3-1 #3: 즉시 압수 경로(R04 원클릭 등)도 D3-5면 도장 전에 확인한다.
+  if (hajunDilemmaPending()) { askHajunDilemma(() => stampDeny(reasonCode)); return; }
   if (Object.keys(c.edits).length > 0) c.edits = {};
   resetInteractionModes();
   SFX.stamp('deny');
@@ -1684,6 +1708,7 @@ function stampDeny(reasonCode) {
   renderDeskCargo();
   bouncePaper();
   maybeShowStoryNote(c);
+  maybeShowD12RecallNote(c);
   maybeShowFirstRuleFeedback(c);
   if (ev.violations.length === 0) maybeShowNearMissToast(c, ev, 'deny');
   scheduleQuickFlowAdvance(c);
@@ -1724,9 +1749,65 @@ export function questionVisitor() {
 
 // 14차 P2-3: 이야기 화물(storyNote 보유)은 도장 직후 작은 쪽지 한 줄을 띄운다.
 // storyNote 원문은 설계 메모라 그대로 보여주지 않고, 필드 존재를 신호로 쓴다.
+// 18차 §3-1 #1: D1-4는 전용 문구(D14_STORY_NOTE_LINE)를 띄우고 일반 문구와 중복 표시하지 않는다.
+// 화물당 1회만 뜬다 — 도장 경로는 4곳이지만 한 화물은 한 번만 도장을 찍는다.
 function maybeShowStoryNote(cargo) {
+  if (!cargo || cargo._storyNoteShown) return;
   const line = storyNoteLine(cargo);
-  if (line) toast(line);
+  if (line) { cargo._storyNoteShown = true; toast(line); }
+}
+
+// 18차 §3-1 #1: D12-3 한결 회수 — D1-4 처리 결과에 따라 "D1에 본 그 시집" 한 줄을 띄운다.
+// 통과한 경우 인사말 변형이 이미 언급하므로 띄우지 않는다. 화물당 1회만 뜬다.
+function maybeShowD12RecallNote(cargo) {
+  const s = runtime.state;
+  if (!cargo || cargo.id !== 'D12-3' || cargo._d12RecallShown) return;
+  const line = d12RecallLine(s.flags && s.flags['D1-4.결과'], s.flags && s.flags['D1-4']);
+  if (line) { cargo._d12RecallShown = true; toast(line); }
+}
+
+// 18차 §3-1 #2: D3-5 하준 편지 처리 후 서연 답장 쪽지. recordCargoFlags에서 D3-5일 때만 부른다.
+function maybeSendSeoyeonHajunReply(normCode) {
+  const s = runtime.state;
+  if (s.flags['seoyeonD3Reply']) return;
+  const text = seoyeonD3ReplyText(normCode);
+  if (!text) return;
+  s.flags['seoyeonD3Reply'] = true;
+  if (!Array.isArray(s.seoyeonNotes)) s.seoyeonNotes = [];
+  s.seoyeonNotes.unshift({ day: s.day, text });
+  toast('서연의 쪽지: ' + text);
+}
+
+// 18차 §3-1 #3: D3-5 하준 편지는 도장 전에 한 번 멈춰 확인 모달을 띄운다.
+// 확인하면 그 화물에 한해 다시 묻지 않고(플래그), 취소하면 시간이 들지 않고 도장도 안 찍힌다.
+// 모달이 떠 있는 동안은 s.dilemmaOpen으로 다른 조작·시계를 막는다(기존 딜레마 이벤트와 같은 장치).
+function hajunDilemmaPending() {
+  const s = runtime.state;
+  const c = s.currentCargo;
+  return isHajunDilemmaCargo(c) && !s.stamped && !s.flags['D3-5.딜레마확인'];
+}
+
+function askHajunDilemma(onConfirm) {
+  const s = runtime.state;
+  s.dilemmaOpen = true;
+  updateWorkHUD();
+  updateToolButtons();
+  renderDeskCargo();
+  void confirmModal({
+    title: '하준의 편지',
+    body: HAJUN_DILEMMA_BODY,
+    okLabel: '도장한다',
+    cancelLabel: '취소'
+  }).then(ok => {
+    s.dilemmaOpen = false;
+    if (ok) {
+      s.flags['D3-5.딜레마확인'] = true;
+      onConfirm();
+    }
+    updateWorkHUD();
+    updateToolButtons();
+    renderDeskCargo();
+  });
 }
 
 // 17차 P1-4(2) A안: 새 규칙 첫 등장 화물은 도장 직후 피드백 한 줄을 띄운다 (정답/오답 무관, 1회만).

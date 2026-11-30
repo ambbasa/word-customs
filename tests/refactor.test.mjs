@@ -814,8 +814,11 @@ test('Round 14 P2-3: storyNote cargos show a note line; others do not', () => {
   const d1 = runtime.DAYS_DATA[1];
   const storyCargo = d1.cargos.find(c => c.storyNote);
   assert.ok(storyCargo, 'D1 must have a story cargo (D1-4)');
-  assert.equal(logic.storyNoteLine(storyCargo), logic.STORY_NOTE_LINE);
-  assert.ok(!logic.STORY_NOTE_LINE.includes('D12'), 'the displayed line must not leak the designer memo (no spoilers)');
+  // 18차 §3-1 #1: D1-4는 이제 전용 문구를 띄운다(일반 문구와 중복 표시하지 않는다).
+  assert.equal(storyCargo.id, 'D1-4');
+  assert.equal(logic.storyNoteLine(storyCargo), logic.D14_STORY_NOTE_LINE);
+  assert.ok(!logic.D14_STORY_NOTE_LINE.includes('D12'), 'the displayed line must not leak the designer memo (no spoilers)');
+  assert.ok(!logic.STORY_NOTE_LINE.includes('D12'), 'the generic line must not leak the designer memo either');
 });
 
 test('Round 14 P2-4: D15 bait hint + D17 patrol (notice + audit bonus)', () => {
@@ -1066,4 +1069,84 @@ test('Round 17 §4-4 #3 / §4-7 #2: near-miss finder — 1~2 off the line only, 
   assert.ok(wk.includes("if (ev.violations.length === 0) maybeShowNearMissToast(c, ev, 'deny')"), 'deny must check for a near miss only on a wrong deny');
 });
 
+
+// ---- Round 18 §3-1: 초반 훅 3건 ----
+
+test('Round 18 §3-1 #1: D1-4 story note uses its own line, generic line never shows for it', () => {
+  assert.equal(logic.storyNoteLine({ id: 'D1-4', storyNote: '『자유의 끝』은 한결의 금서 시집 (D12 회수)' }),
+    '이 시집의 필체가 어딘가 익숙하다. 서연의 옛 공책과 같은 필체다.', 'D1-4 must show the report draft verbatim');
+  assert.equal(logic.storyNoteLine({ id: 'D1-4', storyNote: 'x' }), logic.D14_STORY_NOTE_LINE);
+  assert.notEqual(logic.D14_STORY_NOTE_LINE, logic.STORY_NOTE_LINE, 'D1-4 line must differ from the generic line');
+  assert.equal(logic.storyNoteLine({ id: 'D5-3', storyNote: 'x' }), logic.STORY_NOTE_LINE, 'other story cargos keep the generic line');
+  assert.equal(logic.storyNoteLine({ id: 'D1-4' }), null, 'no storyNote field, no line');
+  assert.equal(logic.storyNoteLine({}), null);
+  assert.equal(logic.storyNoteLine(null), null);
+  // 데이터 씨앗이 그대로 있는지 확인한다(화물 데이터 변경 없음 — 씨앗은 이미 있었다).
+  const d01 = JSON.parse(fs.readFileSync(path.join(root, 'stages/days/D01.json'), 'utf8'));
+  const d14 = d01.cargos.find(c => c.id === 'D1-4');
+  assert.ok(d14 && d14.storyNote && d14.storyNote.includes('D12 회수'), 'D1-4 storyNote seed must still exist in the data');
+});
+
+test('Round 18 §3-1 #1: D12 recall line fires for DENY/EDIT/REDACT, not for PASS (greeting variant covers it)', () => {
+  assert.equal(logic.d12RecallLine('DENY'), logic.D12_RECALL_LINE);
+  assert.equal(logic.d12RecallLine('EDIT'), logic.D12_RECALL_LINE);
+  assert.equal(logic.d12RecallLine(undefined, 'EDIT_HI'), logic.D12_RECALL_LINE, 'edit leaves no result flag, so the stamp code decides');
+  assert.equal(logic.d12RecallLine(undefined, 'REDACT'), logic.D12_RECALL_LINE);
+  assert.equal(logic.d12RecallLine(undefined, 'SLIPPED'), logic.D12_RECALL_LINE, 'edited-then-audited still counts as an edit outcome');
+  assert.equal(logic.d12RecallLine('PASS'), null, 'PASS is already mentioned by the D12-3 greeting variant');
+  assert.equal(logic.d12RecallLine('PASS', 'CAUGHT'), null, 'passed-then-caught still had the PASS greeting');
+  assert.equal(logic.d12RecallLine(undefined, undefined), null, 'D1-4 never processed -> no recall');
+  assert.equal(logic.d12RecallLine(undefined, 'PASS'), null, 'a PASS stamp code is not an edit outcome');
+  assert.ok(logic.D12_RECALL_LINE.includes('D1에 본 그 시집'), 'recall line must name the D1 sighting');
+  // PASS 인사말 변형이 실제로 존재하는지 데이터로 확인한다.
+  const d12 = JSON.parse(fs.readFileSync(path.join(root, 'stages/days/D12.json'), 'utf8'));
+  const d123 = d12.cargos.find(c => c.id === 'D12-3');
+  assert.ok(d123 && (d123.greetingVariants || []).some(gv => gv.when === 'D1-4.결과=PASS' && gv.t.includes('자유의 끝')),
+    'D12-3 must keep its PASS greeting variant mentioning the book');
+  const wk = fs.readFileSync(path.join(root, 'js/work.js'), 'utf8');
+  const recallCalls = (wk.match(/maybeShowD12RecallNote\(c\)/g) || []).length;
+  assert.ok(recallCalls >= 5, 'recall must be checked at every stamp outcome (pass/deny/edit/redact/illegal-edit), got ' + recallCalls);
+  assert.ok(wk.includes('cargo._d12RecallShown'), 'recall must be shown once per cargo');
+});
+
+test('Round 18 §3-1 #1: story note is shown once per cargo, not twice', () => {
+  const wk = fs.readFileSync(path.join(root, 'js/work.js'), 'utf8');
+  assert.ok(wk.includes('cargo._storyNoteShown'), 'maybeShowStoryNote must guard on a per-cargo shown flag');
+});
+
+test('Round 18 §3-1 #2: D2 Seoyeon note wording and D3 replies by stamp outcome', () => {
+  assert.equal(logic.SEOYEON_D2_NOTE, "오늘 오는 편지 중에 '사랑'이라는 말이 들어간 게 있으면, 꼭 나한테 말해줘. 이유가 있어.");
+  assert.equal(logic.seoyeonD3ReplyText('EDIT'), '그 편지, 고마워. 엄마가 읽을 수 있게 됐어.');
+  assert.equal(logic.seoyeonD3ReplyText('DENY'), '그 편지가 압수됐어… 엄마는 못 읽어.');
+  assert.equal(logic.seoyeonD3ReplyText('PASS'), null, 'report defines replies only for edit/deny');
+  assert.equal(logic.seoyeonD3ReplyText('EDIT_BAD'), null, 'illegal edit is an auto-confiscation, not a clean deny');
+  assert.equal(logic.seoyeonD3ReplyText(undefined), null);
+  // D4 헤드라인(신문 반응)과 답장(서연 개인 쪽지)은 층이 달라 내용이 겹치지 않는다.
+  assert.ok(!logic.SEOYEON_D3_REPLY_EDIT.includes('반향') && !logic.SEOYEON_D3_REPLY_EDIT.includes('아끼다'),
+    'edit reply must not repeat the D4 headline wording');
+  assert.ok(!logic.SEOYEON_D3_REPLY_DENY.includes('유출') && !logic.SEOYEON_D3_REPLY_DENY.includes('조사'),
+    'deny reply must not repeat the D4 headline wording');
+  const dc = fs.readFileSync(path.join(root, 'js/day-cycle.js'), 'utf8');
+  assert.ok(dc.includes("if (dayNum === 2 && !s.flags['seoyeonD2LoveNote'])"), 'D2 note must be a date-based one-off, separate from the advice queue');
+  assert.ok(dc.includes('SEOYEON_D2_NOTE'), 'D2 note must use the report wording constant');
+  const wk = fs.readFileSync(path.join(root, 'js/work.js'), 'utf8');
+  assert.ok(wk.includes("if (cargo.id === 'D3-5') maybeSendSeoyeonHajunReply(normCode);"), 'reply must be sent from recordCargoFlags for D3-5');
+  assert.ok(wk.includes("s.flags['seoyeonD3Reply']"), 'reply must be sent once');
+});
+
+test('Round 18 §3-1 #3: Hajun dilemma body verbatim, D3-5 only, gated at every stamp entry', () => {
+  assert.equal(logic.HAJUN_DILEMMA_BODY, '이 편지를 고쳐 쓰면 어머니는 아들의 마음을 끝까지 읽을 수 있지만, 당신은 규정을 어긴다');
+  assert.equal(logic.isHajunDilemmaCargo({ id: 'D3-5' }), true);
+  assert.equal(logic.isHajunDilemmaCargo({ id: 'D3-4' }), false, 'only D3-5 gets the dilemma');
+  assert.equal(logic.isHajunDilemmaCargo(null), false);
+  const wk = fs.readFileSync(path.join(root, 'js/work.js'), 'utf8');
+  assert.ok(wk.includes("askHajunDilemma(() => stampPass())"), 'pass must ask first');
+  assert.ok(wk.includes("askHajunDilemma(() => openDenyModal())"), 'deny modal must ask first');
+  assert.ok(wk.includes("askHajunDilemma(() => stampDeny(reasonCode))"), 'instant deny must ask first');
+  assert.ok(wk.includes("askHajunDilemma(() => commitEditStamp())"), 'edit commit must ask first');
+  assert.ok(wk.includes("askHajunDilemma(() => commitRedactStamp())"), 'redact commit must ask first');
+  assert.ok(wk.includes("s.flags['D3-5.딜레마확인'] = true"), 'confirmation must be remembered so it asks once per cargo');
+  assert.ok(wk.includes('s.dilemmaOpen = true;') && wk.includes('confirmModal({'), 'modal must block other actions while open');
+  assert.ok(wk.includes("title: '하준의 편지'"), 'modal must be titled for the letter');
+});
 console.log(`\nALL ${passed} TESTS PASSED!`);

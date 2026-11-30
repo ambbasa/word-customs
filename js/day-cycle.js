@@ -45,7 +45,8 @@ import {
   buildEndingCardText,
   unseenEndingsCount,
   isNonRedactAllCorrect,
-  isPerfectDayForRecovery
+  isPerfectDayForRecovery,
+  SEOYEON_D2_NOTE
 } from './logic.js';
 import { $, showScreen, toast, applySettings, renderAlignmentDashboard, renderTitleProgress, confirmModal, setToastInlineSettlement } from './ui-hud.js';
 import { playCutscene, getEveningCutscene, renderTypedDialogue, closeCutscene } from './cutscene.js';
@@ -227,6 +228,15 @@ function makeSeoyeonAdvicePhrase(q, dayNum) {
 function deliverSeoyeonNotes(dayNum) {
   const { state: s } = runtime;
   const arrived = [];
+  // 18차 §3-1 #2: D2 아침 서연 쪽지 — '사랑' 편지 부탁. 조언 큐(낱말 질문 답변)와는 별개로,
+  // 날짜 기반 1회성 쪽지다. D3 하준 편지 처리 후 답장이 이 쪽지의 회수다.
+  if (dayNum === 2 && !s.flags['seoyeonD2LoveNote']) {
+    s.flags['seoyeonD2LoveNote'] = true;
+    const note = { day: 2, text: SEOYEON_D2_NOTE };
+    if (!Array.isArray(s.seoyeonNotes)) s.seoyeonNotes = [];
+    s.seoyeonNotes.unshift(note);
+    arrived.push(note);
+  }
   if (!Array.isArray(s.seoyeonQueue) || !s.seoyeonQueue.length) return arrived;
   s.seoyeonQueue.forEach(q => {
     const note = { day: dayNum, word: q.word, text: makeSeoyeonAdvicePhrase(q, dayNum) };
