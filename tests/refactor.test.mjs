@@ -1149,4 +1149,61 @@ test('Round 18 §3-1 #3: Hajun dilemma body verbatim, D3-5 only, gated at every 
   assert.ok(wk.includes('s.dilemmaOpen = true;') && wk.includes('confirmModal({'), 'modal must block other actions while open');
   assert.ok(wk.includes("title: '하준의 편지'"), 'modal must be titled for the letter');
 });
+
+test('Round 19 단어 풀 병합: SIM 373→526개, 경계 구간(55~85) 170→299개', () => {
+  const sim = LEX.SIM;
+  assert.equal(Object.keys(sim).length, 17, 'cluster count must stay 17');
+  let total = 0, boundary = 0;
+  for (const tbl of Object.values(sim)) {
+    total += Object.keys(tbl).length;
+    for (const v of Object.values(tbl)) if (v >= 55 && v <= 85) boundary++;
+  }
+  assert.equal(total, 526, '373 shipped + 153 merged (155 gap minus 2 unreachable)');
+  assert.equal(boundary, 299, '170 + 129 in-boundary merged entries (다짐하다 75 excluded)');
+});
+
+test('Round 19: SURFACE로 가려지는 2개(꿈꾸다·다짐하다)는 병합에서 제외', () => {
+  assert.equal(LEX.SIM['꿈']['꿈꾸다'], undefined, '꿈꾸다 must not be merged: lemmaOf resolves it to 꿈');
+  assert.equal(LEX.SIM['약속']['다짐하다'], undefined, '다짐하다 must not be merged: lemmaOf resolves it to 다짐');
+  assert.equal(LEX.lemmaOf('꿈꾸다'), '꿈', 'VERB_KEY maps 꿈꾸다 to 꿈, so a SIM entry for it would be dead');
+  assert.equal(LEX.lemmaOf('다짐하다'), '다짐', 'noun+하다 surface rule maps 다짐하다 to 다짐');
+  assert.equal(LEX.trueSim('꿈', '꿈').v, 100, '꿈꾸다 already evaluates as the term 꿈 itself');
+  assert.equal(LEX.trueSim('다짐', '약속').v, 70, '다짐하다 already evaluates as 다짐 (70 vs 약속)');
+});
+
+test('Round 19: 병합 참값이 lexicon.json과 일치 — 설렘/사랑 63 등', () => {
+  assert.deepEqual(LEX.trueSim('설렘', '사랑'), { v: 63, src: 'table' });
+  assert.equal(LEX.trueSim('비통', '감정어').v, 86);
+  assert.equal(LEX.trueSim('자유인', '자유').v, 86);
+  assert.equal(LEX.trueSim('백일몽', '꿈').v, 81);
+  assert.equal(LEX.trueSim('빙판', '눈').v, 63);
+  assert.equal(LEX.trueSim('고모', '엄마').v, 60);
+  // 다중 클러스터 값은 클러스터별 조회라 의도된 설계다 (trueSim은 항상 term 기준).
+  assert.equal(LEX.trueSim('설렘', '감정어').v, 100);
+  assert.equal(LEX.trueSim('품', '사랑').v, 52);
+  assert.equal(LEX.trueSim('품', '엄마').v, 61);
+});
+
+test('Round 19: D13-3/D13-7만 R02를 추가로 얻고 적법 여부는 그대로; 정석 도장은 그대로 유효', () => {
+  const d13 = runtime.DAYS_DATA[13].cargos;
+  const c3 = d13.find(c => c.id === 'D13-3');
+  const c7 = d13.find(c => c.id === 'D13-7');
+  const ev3 = ENGINE.evaluate(c3, 13, 'before');
+  const ev7 = ENGINE.evaluate(c7, 13, 'before');
+  assert.equal(ev3.legal, false, 'D13-3 stays a violation cargo');
+  assert.equal(ev7.legal, false, 'D13-7 stays a violation cargo');
+  assert.ok(ev3.violations.some(v => v.rule === 'R02' && v.lemma === '설렘'), '설렘 vs 사랑 63 (제3구역 실효 경계 55) adds R02');
+  assert.ok(ev3.violations.some(v => v.rule === 'R05'), 'R05 stays present, so the R05 deny reason still works');
+  assert.ok(ev7.violations.some(v => v.rule === 'R02' && v.lemma === '설렘'));
+  // 정석 수정(설렘→두근거림)은 병합 뒤에도 적법하다 — 두근거림은 기존 항목이라 값이 안 바뀐다.
+  const edited = ENGINE.evaluate({ ...c3, body: c3.body.replace(/설렘/g, '두근거림') }, 13, 'before');
+  assert.equal(edited.legal, true, 'D13-3 edited body must stay legal after the merge');
+  assert.deepEqual(edited.violations, []);
+  // 대조군: D27-3의 설렘은 실효 경계 65라 R02가 붙지 않는다.
+  const c273 = runtime.DAYS_DATA[27].cargos.find(c => c.id === 'D27-3');
+  const ev273 = ENGINE.evaluate(c273, 27, 'before');
+  assert.ok(!ev273.violations.some(v => v.rule === 'R02'), 'D27-3 설렘 must not gain R02 (effL 65 > 63)');
+  assert.ok(ev273.violations.some(v => v.rule === 'R05'));
+});
+
 console.log(`\nALL ${passed} TESTS PASSED!`);
