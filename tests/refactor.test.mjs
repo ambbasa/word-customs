@@ -1134,6 +1134,29 @@ test('Round 18 §3-1 #2: D2 Seoyeon note wording and D3 replies by stamp outcome
   assert.ok(wk.includes("s.flags['seoyeonD3Reply']"), 'reply must be sent once');
 });
 
+test('Round 20: D4 headline quotes the actual D3-5 replacement word', () => {
+  // Headline rendering (Node-level; dayCycle is the top-level import from the Round 14 section).
+  runtime.state = createFreshState(4);
+  runtime.state.flags['D3.하준'] = 'EDIT';
+  runtime.state.flags['D3.하준대체어'] = '다정하다';
+  assert.ok(dayCycle.getMorningHeadline(4).includes('"다정하다"'), 'orthodox edit must headline the word actually written, got: ' + dayCycle.getMorningHeadline(4));
+  runtime.state.flags['D3.하준대체어'] = '아끼다';
+  assert.ok(dayCycle.getMorningHeadline(4).includes('"아끼다"'), '아끼다 edit must headline 아끼다');
+  runtime.state.flags['D3.하준대체어'] = '소중하다';
+  assert.ok(dayCycle.getMorningHeadline(4).includes('"소중하다"'), '소중하다 edit must headline 소중하다');
+  // Old saves have no replacement flag: the 아끼다 fallback stays.
+  delete runtime.state.flags['D3.하준대체어'];
+  assert.ok(dayCycle.getMorningHeadline(4).includes('"아끼다"'), 'old saves without the flag keep the 아끼다 fallback');
+  // A confiscated letter (EDIT_BAD recorded as DENY) never gets the circulated headline.
+  runtime.state.flags['D3.하준'] = 'DENY';
+  assert.ok(!dayCycle.getMorningHeadline(4).includes('잔잔한 반향'), 'confiscated letter must not get the circulated headline');
+  // Source-level: the store itself must exist and be guarded.
+  const wk = fs.readFileSync(path.join(root, 'js/work.js'), 'utf8');
+  assert.ok(wk.includes("s.flags['D3.하준대체어']"), 'replacement word must be stored as a flag');
+  assert.ok(wk.includes("(code === 'EDIT_BAD') ? 'DENY' : normCode"), 'EDIT_BAD must be recorded as DENY, not EDIT');
+  assert.ok(wk.includes("code !== 'EDIT_BAD' && (editCtx.v || editCtx.vLemma)"), 'replacement must not be stored on the EDIT_BAD path');
+});
+
 test('Round 18 §3-1 #3: Hajun dilemma body verbatim, D3-5 only, gated at every stamp entry', () => {
   assert.equal(logic.HAJUN_DILEMMA_BODY, '이 편지를 고쳐 쓰면 어머니는 아들의 마음을 끝까지 읽을 수 있지만, 당신은 규정을 어긴다');
   assert.equal(logic.isHajunDilemmaCargo({ id: 'D3-5' }), true);

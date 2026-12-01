@@ -1157,7 +1157,13 @@ function recordCargoFlags(cargo, code, editCtx = {}) {
   const s = runtime.state;
   const normCode = (code && code.startsWith('EDIT_')) ? 'EDIT' : (code === 'DENY_REPORT' ? 'DENY' : code);
   s.flags[cargo.id] = normCode;
-  if (cargo.id === 'D3-5') s.flags['D3.하준'] = normCode;
+  if (cargo.id === 'D3-5') {
+    // 20차: 부정 수정(EDIT_BAD)은 자동압수이므로 'DENY'로 기록한다. 'EDIT'로 남기면
+    // D4 헤드라인·엔딩 콜백·D18 저녁 내용이 압수된 편지를 '고쳐 보낸 편지'로 다루게 된다.
+    // 성공한 수정일 때만 실제 대체어를 함께 저장한다.
+    s.flags['D3.하준'] = (code === 'EDIT_BAD') ? 'DENY' : normCode;
+    if (code !== 'EDIT_BAD' && (editCtx.v || editCtx.vLemma)) s.flags['D3.하준대체어'] = editCtx.v || editCtx.vLemma;
+  }
   if (cargo.id === 'D17-8') s.flags['D17.솔'] = normCode;
   if (cargo.id === 'D16-6') s.flags['D16.금순'] = normCode;
   // 18차 §3-1 #2: D3-5 하준 편지 처리 후 서연 답장 — D2 아침 쪽지의 회수.
