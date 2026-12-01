@@ -1908,12 +1908,22 @@ body.cutscene-on .letterbox-bar.bottom { transform: translateY(0); }
 }
 .billboard-word {
   display: none;
-  font-family: var(--font-stamp); font-size: clamp(26px, 3.4vw, 52px); line-height: 1.1;
-  color: #FFE9A8;
-  text-shadow: 0 0 16px rgba(255, 210, 100, 0.95), 0 0 48px rgba(255, 180, 60, 0.55), 0 2px 0 rgba(120, 70, 0, 0.6);
+  font-family: var(--font-stamp); font-size: clamp(34px, 4.6vw, 72px); line-height: 1.1;
+  letter-spacing: 0.04em; color: #E8FBFF;
+  text-shadow: 0 0 8px rgba(165, 243, 252, 0.9), 0 0 24px rgba(34, 211, 238, 0.75), 0 0 64px rgba(34, 211, 238, 0.45);
 }
 .billboard.lit .billboard-ad { display: none; }
-.billboard.lit .billboard-word { display: inline-block; animation: billboard-in 0.5s ease-out; }
+.billboard.lit .billboard-word { display: inline-block; animation: billboard-in 0.5s ease-out, billboard-flicker 4s linear 0.5s; }
+/* 홀로그램 질감: 스캔라인 + 미세한 깜빡임 */
+.billboard.lit::after {
+  content: ''; position: absolute; inset: -6% -8%; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.06) 0 2px, transparent 2px 5px);
+}
+@keyframes billboard-flicker {
+  0%, 91%, 94%, 96%, 100% { opacity: 1; }
+  92% { opacity: 0.72; }
+  97% { opacity: 0.85; }
+}
 @keyframes billboard-in {
   from { opacity: 0; transform: scale(0.85); }
   to { opacity: 1; transform: scale(1); }

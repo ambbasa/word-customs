@@ -1362,7 +1362,7 @@ function showRestoreRipple(word) {
   const beam = $('window-beam');
   if (!board || !wordEl || !word) return;
   const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  wordEl.textContent = '「' + word + '」';
+  wordEl.textContent = word;
   board.classList.add('lit');
   if (beam) {
     beam.classList.add('flash');
