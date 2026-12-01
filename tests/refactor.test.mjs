@@ -1157,6 +1157,36 @@ test('Round 20: D4 headline quotes the actual D3-5 replacement word', () => {
   assert.ok(wk.includes("code !== 'EDIT_BAD' && (editCtx.v || editCtx.vLemma)"), 'replacement must not be stored on the EDIT_BAD path');
 });
 
+test('Round 21: restoration ripple — billboard, newspaper, radio', () => {
+  // Newspaper: the morning after a restoration, the headline quotes the restored word.
+  // It outranks mercy headlines but loses to an audit detection, and fires only the next morning.
+  runtime.state = createFreshState(4);
+  runtime.state.flags['최근복원어'] = '다정';
+  runtime.state.flags['최근복원일'] = 3;
+  runtime.state.prevDayStats = { day: 3, detected: 0, mercyPassed: 2, processed: 8, denied: 0, passed: 8, edited: 0, warnings: 0, allCorrect: true };
+  assert.ok(dayCycle.getMorningHeadline(4).includes('「다정」'), 'restoration headline must quote the restored word, got: ' + dayCycle.getMorningHeadline(4));
+  runtime.state.prevDayStats.detected = 1;
+  assert.ok(dayCycle.getMorningHeadline(4).includes('야간 적발'), 'audit detection must outrank the restoration headline');
+  runtime.state.prevDayStats.detected = 0;
+  runtime.state.flags['최근복원일'] = 2;
+  assert.ok(!dayCycle.getMorningHeadline(4).includes('「다정」'), 'restoration headline fires only the next morning');
+  // Source-level: the trigger stores the flags, fires the ripple, and refreshes the radio.
+  const wk = fs.readFileSync(path.join(root, 'js/work.js'), 'utf8');
+  assert.ok(wk.includes("s.flags['최근복원어']"), 'restoration must store the word flag');
+  assert.ok(wk.includes("s.flags['최근복원일']"), 'restoration must store the day flag');
+  assert.ok(wk.includes('showRestoreRipple(restoreWord)'), 'restoration must fire the billboard ripple');
+  assert.ok(wk.includes('renderDeskKeepsakes();'), 'restoration must refresh the keepsakes so the radio line updates');
+  assert.ok(wk.includes('제3구역에서 「'), 'radio must announce the restored word');
+  // DOM/CSS: window layer, billboard elements, and the 2087 background must exist.
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.ok(html.includes('id="window-strip"'), 'window strip must exist below the desk surface');
+  assert.ok(html.includes('id="billboard-word"'), 'billboard word element must exist');
+  const css = fs.readFileSync(path.join(root, 'css/styles.css'), 'utf8');
+  assert.ok(css.includes('bg_window_2087.jpg'), 'window strip must use the 2087 window image');
+  assert.ok(css.includes('.billboard-word'), 'billboard word style must exist');
+  assert.ok(css.includes('.window-rain'), 'rain overlay style must exist');
+});
+
 test('Round 18 §3-1 #3: Hajun dilemma body verbatim, D3-5 only, gated at every stamp entry', () => {
   assert.equal(logic.HAJUN_DILEMMA_BODY, '이 편지를 고쳐 쓰면 어머니는 아들의 마음을 끝까지 읽을 수 있지만, 당신은 규정을 어긴다');
   assert.equal(logic.isHajunDilemmaCargo({ id: 'D3-5' }), true);

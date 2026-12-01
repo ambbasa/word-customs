@@ -346,7 +346,9 @@ function renderDeskKeepsakes() {
     {
       id: 'radio',
       label: '📻 창구 라디오',
-      msg: () => driftKeys.length
+      msg: () => (f['최근복원일'] === s.day && f['최근복원어'])
+        ? '라디오 잡음 사이로 아나운서 목소리: "제3구역에서 「' + f['최근복원어'] + '」이라는 말이 다시 들렸습니다…"'
+        : driftKeys.length
         ? '라디오 잡음 사이로 아나운서 목소리: "최근 시민들 사이에서 「' + driftKeys[driftKeys.length - 1] + '」 표현이 번지고 있습니다…"'
         // 14차 P2-11: "만족도 0.73"이 무엇인지 한 줄 설명을 붙인다. (보고서는 D1 아침 공문이라 했지만
         //  실제 문구는 책상 라디오 소품 대사로, D21에만 붙은 별도 설명본은 코드에 없었다 — 같은 설명을 여기에 붙인다.)
@@ -1351,6 +1353,49 @@ function submitInlineEdit(inputVal, opts) {
   renderDeskCargo();
 }
 
+// 21차: 복원 파동 — 서류에서 금빛 입자가 피어올라 창문 전광판으로 날아가고,
+// 전광판이 4초간 복원된 단어를 비춘다. 작업 흐름을 막지 않는다.
+let _restoreRippleTimer = null;
+function showRestoreRipple(word) {
+  const board = $('billboard');
+  const wordEl = $('billboard-word');
+  const beam = $('window-beam');
+  if (!board || !wordEl || !word) return;
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  wordEl.textContent = '「' + word + '」';
+  board.classList.add('lit');
+  if (beam) {
+    beam.classList.add('flash');
+    setTimeout(() => beam.classList.remove('flash'), 1200);
+  }
+  if (_restoreRippleTimer) clearTimeout(_restoreRippleTimer);
+  _restoreRippleTimer = setTimeout(() => board.classList.remove('lit'), 4000);
+  if (reduced) return;
+  const paper = document.querySelector('.cargo-paper');
+  const target = board.getBoundingClientRect();
+  if (!paper || !target || target.width === 0) return;
+  const from = paper.getBoundingClientRect();
+  const sx = from.left + from.width / 2;
+  const sy = from.top + Math.min(90, from.height * 0.4);
+  const tx = target.left + target.width / 2;
+  const ty = target.top + target.height / 2;
+  for (let i = 0; i < 14; i++) {
+    const p = document.createElement('span');
+    p.className = 'fx-particle';
+    p.style.left = sx + 'px';
+    p.style.top = sy + 'px';
+    document.body.appendChild(p);
+    const dx = (Math.random() - 0.5) * 90;
+    const arc = -60 - Math.random() * 90;
+    const anim = p.animate([
+      { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+      { transform: 'translate(' + ((tx - sx) / 2 + dx) + 'px, ' + ((ty - sy) / 2 + arc) + 'px) scale(0.9)', opacity: 1, offset: 0.55 },
+      { transform: 'translate(' + (tx - sx) + 'px, ' + (ty - sy) + 'px) scale(0.4)', opacity: 0 }
+    ], { duration: 950 + Math.random() * 550, easing: 'cubic-bezier(0.22, 0.8, 0.35, 1)' });
+    anim.onfinish = () => p.remove();
+  }
+}
+
 function commitEditStamp() {
   const s = runtime.state;
   const c = s.currentCargo;
@@ -1417,6 +1462,12 @@ function commitEditStamp() {
         s.E++;
         s.dayRestorations.push({ type: 'E', cargo: c, editWord: firstEdit.replacement });
         if (c.resistance) s.T = Math.min(100, s.T + 1);
+        // 21차: 복원 파동 — 전광판·신문·라디오가 오늘 되살린 말을 인용한다.
+        const restoreWord = firstEdit.vLemma || firstEdit.replacement;
+        s.flags['최근복원어'] = restoreWord;
+        s.flags['최근복원일'] = s.day;
+        showRestoreRipple(restoreWord);
+        renderDeskKeepsakes();
       }
     }
   }

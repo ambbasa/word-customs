@@ -172,6 +172,8 @@ function getMorningHeadline(dayNum) {
 
   if (prev && prev.day === dayNum - 1) {
     if (prev.detected > 0) return '언어관리청 내부 감사 속보: 제7창구 전일 야간 적발 ' + prev.detected + '건 보고서 접수';
+    // 21차: 어제 복원한 단어가 있으면 다음 날 아침 신문이 그 말을 인용한다. (감사 적발보다 낮고, 선처보다 높다)
+    if (f['최근복원일'] === dayNum - 1 && f['최근복원어']) return '「' + f['최근복원어'] + '」이라는 말, 제3구역에 돌아오다';
     if (prev.mercyPassed > 0) return MERCY_HEADLINES[(dayNum - 2) % MERCY_HEADLINES.length];
     if (prev.processed >= 4 && prev.denied / prev.processed >= 0.6) return '중앙구 우정국 "제7창구 전일 압수율 ' + Math.round((prev.denied / prev.processed) * 100) + '%… 반입 규정 준수 당부"';
   }
