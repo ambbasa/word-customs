@@ -1943,11 +1943,15 @@ body.cutscene-on .letterbox-bar.bottom { transform: translateY(0); }
 }
 .commute-overlay.active { display: flex; }
 .commute-label {
+  position: absolute; left: 52.5%; top: 37.8%; transform: translateX(-50%);
   font-size: 0.95rem; letter-spacing: 0.35em; color: rgba(165, 243, 252, 0.85);
   text-shadow: 0 0 12px rgba(34, 211, 238, 0.6);
 }
 .commute-word {
-  font-family: var(--font-stamp); font-size: clamp(72px, 13vw, 168px); line-height: 1.05;
+  /* 23차 후속: 글자는 틀 중심(사진 실측 x 52.5% / y 53.5%)에 앉히고,
+     틀 안에 여백이 남도록 작게 — 16:9 화면 기준, 그 외 비율에선 근사치. */
+  position: absolute; left: 52.5%; top: 53.5%; transform: translate(-50%, -50%);
+  font-family: var(--font-stamp); font-size: clamp(56px, 8vw, 120px); line-height: 1.05;
   letter-spacing: 0.06em; color: #EAFBFF;
   text-shadow: 0 0 12px rgba(165, 243, 252, 0.95), 0 0 42px rgba(34, 211, 238, 0.8), 0 0 110px rgba(34, 211, 238, 0.5);
   /* 23차 후속: 글자 기울이기는 탈락 — 평평하게 두고, 대신 사진 속 전광판 자체를 정면으로 만든다. */
@@ -1965,8 +1969,8 @@ body.cutscene-on .letterbox-bar.bottom { transform: translateY(0); }
   100% { opacity: 0; }
 }
 @keyframes commute-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-9px); }
+  0%, 100% { transform: translate(-50%, -50%) translateY(0); }
+  50% { transform: translate(-50%, -50%) translateY(-9px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .window-rain { animation: none; }

@@ -1227,6 +1227,8 @@ test('Round 23: commute billboard shows today\'s restored words at the shift-end
   const css = fs.readFileSync(path.join(root, 'css/styles.css'), 'utf8');
   assert.ok(css.includes('.commute-overlay'), 'commute overlay style must exist');
   assert.ok(css.includes('bg_window_2087.jpg'), 'commute overlay must reuse the window photo');
+  assert.ok(css.includes('clamp(56px, 8vw, 120px)'), 'commute word must be smaller with margins inside the frame');
+  assert.ok(css.includes('left: 52.5%'), 'commute word must sit on the photo billboard centre, not the screen centre');
   assert.ok(!css.includes('rotate(2.5deg)'), 'commute word must stay flat — the photo billboard is straight instead');
 });
 
