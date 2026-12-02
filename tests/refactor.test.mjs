@@ -1248,7 +1248,7 @@ test('Round 18 §3-1 #3: Hajun dilemma body verbatim, D3-5 only, gated at every 
   assert.ok(wk.includes("title: '하준의 편지'"), 'modal must be titled for the letter');
 });
 
-test('Round 19 단어 풀 병합: SIM 373→526개, 경계 구간(55~85) 170→299개', () => {
+test('Round 19 단어 풀 병합 + Round 24 배치 1: SIM 373→526→1,040개, 경계 구간(55~85) 170→299→812개', () => {
   const sim = LEX.SIM;
   assert.equal(Object.keys(sim).length, 17, 'cluster count must stay 17');
   let total = 0, boundary = 0;
@@ -1256,8 +1256,8 @@ test('Round 19 단어 풀 병합: SIM 373→526개, 경계 구간(55~85) 170→2
     total += Object.keys(tbl).length;
     for (const v of Object.values(tbl)) if (v >= 55 && v <= 85) boundary++;
   }
-  assert.equal(total, 526, '373 shipped + 153 merged (155 gap minus 2 unreachable)');
-  assert.equal(boundary, 299, '170 + 129 in-boundary merged entries (다짐하다 75 excluded)');
+  assert.equal(total, 1040, '526 (Round 19) + 514 (Round 24 batch 1)');
+  assert.equal(boundary, 812, '299 + 513 in-boundary batch-1 entries (열화/불 88 only outside)');
 });
 
 test('Round 19: SURFACE로 가려지는 2개(꿈꾸다·다짐하다)는 병합에서 제외', () => {
@@ -1302,6 +1302,73 @@ test('Round 19: D13-3/D13-7만 R02를 추가로 얻고 적법 여부는 그대�
   const ev273 = ENGINE.evaluate(c273, 27, 'before');
   assert.ok(!ev273.violations.some(v => v.rule === 'R02'), 'D27-3 설렘 must not gain R02 (effL 65 > 63)');
   assert.ok(ev273.violations.some(v => v.rule === 'R05'));
+});
+
+test('Round 24 배치 1: 14개 클러스터 목표 개수 + 조정된 값(뒤집힘 수정)', () => {
+  const targets = { '사전': 50, '낱말': 50, '그리움': 50, '추억': 50, '고향': 50, '불': 50, '노래': 60, '어머니': 60, '말': 60, '약속': 60, '엄마': 60, '애칭': 60, '눈': 60, '꿈': 60 };
+  for (const [c, n] of Object.entries(targets)) {
+    assert.equal(Object.keys(LEX.SIM[c]).length, n, `${c} must reach ${n}`);
+  }
+  // 뒤집힘을 일으킨 값은 조정·제거했다 (전수 재평가에서 legal 뒤집힘 11건→0건).
+  assert.equal(LEX.trueSim('그리움', '추억').v, 74, '그리움/추억 76→74: D17-2 before 실효 경계 75 아래로');
+  assert.equal(LEX.trueSim('보고픔', '추억').v, 64, '보고픔/추억 74→64: 추억 경계 하한 65 아래로');
+  assert.equal(LEX.trueSim('사진', '추억').v, 64, '사진/추억 76→64: D18-7 뒤집힘 해소');
+  assert.equal(LEX.trueSim('오빠', '애칭').v, 64, '오빠/애칭 76→64: D30 실효 경계 67 아래로');
+  // 제거한 3개는 해시 폴백으로 돌아간다 (화물에 자주 나오는 낱말이라 표제값이 위험했다).
+  assert.equal(LEX.trueSim('어머니', '그리움').src, 'fallback', '어머니/그리움 제거: D17-3 after 뒤집힘 해소');
+  assert.equal(LEX.trueSim('사진', '그리움').src, 'fallback', '사진/그리움 제거: D18-7 뒤집힘 해소');
+  assert.equal(LEX.trueSim('밤', '그리움').src, 'fallback', '밤/그리움 제거: D19-11 뒤집힘 해소');
+  // 대체 단어 3개 (그리움 클러스터 유지용).
+  assert.equal(LEX.trueSim('향수병', '그리움').v, 78);
+  assert.equal(LEX.trueSim('먼그리움', '그리움').v, 70);
+  assert.equal(LEX.trueSim('그리운마음', '그리움').v, 72);
+  assert.equal(LEX.lemmaOf('향수병'), '향수병', '대체 단어도 live entry여야 한다');
+  assert.equal(LEX.lemmaOf('먼그리움'), '먼그리움');
+  assert.equal(LEX.lemmaOf('그리운마음'), '그리운마음');
+  // 배치 1 표제어 표본 (값이 그대로 들어갔는지).
+  assert.equal(LEX.trueSim('용어', '사전').v, 78);
+  assert.equal(LEX.trueSim('낱말장', '낱말').v, 66, '명사 78 대신 낱말장 66: [명사] 표지가 D29-4 정석 수정을 깨뜨려서 교체');
+  assert.equal(LEX.trueSim('명사', '낱말').src, 'fallback', '명사/낱말 제거: D29-4 정석 수정 복원');
+  assert.equal(LEX.trueSim('외로움', '그리움').v, 68);
+  assert.equal(LEX.trueSim('회상', '그리움').v, 72);
+  assert.equal(LEX.trueSim('먼편지', '그리움').v, 64, '편지 62 대신 먼편지 64: 편지가 화물 본문에 너무 흔해 D18-4 정석 수정을 깨뜨려서 교체');
+  assert.equal(LEX.trueSim('편지', '그리움').src, 'fallback', '편지/그리움 제거: D18-4 정석 수정 복원');
+});
+
+test('Round 24: 판정 변경 3건은 이미 위반이던 화물에만 R02를 추가하고, 뒤집혔던 7건은 다시 적법', () => {
+  const cargo = (d, id) => runtime.DAYS_DATA[d].cargos.find(c => c.id === id);
+  // 변경 3건: 이미 위반 — R02가 하나 더 붙을 뿐 적법 여부는 그대로 (정석 도장 유효).
+  // 편지/그리움과 명사/낱말을 빼고 먼편지/낱말장으로 바꾼 뒤 D17-10·D18-4·D20-5·D29-4는
+  // 전수 재평가에서 사라졌다 (D18-4/D29-4 정석 수정이 깨지던 문제를 없앴다).
+  const changed = [
+    ['D16-2', 16, 'before', '그리움', '추억'], ['D23-6', 23, 'before', '외로움', '그리움'],
+    ['D29-5', 29, 'before', '회상', '그리움'],
+  ];
+  for (const [id, d, ph, lemma, target] of changed) {
+    const ev = ENGINE.evaluate(cargo(d, id), d, ph);
+    assert.equal(ev.legal, false, `${id} stays a violation cargo`);
+    assert.ok(ev.violations.some(v => v.rule === 'R02' && v.lemma === lemma && v.target === target), `${id} gains R02 ${lemma}/${target}`);
+  }
+  // 정석 수정이 깨지던 2건은 다시 통한다 (편지/명사 제거 덕분).
+  const c184 = cargo(18, 'D18-4');
+  assert.equal(ENGINE.evaluate({ ...c184, body: c184.body.replace(/그립다/g, '아쉬움') }, 18, 'before').legal, true, 'D18-4 edit (그립다→아쉬움) still legal');
+  const c294 = cargo(29, 'D29-4');
+  assert.equal(ENGINE.evaluate({ ...c294, body: c294.body.replace(/사랑하는/g, '위하다') }, 29, 'before').legal, true, 'D29-4 edit (사랑하는→위하다) still legal');
+  // 뒤집혔던 7건: 다시 적법 (전수 재평가 legalFlips 0).
+  const legalAgain = [
+    ['D17-2', 17, 'before'], ['D17-3', 17, 'after'], ['D17-10', 17, 'before'],
+    ['D18-7', 18, 'before'], ['D18-7', 18, 'after'], ['D19-11', 19, 'before'],
+    ['D19-11', 19, 'after'], ['D30-2', 30, 'before'], ['D30-2', 30, 'after'],
+    ['D30-6', 30, 'before'], ['D30-6', 30, 'after'],
+  ];
+  for (const [id, d, ph] of legalAgain) {
+    assert.equal(ENGINE.evaluate(cargo(d, id), d, ph).legal, true, `${id} (${ph}) must stay legal after the batch-1 fix`);
+  }
+  // 동기화된 day JSON: 변경된 화물의 저장 auditP가 엔진과 일치한다.
+  assert.equal(cargo(23, 'D23-6').auditP, 0.65, 'D23-6 auditP 0.50→0.65 (R02 1등급 계수 1.5 + 감찰일)');
+  assert.equal(cargo(29, 'D29-5').auditP, 0.45, 'D29-5 auditP 0.375→0.45 (R02 1등급 계수 1.5)');
+  assert.deepEqual(cargo(16, 'D16-2').expect, ['R11', 'R11', 'R05', 'R02']);
+  assert.deepEqual(cargo(29, 'D29-5').expect, ['R02', 'R02']);
 });
 
 console.log(`\nALL ${passed} TESTS PASSED!`);
