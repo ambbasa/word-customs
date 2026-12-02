@@ -1356,23 +1356,13 @@ function submitInlineEdit(inputVal, opts) {
   renderDeskCargo();
 }
 
-// 21차: 복원 파동 — 서류에서 금빛 입자가 피어올라 창문 전광판으로 날아가고,
-// 전광판이 4초간 복원된 단어를 비춘다. 작업 흐름을 막지 않는다.
-let _restoreRippleTimer = null;
-function showRestoreRipple(word) {
+// 21차: 복원 파동 — 서류에서 금빛 입자가 피어올라 창문 전광판으로 날아간다. 작업 흐름을 막지 않는다.
+// 23차: 낮에는 입자만 남기고, 단어 점등은 퇴근길 전광판(playCommuteBillboard)으로 옮겼다.
+// 전광판 스트립은 기본 광고만 보여준다.
+function showRestoreRipple() {
   const board = $('billboard');
-  const wordEl = $('billboard-word');
-  const beam = $('window-beam');
-  if (!board || !wordEl || !word) return;
+  if (!board) return;
   const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  wordEl.textContent = word;
-  board.classList.add('lit');
-  if (beam) {
-    beam.classList.add('flash');
-    setTimeout(() => beam.classList.remove('flash'), 1200);
-  }
-  if (_restoreRippleTimer) clearTimeout(_restoreRippleTimer);
-  _restoreRippleTimer = setTimeout(() => board.classList.remove('lit'), 4000);
   if (reduced) return;
   const paper = document.querySelector('.cargo-paper');
   const target = board.getBoundingClientRect();
@@ -1463,13 +1453,14 @@ function commitEditStamp() {
       s.editPs.push(avgP);
       if (avgP >= 80) {
         s.E++;
-        s.dayRestorations.push({ type: 'E', cargo: c, editWord: firstEdit.replacement });
+        s.dayRestorations.push({ type: 'E', cargo: c, editWord: firstEdit.replacement, editLemma: firstEdit.vLemma });
         if (c.resistance) s.T = Math.min(100, s.T + 1);
-        // 21차: 복원 파동 — 전광판·신문·라디오가 오늘 되살린 말을 인용한다.
+        // 21차: 복원 파동 — 신문·라디오가 오늘 되살린 말을 인용한다.
+        // 23차: 낮에는 금빛 입자만 날리고, 단어 점등은 퇴근길 전광판으로 옮겼다.
         const restoreWord = firstEdit.vLemma || firstEdit.replacement;
         s.flags['최근복원어'] = restoreWord;
         s.flags['최근복원일'] = s.day;
-        showRestoreRipple(restoreWord);
+        showRestoreRipple();
         renderDeskKeepsakes();
       }
     }

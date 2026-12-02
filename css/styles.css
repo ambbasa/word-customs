@@ -1933,9 +1933,44 @@ body.cutscene-on .letterbox-bar.bottom { transform: translateY(0); }
   background: #FFD97A; box-shadow: 0 0 10px 2px rgba(255, 210, 100, 0.85);
   pointer-events: none; z-index: 9999;
 }
+/* 23차: 퇴근길 전광판 — 정산 뒤 저녁으로 가기 전, 창밖 사진을 화면 가득 깔고
+   오늘 되살린 말을 홀로그램으로 크게 비춘다. 클릭/Enter/Esc로 건너뛴다. */
+.commute-overlay {
+  position: fixed; inset: 0; z-index: 600; display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: linear-gradient(rgba(8, 14, 20, 0.55), rgba(8, 14, 20, 0.72)), url('../assets/bg_window_2087.jpg') center / cover no-repeat;
+  cursor: pointer; text-align: center; padding: 24px;
+}
+.commute-overlay.active { display: flex; }
+.commute-label {
+  font-size: 0.95rem; letter-spacing: 0.35em; color: rgba(165, 243, 252, 0.85);
+  text-shadow: 0 0 12px rgba(34, 211, 238, 0.6);
+}
+.commute-word {
+  font-family: var(--font-stamp); font-size: clamp(72px, 13vw, 168px); line-height: 1.05;
+  letter-spacing: 0.06em; color: #EAFBFF;
+  text-shadow: 0 0 12px rgba(165, 243, 252, 0.95), 0 0 42px rgba(34, 211, 238, 0.8), 0 0 110px rgba(34, 211, 238, 0.5);
+  animation: commute-float 3.4s ease-in-out infinite;
+}
+.commute-word.commute-word-in { animation: commute-word-in 2.6s ease forwards, commute-float 3.4s ease-in-out infinite; }
+.commute-skip {
+  position: absolute; bottom: 28px; left: 0; right: 0;
+  font-size: 0.8rem; letter-spacing: 0.2em; color: rgba(226, 232, 240, 0.6);
+}
+@keyframes commute-word-in {
+  0% { opacity: 0; }
+  18% { opacity: 1; }
+  82% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes commute-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
 @media (prefers-reduced-motion: reduce) {
   .window-rain { animation: none; }
   .billboard.lit .billboard-word { animation: none; }
+  .commute-word, .commute-word.commute-word-in { animation: none; }
 }
 @media (max-width: 760px) {
   .window-strip { height: 120px; }

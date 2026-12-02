@@ -1174,7 +1174,7 @@ test('Round 21: restoration ripple — billboard, newspaper, radio', () => {
   const wk = fs.readFileSync(path.join(root, 'js/work.js'), 'utf8');
   assert.ok(wk.includes("s.flags['최근복원어']"), 'restoration must store the word flag');
   assert.ok(wk.includes("s.flags['최근복원일']"), 'restoration must store the day flag');
-  assert.ok(wk.includes('showRestoreRipple(restoreWord)'), 'restoration must fire the billboard ripple');
+  assert.ok(wk.includes('showRestoreRipple()'), 'restoration must fire the particle ripple (23차: the word reveal moved to the commute billboard)');
   assert.ok(wk.includes('renderDeskKeepsakes();'), 'restoration must refresh the keepsakes so the radio line updates');
   assert.ok(wk.includes('제3구역에서 「'), 'radio must announce the restored word');
   // DOM/CSS: window layer, billboard elements, and the 2087 background must exist.
@@ -1198,6 +1198,35 @@ test('Round 22: Seoyeon D3 reply follows the recorded D3.하준 flag (B안)', ()
   const wk = fs.readFileSync(path.join(root, 'js/work.js'), 'utf8');
   assert.ok(wk.includes("maybeSendSeoyeonHajunReply(s.flags['D3.하준'])"), 'reply must follow the recorded D3.하준 flag');
   assert.ok(!wk.includes('maybeSendSeoyeonHajunReply(normCode);'), 'normCode must no longer be passed to the reply (definition itself keeps the param name)');
+});
+
+test('Round 23: commute billboard shows today\'s restored words at the shift-end transition', () => {
+  // Node-level: word resolution follows the evening restoration card rule.
+  runtime.state = createFreshState(3);
+  runtime.state.dayRestorations = [
+    { type: 'M', cargo: { memoryWord: '다정' } },
+    { type: 'E', cargo: {}, editWord: '다정하다', editLemma: '다정' },
+    { type: 'E', cargo: {}, editWord: '자유' },
+    { type: 'M', cargo: {} }
+  ];
+  assert.deepEqual(dayCycle.getCommuteWords(), ['다정', '다정', '자유'], 'M uses memoryWord, E prefers the lemma over the typed form, wordless items are skipped');
+  runtime.state.dayRestorations = [];
+  assert.deepEqual(dayCycle.getCommuteWords(), [], 'no restorations means no commute scene');
+  // Source-level: the shift-time ripple must no longer light the strip billboard.
+  const wk = fs.readFileSync(path.join(root, 'js/work.js'), 'utf8');
+  assert.ok(!wk.includes("board.classList.add('lit')"), 'strip billboard must never light during the shift');
+  assert.ok(!wk.includes('_restoreRippleTimer'), 'the 4s lit timer must be gone');
+  assert.ok(wk.includes('showRestoreRipple()'), 'the ripple call stays for the gold particles');
+  // The settlement confirm must play the commute scene before the evening when words exist.
+  const dc = fs.readFileSync(path.join(root, 'js/day-cycle.js'), 'utf8');
+  assert.ok(dc.includes('playCommuteBillboard().then(() => openEvening())'), 'commute scene must run before the evening');
+  // DOM + CSS for the overlay must exist.
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.ok(html.includes('id="commute-overlay"'), 'commute overlay must exist');
+  assert.ok(html.includes('id="commute-word"'), 'commute word element must exist');
+  const css = fs.readFileSync(path.join(root, 'css/styles.css'), 'utf8');
+  assert.ok(css.includes('.commute-overlay'), 'commute overlay style must exist');
+  assert.ok(css.includes('bg_window_2087.jpg'), 'commute overlay must reuse the window photo');
 });
 
 test('Round 18 §3-1 #3: Hajun dilemma body verbatim, D3-5 only, gated at every stamp entry', () => {

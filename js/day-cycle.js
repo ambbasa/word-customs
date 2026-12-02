@@ -768,6 +768,12 @@ export function confirmSettlement() {
     s.dismissalPending = true;
   }
 
+// 23차: 퇴근길 전광판 — 오늘 복원이 있으면 저녁으로 가기 전에 전광판 장면을 먼저 보여준다.
+  if (getCommuteWords().length > 0) {
+    void playCommuteBillboard().then(() => openEvening());
+    return;
+  }
+
   openEvening();
 }
 
@@ -1059,6 +1065,65 @@ export function openEvening() {
 
   $('btn-next-day').textContent = s.day >= 30 ? '근무 마침' : ('잠자리에 든다 → D' + (s.day + 1));
   showScreen('screen-evening');
+}
+
+// 23차: 퇴근길 전광판 — 오늘 되살린 말을 정산 뒤 저녁으로 가기 전 장면 전환에서 보여준다.
+// 단어 결정은 저녁 복원 카드(playRestorationCinematic)와 같은 규칙이다.
+export function getCommuteWords() {
+  const s = runtime.state;
+  if (!Array.isArray(s.dayRestorations)) return [];
+  return s.dayRestorations
+    .map(item => (item.type === 'E'
+      ? (item.editLemma || item.editWord)
+      : (item.cargo && item.cargo.memoryWord)))
+    .filter(Boolean);
+}
+
+// 단어 하나당 2.6초(페이드인·유지·페이드아웃)씩 순서대로 비춘다. 클릭/Enter/Esc로 건너뛴다.
+// 복원이 없으면 즉시 false로 끝나고, 저녁은 그대로 이어진다.
+export function playCommuteBillboard() {
+  const words = getCommuteWords();
+  const overlay = $('commute-overlay');
+  const wordEl = $('commute-word');
+  if (words.length === 0 || !overlay || !wordEl) return Promise.resolve(false);
+  return new Promise(resolve => {
+    let idx = 0;
+    let timer = null;
+    let done = false;
+    const showWord = i => {
+      wordEl.textContent = words[i];
+      wordEl.classList.remove('commute-word-in');
+      void wordEl.offsetWidth;
+      wordEl.classList.add('commute-word-in');
+    };
+    const finish = () => {
+      if (done) return;
+      done = true;
+      if (timer) clearTimeout(timer);
+      overlay.removeEventListener('click', finish);
+      document.removeEventListener('keydown', onKey);
+      overlay.classList.remove('active');
+      resolve(true);
+    };
+    const onKey = e => {
+      if (e.key === 'Enter' || e.key === 'Escape' || e.key === ' ') {
+        e.preventDefault();
+        e.stopPropagation();
+        finish();
+      }
+    };
+    const next = () => {
+      idx++;
+      if (idx >= words.length) { finish(); return; }
+      showWord(idx);
+      timer = setTimeout(next, 2600);
+    };
+    overlay.addEventListener('click', finish);
+    document.addEventListener('keydown', onKey);
+    overlay.classList.add('active');
+    showWord(0);
+    timer = setTimeout(next, 2600);
+  });
 }
 
 export function playRestorationCinematic(item) {
