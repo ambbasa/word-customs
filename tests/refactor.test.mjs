@@ -1227,7 +1227,7 @@ test('Round 23: commute billboard shows today\'s restored words at the shift-end
   const css = fs.readFileSync(path.join(root, 'css/styles.css'), 'utf8');
   assert.ok(css.includes('.commute-overlay'), 'commute overlay style must exist');
   assert.ok(css.includes('bg_window_2087.jpg'), 'commute overlay must reuse the window photo');
-  assert.ok(css.includes('rotate(2.5deg)'), 'commute word must tilt with the photo billboard frame');
+  assert.ok(!css.includes('rotate(2.5deg)'), 'commute word must stay flat — the photo billboard is straight instead');
 });
 
 test('Round 18 §3-1 #3: Hajun dilemma body verbatim, D3-5 only, gated at every stamp entry', () => {

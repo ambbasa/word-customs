@@ -1950,9 +1950,7 @@ body.cutscene-on .letterbox-bar.bottom { transform: translateY(0); }
   font-family: var(--font-stamp); font-size: clamp(72px, 13vw, 168px); line-height: 1.05;
   letter-spacing: 0.06em; color: #EAFBFF;
   text-shadow: 0 0 12px rgba(165, 243, 252, 0.95), 0 0 42px rgba(34, 211, 238, 0.8), 0 0 110px rgba(34, 211, 238, 0.5);
-  /* 23차 후속: 사진 속 전광판 틀이 오른쪽으로 ~2.5° 기울어져 있어, 글자도 같은 각도로
-     눕히고 살짝 키워야 틀 위에 앉은 것처럼 보인다. (각도는 16:9 화면 캡처에서 실측) */
-  transform: rotate(2.5deg) scale(1.04);
+  /* 23차 후속: 글자 기울이기는 탈락 — 평평하게 두고, 대신 사진 속 전광판 자체를 정면으로 만든다. */
   animation: commute-float 3.4s ease-in-out infinite;
 }
 .commute-word.commute-word-in { animation: commute-word-in 2.6s ease forwards, commute-float 3.4s ease-in-out infinite; }
@@ -1967,8 +1965,8 @@ body.cutscene-on .letterbox-bar.bottom { transform: translateY(0); }
   100% { opacity: 0; }
 }
 @keyframes commute-float {
-  0%, 100% { transform: rotate(2.5deg) scale(1.04) translateY(0); }
-  50% { transform: rotate(2.5deg) scale(1.04) translateY(-9px); }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .window-rain { animation: none; }
