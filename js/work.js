@@ -1173,7 +1173,10 @@ function recordCargoFlags(cargo, code, editCtx = {}) {
   // 건넌 플레이어에게도 답장 자체는 통한다("그 편지, 고마워" — 서연이 챙기는 편지).
   // 그래서 D2 쪽지 수신 여부를 조건으로 달지 않는다. 수정/압수만 답장이 있다
   // (통과는 보고서에 정의된 답장이 없다). 1회만 보낸다.
-  if (cargo.id === 'D3-5') maybeSendSeoyeonHajunReply(normCode);
+  // 22차 B안: 답장은 기록된 D3.하준 플래그를 기준으로 보낸다. normCode는 EDIT_BAD를
+  // 'EDIT'으로 접어서 압수된 편지에도 "엄마가 읽을 수 있게 됐어" 답장이 나가던 버그가 있었다.
+  // 플래그는 위에서 EDIT_BAD면 'DENY'로 이미 기록돼 있다.
+  if (cargo.id === 'D3-5') maybeSendSeoyeonHajunReply(s.flags['D3.하준']);
   if (!cargo.setFlags) return;
 
   const applyMap = (map) => {

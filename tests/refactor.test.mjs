@@ -1130,7 +1130,7 @@ test('Round 18 §3-1 #2: D2 Seoyeon note wording and D3 replies by stamp outcome
   assert.ok(dc.includes("if (dayNum === 2 && !s.flags['seoyeonD2LoveNote'])"), 'D2 note must be a date-based one-off, separate from the advice queue');
   assert.ok(dc.includes('SEOYEON_D2_NOTE'), 'D2 note must use the report wording constant');
   const wk = fs.readFileSync(path.join(root, 'js/work.js'), 'utf8');
-  assert.ok(wk.includes("if (cargo.id === 'D3-5') maybeSendSeoyeonHajunReply(normCode);"), 'reply must be sent from recordCargoFlags for D3-5');
+  assert.ok(wk.includes("if (cargo.id === 'D3-5') maybeSendSeoyeonHajunReply(s.flags['D3.하준']);"), 'reply must follow the recorded D3.하준 flag (22차 B안: EDIT_BAD는 DENY로 답장)');
   assert.ok(wk.includes("s.flags['seoyeonD3Reply']"), 'reply must be sent once');
 });
 
@@ -1185,6 +1185,19 @@ test('Round 21: restoration ripple — billboard, newspaper, radio', () => {
   assert.ok(css.includes('bg_window_2087.jpg'), 'window strip must use the 2087 window image');
   assert.ok(css.includes('.billboard-word'), 'billboard word style must exist');
   assert.ok(css.includes('.window-rain'), 'rain overlay style must exist');
+});
+
+test('Round 22: Seoyeon D3 reply follows the recorded D3.하준 flag (B안)', () => {
+  // Node-level: the reply text lookup itself.
+  assert.ok(logic.seoyeonD3ReplyText('EDIT').includes('엄마가 읽을 수 있게 됐어'), 'EDIT must get the thank-you reply');
+  assert.ok(logic.seoyeonD3ReplyText('DENY').includes('압수됐어'), 'DENY must get the confiscation reply');
+  assert.equal(logic.seoyeonD3ReplyText('EDIT_BAD'), null, 'EDIT_BAD has no reply text of its own');
+  assert.equal(logic.seoyeonD3ReplyText('PASS'), null, 'PASS has no reply');
+  // Source-level: the call site must pass the recorded flag (DENY on EDIT_BAD),
+  // not normCode (which folds EDIT_BAD to EDIT and queues the thank-you reply for a confiscated letter).
+  const wk = fs.readFileSync(path.join(root, 'js/work.js'), 'utf8');
+  assert.ok(wk.includes("maybeSendSeoyeonHajunReply(s.flags['D3.하준'])"), 'reply must follow the recorded D3.하준 flag');
+  assert.ok(!wk.includes('maybeSendSeoyeonHajunReply(normCode);'), 'normCode must no longer be passed to the reply (definition itself keeps the param name)');
 });
 
 test('Round 18 §3-1 #3: Hajun dilemma body verbatim, D3-5 only, gated at every stamp entry', () => {
