@@ -1371,4 +1371,90 @@ test('Round 24: 판정 변경 3건은 이미 위반이던 화물에만 R02를 �
   assert.deepEqual(cargo(29, 'D29-5').expect, ['R02', 'R02']);
 });
 
+// ---------------------------------------------------------------------------
+// Round 25
+// ---------------------------------------------------------------------------
+
+test('Round 25 P1-A1: settlement review opens by default on days with a wrong call', () => {
+  // The review is the only device that teaches from mistakes; folded by default it hid
+  // the D4 5/8 result behind a success-only settlement. The open state must follow
+  // whether any review row is a miss. (Rendering itself is verified headless.)
+  const dc = fs.readFileSync(path.join(root, 'js/day-cycle.js'), 'utf8');
+  assert.ok(dc.includes('const hasReviewMiss = s.dayReviewLog.some(r => !r.ok);'), 'must compute whether any review row is a miss');
+  assert.ok(dc.includes("'<details' + (hasReviewMiss ? ' open' : '')"), 'details must open when a miss exists');
+  // A perfect day must stay folded (no hasReviewMiss -> no open attribute).
+  assert.ok(!dc.includes("'<details open'"), 'no unconditional open: perfect days stay folded');
+});
+
+test('Round 25 P2-A1: D2 Seoyeon note reappears when the morning is re-rendered after refresh+continue', () => {
+  // deliverSeoyeonNotes only returns the note on first render; on a re-render the
+  // morning must fall back to today's notes already stored in seoyeonNotes.
+  const dc = fs.readFileSync(path.join(root, 'js/day-cycle.js'), 'utf8');
+  assert.ok(dc.includes('const notesToShow = arrivedNotes.length > 0 ? arrivedNotes'), 'must fall back from arrivedNotes when empty');
+  assert.ok(dc.includes('s.seoyeonNotes.filter(n => n.day === dayNum)'), 'fallback must show today\'s stored notes');
+  assert.ok(dc.includes("$('notice-seoyeon').style.display = notesToShow.length > 0 ? 'block' : 'none';"), 'notice must render from notesToShow');
+  assert.ok(!dc.includes("$('notice-seoyeon').style.display = arrivedNotes.length > 0 ? 'block' : 'none';"), 'notice must no longer render from arrivedNotes alone');
+});
+
+test('Round 25 P3-A6: settlement warning line says (주의) when no fine was actually cut', () => {
+  // The first warning of a day is a caution with no fine (addWarning), but the
+  // settlement always labelled it (감봉) even at ₵0.
+  const dc = fs.readFileSync(path.join(root, 'js/day-cycle.js'), 'utf8');
+  assert.ok(dc.includes("const warnLabel = s.dayWarnings === 0 ? '경고 0건'"), 'zero warnings must have no qualifier');
+  assert.ok(dc.includes("s.dayFines > 0 ? '경고 ' + s.dayWarnings + '건 (감봉)' : '경고 ' + s.dayWarnings + '건 (주의)'"), '(감봉) only when a fine exists, (주의) otherwise');
+  assert.ok(dc.includes("warnLabel + '</span><span>'"), 'settlement line must use the computed label');
+  assert.ok(!dc.includes("'경고 ' + s.dayWarnings + '건 (감봉)</span>'"), 'the unconditional (감봉) label must be gone');
+});
+
+test('Round 25 P3-A3: D1 step feedback survives the return click', () => {
+  // finishCurrentCargo cleared the tutorial tip unconditionally, so the D1 step
+  // feedback (which reuses the tip slot) vanished when the player clicked return
+  // before the in-bubble 확인 button. On D1 tipActive is only true while feedback shows.
+  const wk = fs.readFileSync(path.join(root, 'js/work.js'), 'utf8');
+  assert.ok(wk.includes('if (!(s.day === 1 && s.tipActive)) {'), 'tip clear must be skipped while D1 feedback shows');
+  assert.ok(wk.includes('25차 P3-A3'), 'the guard must be marked Round 25 P3-A3');
+});
+
+test('Round 25 P3 (preview): preservation preview shows the P number so its axis is not confused with the meter value', () => {
+  // The meter number is replacement↔banned-word similarity (legality axis); the tier
+  // is preservation P (meaning axis). Showing only the tier made 34→높음 / 41→낮음
+  // look contradictory. The message must now carry the P number itself.
+  runtime.state = createFreshState(16);
+  const low = logic.getPreservationPreview('그리움', '먼그리움', '추억', 90, 16, 'before');
+  const mid = logic.getPreservationPreview('그리움', '향수병', '추억', 90, 16, 'before');
+  assert.equal(low.P, 50, '먼그리움 preservation P must be 50');
+  assert.ok(low.tier.includes('낮음'), 'P 50 must be the 낮음 tier, got: ' + low.tier);
+  assert.equal(mid.P, 59, '향수병 preservation P must be 59');
+  assert.ok(mid.tier.includes('보통'), 'P 59 must be the 보통 tier, got: ' + mid.tier);
+  assert.ok(low.P < mid.P, 'the two candidates must have distinguishable P values');
+  const wk = fs.readFileSync(path.join(root, 'js/work.js'), 'utf8');
+  assert.ok(wk.includes("원뜻 보존 예상: 보존율 ' + prev.P + '% — '"), 'preview message must include the 보존율 P number');
+});
+
+test('Round 25 P2 (EDIT_BAD): Enter in the inline editor must not bubble to the global advance shortcut', () => {
+  // The global keydown handler (main.js) treats Enter as "return the stamped cargo".
+  // The inline editor's Enter submitted the edit (EDIT_BAD sets s.stamped) and the
+  // same keypress bubbled up, so the auto-confiscated cargo was instantly returned
+  // and the next visitor called — the return button never appeared and the
+  // auto-confiscation feedback was never seen. (Reproduced headless: D3-5 bad edit
+  // via Enter -> queueIndex 5 with no return button at any poll.)
+  const wk = fs.readFileSync(path.join(root, 'js/work.js'), 'utf8');
+  assert.ok(wk.includes('e.stopPropagation();\n        submitInlineEdit(inp.value);'), 'inline Enter must stop propagation before submitting the edit');
+  assert.ok(wk.includes('25차 P2 (EDIT_BAD)'), 'the stopPropagation must be marked Round 25');
+  // The shortcut itself stays: Enter after a stamp still advances (it is the return path).
+  const main = fs.readFileSync(path.join(root, 'js/main.js'), 'utf8');
+  assert.ok(main.includes('if (s.stamped) {'), 'global Enter-advance for stamped cargo must stay');
+  assert.ok(main.includes('finishCurrentCargo();'), 'global Enter-advance must still return the cargo');
+});
+
+test('Round 25 P3-A4: story-note toast no longer promises a record that does not exist', () => {
+  // Story notes are only a toast signal; nothing is saved to the memo tab, so
+  // '어딘가 기록해 둔다' promised a retrievable record that was never there.
+  assert.ok(!logic.STORY_NOTE_LINE.includes('기록해'), 'story note line must not promise a record');
+  assert.ok(logic.STORY_NOTE_LINE.includes('마음에 새겨'), 'story note line must keep the signal without the record promise');
+  assert.equal(logic.storyNoteLine({ id: 'D2-3', storyNote: 'memo' }), logic.STORY_NOTE_LINE, 'generic story cargo uses the revised line');
+  assert.equal(logic.storyNoteLine({ id: 'D1-4', storyNote: 'memo' }), logic.D14_STORY_NOTE_LINE, 'D1-4 keeps its dedicated line');
+  assert.equal(logic.storyNoteLine({ id: 'D2-3' }), null, 'cargo without a storyNote has no line');
+});
+
 console.log(`\nALL ${passed} TESTS PASSED!`);

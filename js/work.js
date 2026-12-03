@@ -741,6 +741,10 @@ function bindDeskCargoEvents(surf, c) {
       if (e.key === 'Enter') {
         if (runtime.isComposingIME || e.isComposing || e.keyCode === 229) return;
         e.preventDefault();
+        // 25차 P2 (EDIT_BAD): Enter가 전역 핸들러(main.js)까지 버블링되면, 부정 수정으로
+        // s.stamped가 선 직후 같은 Enter가 '도장된 화물 넘기기'로 처리돼 화물이 즉시
+        // 넘어가고 자동압수 피드백이 보이지 않는다. Escape 분기처럼 전파를 막는다.
+        e.stopPropagation();
         submitInlineEdit(inp.value);
       } else if (e.key === 'Escape') {
         e.preventDefault();
@@ -762,7 +766,10 @@ function bindDeskCargoEvents(surf, c) {
       const targetKey = vEv ? vEv.target : (vMeta ? vMeta.target : '자유');
       const prev = getPreservationPreview(origLemma, val, targetKey, (vMeta && vMeta.oStar) || 70, s.day, ph);
       const msgEl = $('inline-edit-msg');
-      if (msgEl) msgEl.textContent = '"' + val + '" 미리 측정 완료 — 원뜻 보존 예상: ' + prev.tier + (prev.estimated ? ' (추정치)' : '');
+      // 25차 P3: 등급만 보여주면 측정기 숫자(대체어↔금지 어휘 유사도, 적법 축)와 등급
+      // (원뜻 보존율 P, 보존 축)이 다른 축인데도 같은 숫자로 보여 혼동된다.
+      // 보존율 수치를 함께 적어 두 축을 구분한다. ('보존율 N%'는 D1 피드백과 같은 용어)
+      if (msgEl) msgEl.textContent = '"' + val + '" 미리 측정 완료 — 원뜻 보존 예상: 보존율 ' + prev.P + '% — ' + prev.tier + (prev.estimated ? ' (추정치)' : '');
     });
     $('btn-inline-confirm').addEventListener('click', () => submitInlineEdit(inp.value));
     $('btn-inline-cancel').addEventListener('click', () => { s.activeEditWord = null; renderDeskCargo(); });
@@ -1903,9 +1910,15 @@ export function finishCurrentCargo() {
   s.envelopeOpened = false;
   s.stamped = null;
   resetInteractionModes();
-  s.tipActive = false;
-  $('tutorial-tip-text').textContent = '';
-  $('tutorial-tip').style.display = 'none';
+  // 25차 P3-A3: D1 단계 피드백은 '창구로 내보내기'를 눌러도 지우지 않는다.
+  // D1에서는 도장 직후 피드백이 튜토리얼 팁 자리를 쓰는데, 여기서 지우면 확인 버튼을
+  // 누르기도 전에 튜토리얼 핵심 피드백이 사라진다. 다음 화물을 부를 때 새 팁으로
+  // 교체되거나, 확인 버튼으로 닫힌다. (D1에서 tipActive는 피드백 표시일 때만 true다.)
+  if (!(s.day === 1 && s.tipActive)) {
+    $('tutorial-tip-text').textContent = '';
+    $('tutorial-tip').style.display = 'none';
+    s.tipActive = false;
+  }
   $('booth-status').textContent = '대기';
 
   if (s.day === 1 && s.queueIndex >= 2 && !s.clockRunning) {

@@ -268,6 +268,11 @@ export function startDayMorning(dayNum) {
   if (s.seoyeonSadDays > 0) s.seoyeonSadDays--;
   applyMorningIntel(dayNum, dObj);
   const arrivedNotes = deliverSeoyeonNotes(dayNum);
+  // 25차 P2-A1: 새로고침→이어하기로 아침 화면을 다시 그릴 때도 오늘 날짜의 쪽지를
+  // seoyeonNotes에서 다시 보여준다. deliverSeoyeonNotes는 첫 렌더에서만 쪽지를
+  // 반환하므로, 재렌더에서는 arrivedNotes가 비어 D2 서연 쪽지가 사라졌다.
+  const notesToShow = arrivedNotes.length > 0 ? arrivedNotes
+    : (Array.isArray(s.seoyeonNotes) ? s.seoyeonNotes.filter(n => n.day === dayNum) : []);
 
   saveProgress();
   saveBranchSnap(dayNum);
@@ -300,9 +305,9 @@ export function startDayMorning(dayNum) {
     saveProgress();
   }
 
-  $('notice-seoyeon').style.display = arrivedNotes.length > 0 ? 'block' : 'none';
-  if (arrivedNotes.length > 0) {
-    $('notice-seoyeon').innerHTML = '<strong>서연의 아침 쪽지:</strong><br>' + arrivedNotes.map(n => escapeHtml(n.text)).join('<br>');
+  $('notice-seoyeon').style.display = notesToShow.length > 0 ? 'block' : 'none';
+  if (notesToShow.length > 0) {
+    $('notice-seoyeon').innerHTML = '<strong>서연의 아침 쪽지:</strong><br>' + notesToShow.map(n => escapeHtml(n.text)).join('<br>');
   }
   showScreen('screen-morning');
 }
@@ -512,6 +517,10 @@ export function openSettlement() {
 
   $('settle-date').textContent = d.dateLabel + ' 퇴근 정산';
   $('settle-rating-badge').textContent = '평정 ' + s.rating;
+  // 25차 P3-A6: 첫 경고는 주의(감봉 없음)인데 정산 행이 항상 '(감봉)'으로 표시됐다.
+  // 감봉이 실제로 나간 날만 '(감봉)', 경고만 있는 날은 '(주의)', 경고가 없으면 표기 없음.
+  const warnLabel = s.dayWarnings === 0 ? '경고 0건'
+    : (s.dayFines > 0 ? '경고 ' + s.dayWarnings + '건 (감봉)' : '경고 ' + s.dayWarnings + '건 (주의)');
   $('settle-lines').innerHTML =
     '<div class="settle-line"><span>기본 일당</span><span>₵' + basePay + '</span></div>'
     + '<div class="settle-line"><span>처리 수당 (일반 ' + normalProcessed + '건 × ₵' + GAME_CONFIG.PROC_PAY_NORMAL + (redactProcessed > 0 ? (' · 먹칠 ' + redactProcessed + '건 × ₵' + GAME_CONFIG.PROC_PAY_REDACT) : '') + ')</span><span>₵' + procPay + '</span></div>'
@@ -522,7 +531,7 @@ export function openSettlement() {
     + (diligence > 0 ? '<div class="settle-line"><span>성실 수당 (평정 80↑)</span><span>+₵' + diligence + '</span></div>' : '')
     + (resBonus > 0 ? '<div class="settle-line"><span>레지스탕스 사례금</span><span>+₵' + resBonus + '</span></div>' : '')
     + (milestoneBonus > 0 ? '<div class="settle-line"><span>이정표 달성 축하금 (' + newMilestones.map(m => m.label).join(', ') + ')</span><span>+₵' + milestoneBonus + '</span></div>' : '')
-    + '<div class="settle-line ' + (s.dayFines > 0 ? 'neg' : '') + '"><span>경고 ' + s.dayWarnings + '건 (감봉)</span><span>' + (s.dayFines > 0 ? '-₵' + s.dayFines : '₵0') + '</span></div>'
+    + '<div class="settle-line ' + (s.dayFines > 0 ? 'neg' : '') + '"><span>' + warnLabel + '</span><span>' + (s.dayFines > 0 ? '-₵' + s.dayFines : '₵0') + '</span></div>'
     + '<div class="settle-line total"><span>오늘 순수입</span><span>+₵' + income + '</span></div>';
 
   const sClue = s.S >= 70 ? '※ 집 앞에 낯선 차가 세워져 있다.' : (s.S >= 50 ? '※ 감찰관이 창구 앞에서 한참을 멈춰 서 있었다.' : (s.S >= 30 ? '※ 퇴근길, 국장이 당신을 한 번 더 오래 쳐다보았다.' : ''));
@@ -544,8 +553,11 @@ export function openSettlement() {
       + '</div>'
     : '';
 
+  // 25차 P1-A1: 틀린 판정이 있는 날은 복기를 기본 펼침으로 연다. 접힌 상태가 기본이면
+  // 실수에서 배우는 유일한 장치가 숨겨진다. (맞은 날만 접힌 상태 유지)
+  const hasReviewMiss = s.dayReviewLog.some(r => !r.ok);
   const reviewHtml = s.dayReviewLog.length
-    ? '<details style="margin-top:8px;border-top:1px dashed #354556;padding-top:6px;"><summary style="cursor:pointer;color:#9CB0C4;font-size:0.78rem;">오늘 심사 복기 보기 (' + s.dayReviewLog.filter(r => r.ok).length + '/' + s.dayReviewLog.length + '건 규정 일치)</summary>'
+    ? '<details' + (hasReviewMiss ? ' open' : '') + ' style="margin-top:8px;border-top:1px dashed #354556;padding-top:6px;"><summary style="cursor:pointer;color:#9CB0C4;font-size:0.78rem;">오늘 심사 복기 보기 (' + s.dayReviewLog.filter(r => r.ok).length + '/' + s.dayReviewLog.length + '건 규정 일치)</summary>'
       + '<div style="margin-top:6px;display:flex;flex-direction:column;gap:3px;font-size:0.75rem;">'
       + s.dayReviewLog.map(r => {
           // 13차 P1-4: 틀린 화물에는 "어떻게 맞출 수 있는지" 힌트 한 줄을 단다.
