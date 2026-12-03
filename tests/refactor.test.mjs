@@ -1248,7 +1248,7 @@ test('Round 18 §3-1 #3: Hajun dilemma body verbatim, D3-5 only, gated at every 
   assert.ok(wk.includes("title: '하준의 편지'"), 'modal must be titled for the letter');
 });
 
-test('Round 19 단어 풀 병합 + Round 24 배치 1: SIM 373→526→1,040개, 경계 구간(55~85) 170→299→812개', () => {
+test('Round 19 단어 풀 병합 + Round 24 배치 1 + Round 26 배치 2: SIM 373→526→1,040→1,490개, 경계 구간(55~85) 170→299→812→1,262개', () => {
   const sim = LEX.SIM;
   assert.equal(Object.keys(sim).length, 17, 'cluster count must stay 17');
   let total = 0, boundary = 0;
@@ -1256,8 +1256,8 @@ test('Round 19 단어 풀 병합 + Round 24 배치 1: SIM 373→526→1,040개, 
     total += Object.keys(tbl).length;
     for (const v of Object.values(tbl)) if (v >= 55 && v <= 85) boundary++;
   }
-  assert.equal(total, 1040, '526 (Round 19) + 514 (Round 24 batch 1)');
-  assert.equal(boundary, 812, '299 + 513 in-boundary batch-1 entries (열화/불 88 only outside)');
+  assert.equal(total, 1490, '1,040 (Round 24) + 450 (Round 26 batch 2)');
+  assert.equal(boundary, 1262, '812 + 450 in-boundary batch-2 entries (all 450 in 55~85)');
 });
 
 test('Round 19: SURFACE로 가려지는 2개(꿈꾸다·다짐하다)는 병합에서 제외', () => {
@@ -1305,9 +1305,11 @@ test('Round 19: D13-3/D13-7만 R02를 추가로 얻고 적법 여부는 그대�
 });
 
 test('Round 24 배치 1: 14개 클러스터 목표 개수 + 조정된 값(뒤집힘 수정)', () => {
+  // 배치 1 목표는 최소 개수다 — Round 26 배치 2가 같은 클러스터를 더 키웠다
+  // (정확한 배치 2 목표는 Round 26 테스트에서 고정한다).
   const targets = { '사전': 50, '낱말': 50, '그리움': 50, '추억': 50, '고향': 50, '불': 50, '노래': 60, '어머니': 60, '말': 60, '약속': 60, '엄마': 60, '애칭': 60, '눈': 60, '꿈': 60 };
   for (const [c, n] of Object.entries(targets)) {
-    assert.equal(Object.keys(LEX.SIM[c]).length, n, `${c} must reach ${n}`);
+    assert.ok(Object.keys(LEX.SIM[c]).length >= n, `${c} must reach at least ${n} (batch 1 target)`);
   }
   // 뒤집힘을 일으킨 값은 조정·제거했다 (전수 재평가에서 legal 뒤집힘 11건→0건).
   assert.equal(LEX.trueSim('그리움', '추억').v, 74, '그리움/추억 76→74: D17-2 before 실효 경계 75 아래로');
@@ -1333,6 +1335,78 @@ test('Round 24 배치 1: 14개 클러스터 목표 개수 + 조정된 값(뒤집
   assert.equal(LEX.trueSim('회상', '그리움').v, 72);
   assert.equal(LEX.trueSim('먼편지', '그리움').v, 64, '편지 62 대신 먼편지 64: 편지가 화물 본문에 너무 흔해 D18-4 정석 수정을 깨뜨려서 교체');
   assert.equal(LEX.trueSim('편지', '그리움').src, 'fallback', '편지/그리움 제거: D18-4 정석 수정 복원');
+});
+
+test('Round 26 배치 2: 17개 클러스터 목표 개수 + -하다/-야 사어(死語) 교체', () => {
+  const targets = { '감정어': 170, '사랑': 130, '자유': 120, '꿈': 90, '눈': 90, '애칭': 90, '엄마': 90, '약속': 80, '말': 80, '노래': 80, '어머니': 80, '사전': 65, '낱말': 65, '그리움': 65, '추억': 65, '고향': 65, '불': 65 };
+  for (const [c, n] of Object.entries(targets)) {
+    assert.equal(Object.keys(LEX.SIM[c]).length, n, `${c} must reach ${n}`);
+  }
+  // -하다/-야 형태는 어간이 표에 들어가는 순간 사어(死語)가 된다 (lemmaOf가 어간으로
+  // 해석한다). 배치 2 초안 27개가 이 함정에 걸려 교체했다 — 교체 전 단어는 표에
+  // 없어야 하고, 교체 단어는 live entry여야 한다.
+  const dead = [
+    ['감정어', '원망하다', '원망'], ['감정어', '증오하다', '증오'], ['감정어', '혐오하다', '혐오'],
+    ['사랑', '흠모하다', '흠모'], ['사랑', '매혹하다', '매혹'], ['사랑', '유혹하다', '유혹'], ['사랑', '로맨틱하다', '로맨틱'],
+    ['자유', '자유분방하다', '자유분방'], ['자유', '무구속하다', '무구속'], ['자유', '탄압하다', '탄압'],
+    ['자유', '억제하다', '억제'], ['자유', '제한하다', '제한'], ['자유', '규제하다', '규제'],
+    ['자유', '해제하다', '해제'], ['자유', '석방하다', '석방'], ['자유', '출소하다', '출소'],
+    ['자유', '탈주하다', '탈주'], ['자유', '탈옥하다', '탈옥'], ['자유', '도피하다', '도피'],
+    ['자유', '망명하다', '망명'], ['자유', '피신하다', '피신'], ['자유', '은신하다', '은신'],
+    ['꿈', '선망하다', '선망'], ['꿈', '대망하다', '대망'],
+    ['애칭', '아가씨야', '아가씨'], ['애칭', '임아', '임'], ['애칭', '정인아', '정인'],
+  ];
+  for (const [c, w, stem] of dead) {
+    assert.equal(LEX.SIM[c][w], undefined, `${w} must not be a live SIM entry (lemmaOf resolves it to ${stem})`);
+    assert.equal(LEX.lemmaOf(w), stem, `${w} lemmatizes to its stem ${stem}`);
+  }
+  // 교체 단어 표본 (live + 값).
+  assert.equal(LEX.trueSim('초조함', '감정어').v, 76);
+  assert.equal(LEX.lemmaOf('초조함'), '초조함');
+  assert.equal(LEX.trueSim('정답다', '사랑').v, 72);
+  assert.equal(LEX.trueSim('숨다', '자유').v, 60);
+  assert.equal(LEX.trueSim('극락', '꿈').v, 66);
+  assert.equal(LEX.trueSim('귀염쟁이', '애칭').v, 78);
+  assert.equal(LEX.lemmaOf('귀염쟁이'), '귀염쟁이');
+  // 배치 2 표제어 표본.
+  assert.equal(LEX.trueSim('황홀', '감정어').v, 80);
+  assert.equal(LEX.trueSim('해방자', '자유').v, 70);
+  assert.equal(LEX.trueSim('몽상가적', '꿈').v, 68);
+  assert.equal(LEX.trueSim('폭설주의보', '눈').v, 72);
+  assert.equal(LEX.trueSim('허니버니', '애칭').v, 78);
+  assert.equal(LEX.trueSim('우리엄마', '엄마').v, 84);
+  assert.equal(LEX.trueSim('약속드리다', '약속').v, 74);
+  assert.equal(LEX.trueSim('말씀드리다', '말').v, 76);
+  assert.equal(LEX.trueSim('노래부르기', '노래').v, 80);
+  assert.equal(LEX.trueSim('어머니의사랑', '어머니').v, 82);
+  assert.equal(LEX.trueSim('사전편찬', '사전').v, 74);
+  assert.equal(LEX.trueSim('낱말놀이', '낱말').v, 72);
+  assert.equal(LEX.trueSim('그리워함', '그리움').v, 80);
+  assert.equal(LEX.trueSim('추억하기', '추억').v, 78);
+  assert.equal(LEX.trueSim('고향집앞', '고향').v, 78);
+  assert.equal(LEX.trueSim('화재현장', '불').v, 74);
+});
+
+test('Round 26: 판정 변경 0건 — 전 화물 적법 여부가 저장 데이터와 일치 (기존 편차 4건 제외)', () => {
+  // 배치 2 단어는 화물 본문에 전혀 등장하지 않아 전수 재평가 diff 0건
+  // (play26 N04: diffs=0, legalFlips=0). 이 테스트는 그 불변식을 고정한다:
+  // 엔진의 적법 여부는 저장된 violations 목록과 일치해야 한다.
+  // 예외 4건은 배치 2 이전부터 있던 단계(phase) 인공물이다 (엔진은 적법,
+  // 저장본은 위반 1건) — 배치와 무관하며, 고치려면 저장 데이터를 손봐야 한다.
+  const known = new Set(['D17-5|before', 'D17-10|before', 'D22-4|before', 'D22-7|before']);
+  let checked = 0;
+  for (let d = 1; d <= 30; d++) {
+    for (const c of runtime.DAYS_DATA[d].cargos) {
+      for (const ph of ['before', 'after']) {
+        const ev = ENGINE.evaluate(c, d, ph);
+        const stored = (ph === 'after' && c.violationsAfter) ? c.violationsAfter : (c.violations || []);
+        checked++;
+        if (known.has(c.id + '|' + ph)) continue;
+        assert.equal(ev.legal, stored.length === 0, `${c.id} (${ph}) legal must match stored violations`);
+      }
+    }
+  }
+  assert.equal(checked, 670, '335 cargos x 2 phases');
 });
 
 test('Round 24: 판정 변경 3건은 이미 위반이던 화물에만 R02를 추가하고, 뒤집혔던 7건은 다시 적법', () => {
