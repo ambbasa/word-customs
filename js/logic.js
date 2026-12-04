@@ -846,6 +846,16 @@ export function firstRuleFeedbackLine(cargo) {
   return FIRST_RULE_FEEDBACK[cargo.id] || null;
 }
 
+// 27차 P1-2 A안: D4–D5에 R04 위반을 놓치고 통과시킨 경우 D4-2 문구를 다시 띄운다.
+// 첫 R04 정답 압수(r04Learned) 이후에는 중단한다. D4-2 자체는 첫 규칙 피드백이
+// 이미 뜨므로 같은 줄이 두 번 뜨지 않게 firstRuleShown이면 반복하지 않는다.
+export function shouldRepeatR04Feedback({ day, r04Learned, violations, firstRuleShown }) {
+  if (day < 4 || day > 5) return false;
+  if (r04Learned) return false;
+  if (firstRuleShown) return false;
+  return (violations || []).some(v => v.rule === 'R04');
+}
+
 // 17차 §3-4 #4 / §4-3 #3: 엔딩 화면 "아직 보지 못한 엔딩 N개" (순수 함수).
 export function unseenEndingsCount(catalog, unlocked) {
   if (!Array.isArray(catalog)) return 0;

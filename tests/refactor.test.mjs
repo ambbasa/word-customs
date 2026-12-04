@@ -1531,4 +1531,50 @@ test('Round 25 P3-A4: story-note toast no longer promises a record that does not
   assert.equal(logic.storyNoteLine({ id: 'D2-3' }), null, 'cargo without a storyNote has no line');
 });
 
+test('Round 27 P1-2 A안: R04 repeat feedback fires only on a D4–D5 pass-miss, until the first correct R04 confiscation', () => {
+  const miss = [{ rule: 'R04', word: '[신고서 종류]' }];
+  const noR04 = [{ rule: 'R05', word: '사랑' }];
+  const base = { r04Learned: false, firstRuleShown: false };
+  // D4-4 / D4-5 / D5-6 pass-miss: repeat.
+  assert.equal(logic.shouldRepeatR04Feedback({ day: 4, violations: miss, ...base }), true, 'D4 miss repeats');
+  assert.equal(logic.shouldRepeatR04Feedback({ day: 5, violations: miss, ...base }), true, 'D5 miss repeats');
+  // Outside D4–D5: no repeat (later R04 cargos are out of scope).
+  assert.equal(logic.shouldRepeatR04Feedback({ day: 3, violations: miss, ...base }), false, 'D3 is before the window');
+  assert.equal(logic.shouldRepeatR04Feedback({ day: 6, violations: miss, ...base }), false, 'D6 is after the window');
+  // After the first correct R04 confiscation: stop.
+  assert.equal(logic.shouldRepeatR04Feedback({ day: 4, violations: miss, r04Learned: true, firstRuleShown: false }), false, 'learned stops the repeat');
+  assert.equal(logic.shouldRepeatR04Feedback({ day: 5, violations: miss, r04Learned: true, firstRuleShown: false }), false, 'learned stops the repeat on D5 too');
+  // D4-2 itself: the first-rule feedback already showed the same line, so no double toast.
+  assert.equal(logic.shouldRepeatR04Feedback({ day: 4, violations: miss, r04Learned: false, firstRuleShown: true }), false, 'first-rule feedback already shown -> no repeat');
+  // No R04 in the violations: nothing to repeat.
+  assert.equal(logic.shouldRepeatR04Feedback({ day: 4, violations: noR04, ...base }), false, 'non-R04 miss does not repeat');
+  assert.equal(logic.shouldRepeatR04Feedback({ day: 4, violations: [], ...base }), false, 'clean pass does not repeat');
+  assert.equal(logic.shouldRepeatR04Feedback({ day: 4, violations: undefined, ...base }), false, 'missing violations does not repeat');
+});
+
+test('Round 27 P1-2 A안: repeat is wired into the pass path only, reuses the D4-2 line, and the learned flag is set on a correct R04 confiscation', () => {
+  const wk = fs.readFileSync(path.join(root, 'js/work.js'), 'utf8');
+  // Pass path: the repeat call sits between stampPass and openDenyModal (i.e. inside stampPass).
+  const passStart = wk.indexOf('export function stampPass()');
+  const denyModal = wk.indexOf('export function openDenyModal()');
+  const callAt = wk.indexOf('maybeShowR04RepeatFeedback(c, ev)');
+  assert.ok(passStart > 0 && denyModal > passStart && callAt > passStart && callAt < denyModal, 'repeat call must be inside stampPass');
+  assert.ok(wk.includes('function maybeShowR04RepeatFeedback(cargo, ev)'), 'repeat helper must exist');
+  assert.ok(wk.includes("shouldRepeatR04Feedback({ day: s.day"), 'repeat helper must use the pure gate in logic.js');
+  // The repeated line is the D4-2 table entry, not a copied string in work.js.
+  assert.ok(wk.includes("toast(FIRST_RULE_FEEDBACK['D4-2'])"), 'repeat must toast the D4-2 table line');
+  assert.ok(!wk.includes('신고서와 원본이 다르면'), 'the D4-2 line must not be copied into work.js');
+  const lg = fs.readFileSync(path.join(root, 'js/logic.js'), 'utf8');
+  assert.equal(lg.split('신고서와 원본이 다르면').length - 1, 1, 'the D4-2 line must exist exactly once, in the FIRST_RULE_FEEDBACK table');
+  // Deny path: a correct R04 confiscation sets the learned flag (persisted via s.flags in the save).
+  const denyStart = wk.indexOf('function stampDeny(reasonCode)');
+  const flagAt = wk.indexOf("s.flags['R04.정답압수'] = true");
+  assert.ok(denyStart > 0 && flagAt > denyStart, 'learned flag must be set inside stampDeny');
+  assert.ok(wk.includes("reasonCode === 'R04' && ev.violations.some(v => v.rule === 'R04')"), 'flag must require the R04 reason on a real R04 violation');
+  // The repeat must not fire from the deny path (only the learned flag is set there).
+  const denyEnd = wk.indexOf('export function questionVisitor()', denyStart);
+  const denyBody = wk.slice(denyStart, denyEnd);
+  assert.ok(!denyBody.includes('maybeShowR04RepeatFeedback(c, ev)'), 'no repeat call inside stampDeny');
+});
+
 console.log(`\nALL ${passed} TESTS PASSED!`);

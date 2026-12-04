@@ -52,7 +52,9 @@ import {
   seoyeonD3ReplyText,
   HAJUN_DILEMMA_BODY,
   isHajunDilemmaCargo,
+  FIRST_RULE_FEEDBACK,
   firstRuleFeedbackLine,
+  shouldRepeatR04Feedback,
   findNearMiss,
   getMeterChipTerms
 } from './logic.js';
@@ -1680,6 +1682,7 @@ export function stampPass() {
   maybeShowStoryNote(c);
   maybeShowD12RecallNote(c);
   maybeShowFirstRuleFeedback(c);
+  maybeShowR04RepeatFeedback(c, ev);
   if (ev.violations.length > 0) maybeShowNearMissToast(c, ev, 'pass');
   scheduleQuickFlowAdvance(c);
 }
@@ -1724,6 +1727,10 @@ function stampDeny(reasonCode) {
 
   const ph = cargoPhase(c);
   const ev = c._eval || evaluateCargoDisplay(c, ph);
+
+  // 27차 P1-2 A안: R04를 사유로 들어 실제 R04 위반 화물을 압수하면 배운 것으로 기록한다.
+  // s.flags는 세이브에 저장되므로 리로드·다음 날에도 유지된다.
+  if (reasonCode === 'R04' && ev.violations.some(v => v.rule === 'R04')) s.flags['R04.정답압수'] = true;
 
   checkInspectorStickyNote();
   checkR15Compliance(c);
@@ -1876,6 +1883,16 @@ function maybeShowFirstRuleFeedback(cargo) {
   if (!line) return;
   cargo._firstRuleFeedbackShown = true;
   toast(line);
+}
+
+// 27차 P1-2 A안: D4–D5에 R04를 놓치고 통과시킨 경우 D4-2 문구를 다시 띄운다.
+// 첫 R04 정답 압수(s.flags['R04.정답압수']) 이후에는 중단한다. D4-2 자체는 첫 규칙
+// 피드백이 이미 떠서 _firstRuleFeedbackShown 가드로 같은 줄이 두 번 뜨지 않는다.
+function maybeShowR04RepeatFeedback(cargo, ev) {
+  if (!cargo || !ev) return;
+  const s = runtime.state;
+  if (!shouldRepeatR04Feedback({ day: s.day, r04Learned: !!s.flags['R04.정답압수'], violations: ev.violations, firstRuleShown: !!cargo._firstRuleFeedbackShown })) return;
+  toast(FIRST_RULE_FEEDBACK['D4-2']);
 }
 
 // 17차 §4-4 #3 / §4-7 #2: 경계선을 1~2 차이로 틀렸을 때만 실제 유사도를 보여주는 토스트.
