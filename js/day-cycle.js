@@ -1025,17 +1025,26 @@ export function openEvening() {
 
   const trackRel = { shouldCount: true };
   renderAlignmentDashboard('evening-alignment');
+  // 28차 B안: 저녁 대화 타이핑이 끝나기 전에는 "잠자리에 든다" 버튼을 잠근다
+  // (훅이 마지막 줄이라 바로 누르면 안 보인다). 저녁 선택이 아직 해결되지
+  // 않았으면 타이핑이 끝나도 선택 박스가 버튼을 계속 잠그므로, 해제할 때는
+  // 선택 대기 여부를 다시 확인한다.
+  const eveningEvObj = d.evening && d.evening.event;
+  const isEveningEventPending = () => !!(eveningEvObj && evalWhen(eveningEvObj.when) && !s.eveningEventDone);
+  const onTypingDone = () => { if (!isEveningEventPending()) $('btn-next-day').disabled = false; };
   const renderDialogue = () => {
     const lines = buildEveningDialogueLines(d, trackRel);
     const box = $('evening-dialogue');
     // 저녁 대화는 첫 렌더링 때만 타이핑 연출, 이후(핵심 선택 해결 등) 재렌더링은 즉시 표시.
     if (!s._eveningTyped) {
       s._eveningTyped = true;
-      renderTypedDialogue(box, lines);
+      renderTypedDialogue(box, lines, onTypingDone);
+      return lines.length > 0;
     } else {
       box.innerHTML = lines.map(line =>
         '<div class="dialogue-line"><span class="speaker-tag">' + escapeHtml(line.s || '') + '</span>' + escapeHtml(renderTemplate(line.t)) + '</div>'
       ).join('') || '<div class="dialogue-line">조용한 저녁이 지났다.</div>';
+      return false;
     }
   };
   // 스토리 컷씬 — 핵심 저녁 비트를 전 화면 카드로 한 번 무대에 올린다.
@@ -1062,9 +1071,12 @@ export function openEvening() {
     renderDialogue();
     playDeferredCutscene();
   };
-  renderDialogue();
-  renderEveningEventBox(d.evening && d.evening.event, onEventResolved);
+  const typingStarted = renderDialogue();
+  renderEveningEventBox(eveningEvObj, onEventResolved);
   renderSeoyeonAdviceBox();
+  // 28차 B안: 타이핑 중 잠금 — 대화 없는 저녁은 잠글 대상이 아니다.
+  // renderEveningEventBox 뒤에 두는 이유: 선택 없음 분기가 버튼을 enabled로 되돌리기 때문이다.
+  if (typingStarted) $('btn-next-day').disabled = true;
 
   const eventShown = $('evening-event-box') && $('evening-event-box').style.display !== 'none';
   if (cutsceneSpec && cutsceneSpec.defer && eventShown) {

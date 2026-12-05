@@ -1577,4 +1577,87 @@ test('Round 27 P1-2 A안: repeat is wired into the pass path only, reuses the D4
   assert.ok(!denyBody.includes('maybeShowR04RepeatFeedback(c, ev)'), 'no repeat call inside stampDeny');
 });
 
+// ---------------------------------------------------------------------------
+// Round 28: 저녁 훅 버튼 묶기 B안 (타이핑 완료까지 btn-next-day 잠금)
+// ---------------------------------------------------------------------------
+// renderTypedDialogue는 document를 쓰므로 최소 가짜 DOM으로 돌린다.
+// (빈 대화 경로는 box.innerHTML만 쓰고, 타이핑 경로는 createElement/
+// appendChild/querySelector/textContent/classList만 쓴다.)
+function fakeTextEl() {
+  return { textContent: '', classList: { add() {}, remove() {} } };
+}
+function fakeRow() {
+  const textEl = fakeTextEl();
+  return {
+    className: '', innerHTML: '', textEl,
+    querySelector(sel) { return sel === '.dlg-text' ? textEl : null; },
+  };
+}
+function fakeEveningBox() {
+  return {
+    innerHTML: '', _rows: [], onclick: null,
+    appendChild(row) { this._rows.push(row); return row; },
+  };
+}
+if (typeof globalThis.document === 'undefined') {
+  globalThis.document = { createElement: () => fakeRow() };
+}
+
+test('Round 28 B안: 빈 저녁 대화는 조용한 저녁 문구를 그리고 onDone을 즉시 부른다', () => {
+  const box = fakeEveningBox();
+  let done = 0;
+  cutscene.renderTypedDialogue(box, [], () => { done++; });
+  assert.equal(done, 1, 'onDone must fire immediately for an empty dialogue');
+  assert.ok(box.innerHTML.includes('조용한 저녁이 지났다'), 'quiet line must render');
+  assert.equal(runtime.timers.eveningType, null, 'no typing timer must remain');
+});
+
+test('Round 28 B안: 타이핑이 끝나면 onDone이 정확히 한 번만 불린다', async () => {
+  const box = fakeEveningBox();
+  let done = 0;
+  cutscene.renderTypedDialogue(box, [{ s: '서연', t: '안녕' }], () => { done++; });
+  await new Promise(r => setTimeout(r, 500));
+  assert.equal(done, 1, 'onDone must fire exactly once after typing completes');
+  assert.equal(box._rows[0].textEl.textContent, '안녕', 'line must be fully typed');
+  // NOTE: runtime.timers.eveningType is a shared singleton — a later test's
+  // typing may already be running when this async continuation resumes, so
+  // the timer value is not asserted here. Completion is proven by onDone.
+});
+
+test('Round 28 B안: 대화 박스 클릭은 현재 줄을 즉시 완성하고 onDone은 한 번만 불린다', async () => {
+  const box = fakeEveningBox();
+  let done = 0;
+  const line1 = '내일 오는 편지 중에 뭔가 이상한 게 있을 것 같아.';
+  cutscene.renderTypedDialogue(box, [
+    { s: '서연', t: line1 },
+    { s: '서연', t: '내일이면 엄마가 남긴 편지가 올 거야.' },
+  ], () => { done++; });
+  await new Promise(r => setTimeout(r, 30)); // 첫 줄 타이핑 중
+  assert.ok(box.onclick, 'box.onclick must be set');
+  box.onclick(); // 현재 줄 즉시 완성
+  assert.equal(box._rows[0].textEl.textContent, line1, 'click must complete the current line at once');
+  await new Promise(r => setTimeout(r, 1500));
+  assert.equal(done, 1, 'onDone must fire exactly once after click-through');
+});
+
+test('Round 28 B안: renderTypedDialogue는 모든 완료 경로에서 onDone을 부른다', () => {
+  const cs = fs.readFileSync(path.join(root, 'js/cutscene.js'), 'utf8');
+  assert.ok(cs.includes('export function renderTypedDialogue(box, lines, onDone)'), 'onDone parameter must exist');
+  assert.ok(cs.includes('setTimeout(typeNext, prefersReducedMotion() ? 0 : 220);'), 'reduced motion must skip the inter-line wait');
+  const fireCount = cs.split('fireDone();').length - 1;
+  assert.ok(fireCount >= 3, 'fireDone must be called on the empty, cancel and completion paths (found ' + fireCount + ')');
+  assert.ok(cs.includes('let doneCalled = false;'), 'onDone must be guarded to fire exactly once');
+});
+
+test('Round 28 B안: openEvening은 타이핑 중에만 버튼을 잠그고 선택 대기 중에는 열지 않는다', () => {
+  const dc = fs.readFileSync(path.join(root, 'js/day-cycle.js'), 'utf8');
+  assert.ok(dc.includes('renderTypedDialogue(box, lines, onTypingDone)'), 'first render must pass onTypingDone');
+  const evBoxAt = dc.indexOf('renderEveningEventBox(eveningEvObj, onEventResolved)');
+  const lockAt = dc.indexOf("if (typingStarted) $('btn-next-day').disabled = true;");
+  assert.ok(evBoxAt > 0 && lockAt > evBoxAt, 'typing lock must be applied after renderEveningEventBox (its no-event branch enables the button)');
+  assert.ok(dc.includes("const onTypingDone = () => { if (!isEveningEventPending()) $('btn-next-day').disabled = false; };"), 'onTypingDone must skip the release while an event is pending');
+  assert.ok(dc.includes("const isEveningEventPending = () => !!(eveningEvObj && evalWhen(eveningEvObj.when) && !s.eveningEventDone);"), 'pending check must mirror the event-box condition');
+  assert.ok(dc.includes('return lines.length > 0;'), 'renderDialogue must report whether typing started (quiet evenings are not locked)');
+});
+
 console.log(`\nALL ${passed} TESTS PASSED!`);

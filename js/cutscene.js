@@ -245,15 +245,20 @@ export function closeCutscene() {
 
 // 저녁 대화 로그를 한 줄씩 타이핑하며 렌더링한다. 화자별 초상화를 함께 표시한다.
 // 클릭하면 현재 줄이 즉시 전체 표시된다. 재렌더링 시 진행 중인 타이핑은 취소하고
-// 남은 줄을 즉시 표시한다.
-export function renderTypedDialogue(box, lines) {
+// 남은 줄을 즉시 표시한다. onDone이 있으면 모든 줄이 표시된 시점(취소·빈 대화 포함)에
+// 한 번만 호출한다 — 28차 B안: 저녁 "잠자리에 든다" 버튼 잠금 해제 신호.
+export function renderTypedDialogue(box, lines, onDone) {
   if (runtime.timers.eveningType) {
     runtime.timers.eveningType();
     runtime.timers.eveningType = null;
   }
   box.innerHTML = '';
+  // 28차 B안: 완료 콜백은 어떤 완료 경로에서도 정확히 한 번만 부른다.
+  let doneCalled = false;
+  const fireDone = () => { if (!doneCalled) { doneCalled = true; if (onDone) onDone(); } };
   if (!lines || lines.length === 0) {
     box.innerHTML = '<div class="dialogue-line">조용한 저녁이 지났다.</div>';
+    fireDone();
     return;
   }
   const rows = lines.map(line => {
@@ -275,6 +280,7 @@ export function renderTypedDialogue(box, lines) {
     cancelled = true;
     if (current) current.complete();
     rows.forEach(r => { r.textEl.textContent = r.text; r.textEl.classList.remove('typing'); });
+    fireDone();
   };
   runtime.timers.eveningType = cancel;
 
@@ -282,6 +288,7 @@ export function renderTypedDialogue(box, lines) {
     if (cancelled) return;
     if (rowIdx >= rows.length) {
       runtime.timers.eveningType = null;
+      fireDone();
       return;
     }
     const row = rows[rowIdx];
@@ -289,7 +296,8 @@ export function renderTypedDialogue(box, lines) {
     current.promise.then(() => {
       if (cancelled) return;
       rowIdx++;
-      setTimeout(typeNext, 220);
+      // 28차 B안: 동작 줄임 설정이면 줄 사이 대기 없이 즉시 끝낸다(버튼도 즉시 열린다).
+      setTimeout(typeNext, prefersReducedMotion() ? 0 : 220);
     });
   };
   box.onclick = () => {
