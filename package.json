@@ -4,6 +4,7 @@
   "private": true,
   "description": "단어 세관 (WORD CUSTOMS) — 되찾은 말들 (30일 캠페인 브라우저 게임)",
   "scripts": {
-    "test": "node tests/refactor.test.mjs && node tests/overhaul-d3.test.mjs && node tests/overhaul-stage2.test.mjs && node tests/overhaul-stage3.test.mjs"
+    "test": "node tests/refactor.test.mjs && node tests/overhaul-d3.test.mjs && node tests/overhaul-stage2.test.mjs && node tests/overhaul-stage3.test.mjs",
+    "sim:balance": "node scripts/sim-balance.mjs"
   }
 }
