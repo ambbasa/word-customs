@@ -114,7 +114,7 @@ test('All 30 days JSON (335 cargos) match ENGINE.evaluate with 0 mismatches', ()
       assert.equal(ev.violations.length, jsonViols.length, `Mismatch on ${c.id}`);
     }
   }
-  assert.equal(total, 341); // D1 튜토리얼(335) + Stage 2 신규 화물 6건(D8/D9/D13/D14/D18/D20-N1)
+  assert.equal(total, 344); // D1 튜토리얼(335) + Stage 2(6건) + Stage 3(D23/D26/D28-N1, 3건)
 });
 
 test('evalWhen handles composite OR expressions and story flags accurately', () => {
@@ -181,7 +181,7 @@ test('Linguist mode quota covers all R15 mandatory cargos on D28~D30', () => {
 });
 
 test('All 20 endings & E-05 reachability + resolveEndingDecision', () => {
-  assert.equal(config.ENDINGS_CATALOG.length, 20);
+  assert.equal(config.ENDINGS_CATALOG.length, 22);
   assert.equal(runtime.DAYS_DATA[20].evening.event.when, 'T≥45');
   runtime.state = applyJumpPreset(createFreshState(30), 30);
   runtime.state.S = 10;
@@ -202,7 +202,7 @@ test('Economy simulation with GAME_CONFIG stays solvent across D1~D30', () => {
     minBal = Math.min(minBal, bal);
   }
   assert(minBal >= 20, `Min balance too low: ${minBal}`);
-  assert.equal(bal, 110); // Stage 2 신규 화물 6건 × ₵5 = +₵30 (80 → 110)
+  assert.equal(bal, 125); // Stage 2(+30) + Stage 3 신규 화물 3건 × ₵5(+15) = 80 → 125
 });
 
 test('SFX & state helpers run safely without browser globals', () => {
@@ -1023,13 +1023,13 @@ test('Round 17 §3-3 #1: audit preview fires on the morning S first reaches 60, 
 
 test('Round 17 §3-4 #4 / §4-3 #3: unseen-endings count is 20 with none seen, 19 with one, 0 with all', () => {
   const catalog = config.ENDINGS_CATALOG;
-  assert.equal(catalog.length, 20, 'ending catalog must be 20');
-  assert.equal(logic.unseenEndingsCount(catalog, {}), 20, 'no endings seen -> 20 unseen');
-  assert.equal(logic.unseenEndingsCount(catalog, { 'E-01': { title: 'x', desc: 'y' } }), 19, 'one ending seen -> 19 unseen');
+  assert.equal(catalog.length, 22, 'ending catalog must be 22 (20 base + X1/X2)');
+  assert.equal(logic.unseenEndingsCount(catalog, {}), 22, 'no endings seen -> 22 unseen');
+  assert.equal(logic.unseenEndingsCount(catalog, { 'E-01': { title: 'x', desc: 'y' } }), 21, 'one ending seen -> 21 unseen');
   const all = {};
   catalog.forEach(([id]) => { all[id] = { title: 'x', desc: 'y' }; });
   assert.equal(logic.unseenEndingsCount(catalog, all), 0, 'all endings seen -> 0 unseen');
-  assert.equal(logic.unseenEndingsCount(catalog, null), 20, 'null map counts as none seen');
+  assert.equal(logic.unseenEndingsCount(catalog, null), 22, 'null map counts as none seen');
   const dc = fs.readFileSync(path.join(root, 'js/day-cycle.js'), 'utf8');
   assert.ok(dc.includes('아직 보지 못한 엔딩'), 'ending screen must show the unseen count');
   assert.ok(dc.includes('unseenEndingsCount(ENDINGS_CATALOG, runtime.unlockedEndings)'), 'ending screen must compute it from the unlocked map');
@@ -1406,7 +1406,7 @@ test('Round 26: 판정 변경 0건 — 전 화물 적법 여부가 저장 데이
       }
     }
   }
-  assert.equal(checked, 682, '341 cargos x 2 phases');
+  assert.equal(checked, 688, '344 cargos x 2 phases');
 });
 
 test('Round 24: 판정 변경 3건은 이미 위반이던 화물에만 R02를 추가하고, 뒤집혔던 7건은 다시 적법', () => {

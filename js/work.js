@@ -92,10 +92,13 @@ import {
   renderHiddenLayerCueHtml,
   renderAttachedInsertsHtml,
   bindAttachedInserts,
+  renderLateCheckCardHtml,
+  bindLateCheckCard,
   abortRestrictedActiveTools,
   disarmActiveTool,
   disarmUvTool
 } from './inspection.js';
+import { evaluateAchievements, setAchievementToast } from './achievements.js';
 import {
   initStampInteractions,
   computeDefaultStampPos
@@ -166,8 +169,22 @@ function handleBurnedCargo(cargo) {
   scheduleQuickFlowAdvance(cargo);
 }
 
+function handleTornHiddenLayer(cargo, msg, opts = {}) {
+  const s = runtime.state;
+  if (!cargo) return;
+  s.dayTornCount = (s.dayTornCount || 0) + 1;
+  if (!opts.preserveFront) {
+    s.dayComplaints.push(cargo.visitor + ': ' + (msg || '조사 중 서류 훼손'));
+  }
+  updateWorkHUD();
+}
+
 function getD35Index(dayObj) {
   return ((dayObj && dayObj.cargos) || []).findIndex(c => c.id === 'D3-5');
+}
+
+function getD293Index(dayObj) {
+  return ((dayObj && dayObj.cargos) || []).findIndex(c => c.id === 'D29-3');
 }
 
 function isClockPaused() {
@@ -211,8 +228,9 @@ export function startWorkShift(opts = {}) {
   SFX.officeAmbience();
   const d = runtime.DAYS_DATA[s.day];
   if (isD3OverhaulActive(s)) {
+    setAchievementToast(toast);
     initDayTools(s.day, d, s);
-    SFX.preloadStage2();
+    SFX.preloadStage3();
     SFX.rainAmbience();
     if (INSPECTOR_DAYS_SET.has(s.day)) SFX.inspectorSteps();
     SFX.setAmbienceDucked(false);
@@ -225,7 +243,8 @@ export function startWorkShift(opts = {}) {
     renderInspectionTray(document.getElementById('overhaul-tray'), null, {
       onJudgmentAction: recordJudgmentAction,
       spendGameMinutes,
-      onBurn: handleBurnedCargo
+      onBurn: handleBurnedCargo,
+      onTear: handleTornHiddenLayer
     });
   }
 
@@ -605,6 +624,22 @@ export function advanceClock(deltaMins) {
       updateClockUI();
       return;
     }
+    const d293Idx = isD3OverhaulActive(s) ? getD293Index(d) : -1;
+    if (isD3OverhaulActive(s) && d293Idx >= 0 && s.queueIndex < d293Idx) {
+      s.clockMins = maxM;
+      s.clockRunning = false;
+      s.currentCargo = null;
+      s.envelopeOpened = false;
+      s.stamped = null;
+      s.queueIndex = d293Idx;
+      toast('마감 시각이지만 서연의 마지막 편지가 도착했습니다.', 'warn');
+      callNextVisitor({ auto: !s.settings.manualDeliver });
+      return;
+    }
+    if (isD3OverhaulActive(s) && d293Idx >= 0 && s.currentCargo && s.currentCargo.id === 'D29-3') {
+      updateClockUI();
+      return;
+    }
     if (s.day === 30 && s.queueIndex < d.cargos.length - 1) {
       s.clockMins = maxM;
       s.clockRunning = false;
@@ -739,7 +774,8 @@ export function callNextVisitor(opts = {}) {
     renderInspectionTray(document.getElementById('overhaul-tray'), cargo, {
       onJudgmentAction: recordJudgmentAction,
       spendGameMinutes,
-      onBurn: handleBurnedCargo
+      onBurn: handleBurnedCargo,
+      onTear: handleTornHiddenLayer
     });
   }
 
@@ -1036,8 +1072,9 @@ function bindDeskCargoEvents(surf, c) {
 }
 
 function triggerD30Ending(choice) {
+  runtime.state.finalDecisionChoice = choice;
   const res = resolveEndingDecision(choice);
-  showEnding(res.id, res.title, res.desc);
+  showEnding(res.id, res.title, res.desc, { finalChoice: choice });
 }
 
 function handleD30RewriteChoice(c) {
@@ -1139,6 +1176,7 @@ export function renderDeskCargo() {
     + '<div class="cargo-body ' + (c.format === 'printed' ? 'printed' : 'handwriting') + '">' + renderCargoBodyHtml(c) + '</div>'
     + renderHiddenLayerCueHtml(c, s)
     + renderAttachedInsertsHtml(c, s)
+    + renderLateCheckCardHtml(c, s)
     + inlineEditHtml + '</div>'
     + renderSubDocsHtml(c)
     + renderDeskBarsHtml(c)
@@ -1150,6 +1188,7 @@ export function renderDeskCargo() {
       onJudgmentAction: recordJudgmentAction,
       spendGameMinutes,
       onBurn: handleBurnedCargo,
+      onTear: handleTornHiddenLayer,
       onRefresh: () => updateWorkHUD()
     };
     renderInspectionTray(trayEl, c, trayHandlers);
@@ -1161,6 +1200,7 @@ export function renderDeskCargo() {
         renderInspectionTray(trayEl, c, trayHandlers);
       }
     });
+    bindLateCheckCard(surf, c, { onRefresh: () => updateWorkHUD() });
   }
 
   bindDeskCargoEvents(surf, c);
@@ -1725,6 +1765,8 @@ function commitEditStamp() {
     || deterministicPick(c.id + '|' + band, (c.react && c.react[band]) || (c.react && c.react.PASS) || ['고맙습니다.']);
 
   recordCargoFlags(c, band, editCtx);
+  const editedP100 = ev.violations.length > 0 && unresolved.length === 0 && editList.some(ed => ed && ed.P >= 100);
+  evaluateAchievements('cargo', { state: s, cargo: c, action: 'EDIT', editedViolationWithP100: editedP100 });
   const memNote = c.memory
     ? (avgP >= 80 ? ' (기억 화물 · 은유 복원 확정)' : ' (기억 화물 · 보존율 80% 미만)')
     : ' (일반 화물 · 기억 화물만 복원 사전에 등재)';
@@ -1862,6 +1904,7 @@ function commitRedactStamp() {
 
   setVisitorPortrait(c.charId, 'angry', { cargo: c });
   recordCargoFlags(c, 'REDACT');
+  evaluateAchievements('cargo', { state: s, cargo: c, action: 'REDACT' });
   updateWorkHUD();
   updateToolButtons();
   renderDeskCargo();
@@ -1930,6 +1973,7 @@ export function stampPass() {
   }
 
   showD1StepFeedback(c, 'pass');
+  evaluateAchievements('cargo', { state: s, cargo: c, action: 'PASS' });
   updateWorkHUD();
   updateToolButtons();
   renderDeskCargo();
@@ -2056,6 +2100,7 @@ function stampDeny(reasonCode) {
   setVisitorPortrait(c.charId, denyMood, { cargo: c });
   $('visitor-speech').textContent = '"' + renderedDeny + '"';
   recordCargoFlags(c, (didReport || didHiddenReport) ? 'DENY_REPORT' : 'DENY');
+  evaluateAchievements('cargo', { state: s, cargo: c, action: 'DENY' });
   showD1StepFeedback(c, 'deny', reasonCode);
   updateWorkHUD();
   updateToolButtons();
@@ -2296,6 +2341,12 @@ export function finishCurrentCargo() {
     const d35Idx = isD3OverhaulActive(s) ? getD35Index(d) : -1;
     if (isD3OverhaulActive(s) && d35Idx >= 0 && s.queueIndex < d35Idx) {
       s.queueIndex = d35Idx;
+      callNextVisitor({ auto: !s.settings.manualDeliver });
+      return;
+    }
+    const d293Idx = isD3OverhaulActive(s) ? getD293Index(d) : -1;
+    if (isD3OverhaulActive(s) && d293Idx >= 0 && s.queueIndex < d293Idx) {
+      s.queueIndex = d293Idx;
       callNextVisitor({ auto: !s.settings.manualDeliver });
       return;
     }

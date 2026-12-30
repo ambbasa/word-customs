@@ -1,10 +1,11 @@
 'use strict';
 
+import { BOOK_CIPHER_GUIDE, MORSE_PUNCT_TABLE } from './config.js';
 import { escapeHtml } from './logic.js';
 
-// GDD v5 §4.4 — 암호 해독기(C01 자모 밀기 / C02 띄어쓰기 / C04 N번째 낱말 / C05 오타) 및
+// GDD v5 §4.4 — 암호 해독기(C01 자모 밀기 / C02 띄어쓰기 / C04 N번째 낱말 / C05 오타 / C06 책 암호 / C07 문장부호 모스) 및
 // T07 세로·끝·대각선 읽기 자 순수 로직 + UI 헬퍼 모듈.
-// 의존 방향: logic 만 참조 (순환 참조 0).
+// 의존 방향: config / logic 만 참조 (순환 참조 0).
 
 // 14 기본 초성 순환표 (쌍자음은 변경하지 않음)
 const BASE_CHOSUNG = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
@@ -74,6 +75,23 @@ export function validateTypoPicks(layer, pickedChars) {
   if (!c || c.type !== 'C05' || !Array.isArray(c.lines)) return false;
   if (!Array.isArray(pickedChars) || pickedChars.length !== c.lines.length) return false;
   return c.lines.every((ln, idx) => pickedChars[idx] === ln.typo);
+}
+
+export function decodeBookCipher(bookPages, refs) {
+  const pages = bookPages || BOOK_CIPHER_GUIDE.pages;
+  const list = Array.isArray(refs) ? refs : [];
+  const words = list.map(([pg, ln, wd]) => {
+    const lines = pages && pages[pg];
+    if (!Array.isArray(lines) || !lines[ln - 1]) return '';
+    const tokens = String(lines[ln - 1]).trim().split(/\s+/).filter(Boolean);
+    return tokens[wd - 1] || '';
+  }).filter(Boolean);
+  return words.join(' ');
+}
+
+export function decodePunctMorse(encoded) {
+  const groups = String(encoded || '').split('/').map(g => g.trim()).filter(Boolean);
+  return groups.map(g => MORSE_PUNCT_TABLE[g] !== undefined ? MORSE_PUNCT_TABLE[g] : '?').join('');
 }
 
 export function renderCipherPanelHtml(layer, { attempts = 0, revealed = false } = {}) {
@@ -149,6 +167,43 @@ export function renderCipherPanelHtml(layer, { attempts = 0, revealed = false } 
       + '<div class="cipher-dial-row">'
       + '<span class="typo-collected" data-c05-out="1">모은 글자: —</span>'
       + '<button type="button" class="cipher-btn cipher-confirm" data-c05-confirm="1">해독 확인</button>'
+      + '</div>'
+      + hintHtml
+      + '</div>';
+  }
+
+  if (c.type === 'C06') {
+    const pageLines = BOOK_CIPHER_GUIDE.pages[2] || [];
+    const linesHtml = pageLines.map((ln, idx) =>
+      '<div><strong>2쪽 ' + (idx + 1) + '줄:</strong> ' + escapeHtml(ln) + '</div>'
+    ).join('');
+    return '<div class="cipher-panel" data-cipher="C06" data-layer-id="' + escapeHtml(layer.id) + '">'
+      + '<div class="cipher-tag">선택 보조 · 책 암호 (C06)</div>'
+      + '<div class="cipher-sketch">「' + escapeHtml(BOOK_CIPHER_GUIDE.title) + '」 발췌</div>'
+      + '<div class="cipher-book-page">' + linesHtml + '</div>'
+      + '<div class="cipher-encoded">' + escapeHtml(layer.encoded || '') + '</div>'
+      + '<div class="cipher-dial-row">'
+      + '<input type="text" class="cipher-input" data-c06-input="1" placeholder="쪽-줄-낱말로 읽은 문장">'
+      + '<button type="button" class="cipher-btn" data-c06-auto="1">안내서 대조</button>'
+      + '<button type="button" class="cipher-btn cipher-confirm" data-c06-confirm="1">해독 확인</button>'
+      + '</div>'
+      + hintHtml
+      + '</div>';
+  }
+
+  if (c.type === 'C07') {
+    const refPairs = Object.entries(MORSE_PUNCT_TABLE)
+      .sort((a, b) => Number(a[1]) - Number(b[1]))
+      .map(([pat, d]) => '<span class="morse-cell">' + escapeHtml(pat) + '=' + escapeHtml(d) + '</span>')
+      .join('');
+    return '<div class="cipher-panel" data-cipher="C07" data-layer-id="' + escapeHtml(layer.id) + '">'
+      + '<div class="cipher-tag">문장부호 모스 (C07) · ' + escapeHtml(c.header || '암호 쪽지') + '</div>'
+      + '<div class="cipher-encoded morse-code">' + escapeHtml(layer.encoded || '') + '</div>'
+      + '<div class="morse-table-grid">' + refPairs + '</div>'
+      + '<div class="cipher-dial-row">'
+      + '<input type="text" class="cipher-input" data-c07-input="1" placeholder="숫자 해독 결과 (예: 305)">'
+      + '<button type="button" class="cipher-btn" data-c07-auto="1">암호표 변환</button>'
+      + '<button type="button" class="cipher-btn cipher-confirm" data-c07-confirm="1">해독 확인</button>'
       + '</div>'
       + hintHtml
       + '</div>';

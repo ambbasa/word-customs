@@ -2691,6 +2691,11 @@ body.reduce-shake .stamp-mark.ink-spread {
     right: 364px !important;
     bottom: 18px !important;
   }
+  .tray-tools-grid.multi {
+    max-height: 245px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
 }
 
 /* Mobile portrait layout (<= 760px, tuned for 412px phone) */
@@ -3329,5 +3334,395 @@ body.reduce-shake .stamp-mark.ink-spread {
   .cipher-encoded,
   .cipher-preview {
     font-size: 18px;
+  }
+}
+
+/* ============================================================================
+ * GDD v5 Stage 3 — Act 3 Tools (T09~T13 + A01), C06/C07, Late Checks,
+ * Winter Goal, Difficulty, Extra Endings (X1/X2) & Achievements (30)
+ * ============================================================================ */
+
+body.diff-story .hidden-cue-hint {
+  background: rgba(167, 139, 250, 0.24);
+  color: #4C1D95;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-weight: 800;
+}
+
+.winter-goal-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.winter-bar {
+  display: inline-block;
+  width: 44px;
+  height: 7px;
+  background: #1E293B;
+  border: 1px solid #475569;
+  border-radius: 99px;
+  overflow: hidden;
+  vertical-align: middle;
+}
+.winter-bar.wide {
+  display: block;
+  width: 100%;
+  height: 10px;
+  margin-top: 4px;
+}
+.winter-bar-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #F59E0B, #34D399);
+  transition: width 0.25s ease;
+}
+.settle-winter-goal {
+  margin: 8px 0;
+  padding: 8px 10px;
+  background: #18212A;
+  border: 1.5px solid #334155;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  color: #E2E8F0;
+}
+.swg-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 800;
+}
+.swg-ms {
+  margin-top: 5px;
+  color: #FCD34D;
+  font-size: 0.78rem;
+}
+.settle-line.chem-note {
+  color: #7DD3FC;
+  font-size: 0.82rem;
+}
+.morning-late-check {
+  border-color: #0F766E;
+  background: #F0FDFA;
+  color: #134E4A;
+}
+
+.difficulty-pick-row {
+  margin-top: 8px;
+}
+.diff-pick-btn {
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: #1C232B;
+  color: #CBD5E1;
+  border: 1.5px solid #475569;
+  border-radius: 3px;
+}
+.diff-pick-btn.picked {
+  background: #D97706;
+  color: #FFFBEB;
+  border-color: #FDE68A;
+}
+
+/* T09 Backlight, A01 Steam, T10 Pencil, T11 Luminol, T12 Mirror, T13 Iodine */
+.backlight-stage {
+  background: #11161C;
+  border: 2px solid #475569;
+  border-radius: 4px;
+  padding: 18px;
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+}
+.backlight-stage.lit {
+  background: #FEF9C3;
+  color: #1E1F22;
+  box-shadow: inset 0 0 36px rgba(250, 204, 21, 0.55);
+}
+.backlight-paper {
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.backlight-shadow {
+  font-family: var(--font-hand);
+  font-size: 24px;
+  font-weight: 700;
+  color: #7C2D12;
+  border-top: 1px dashed #B45309;
+  padding-top: 8px;
+}
+.backlight-hint {
+  font-size: 0.84rem;
+  color: #94A3B8;
+}
+
+.steam-panel,
+.pencil-panel {
+  margin-top: 14px;
+  background: #1A242B;
+  color: #E2E8F0;
+  border: 2px solid #0284C7;
+  border-radius: 4px;
+  padding: 10px 12px;
+  font-size: 0.84rem;
+}
+.pencil-panel {
+  border-color: #64748B;
+}
+.steam-fill {
+  background: linear-gradient(90deg, #38BDF8, #0284C7);
+}
+.assemble-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: #0F172A;
+  border-radius: 3px;
+  margin-bottom: 8px;
+}
+.pencil-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 6px 0;
+}
+.pencil-zone {
+  background: #334155;
+  color: #E2E8F0;
+  border: 1.5px solid #94A3B8;
+  border-radius: 3px;
+  padding: 10px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.8rem;
+}
+.pencil-zone.rubbed {
+  background: #CBD5E1;
+  color: #0F172A;
+  border-color: #475569;
+}
+.pencil-zone.warn {
+  background: #FEE2E2;
+  color: #991B1B;
+  border-color: #DC2626;
+}
+
+.luminol-stage {
+  background: #1E293B;
+  border: 2px solid #475569;
+  border-radius: 4px;
+  padding: 24px 16px;
+  min-height: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.luminol-stage.dark {
+  background: #030712;
+  border-color: #38BDF8;
+}
+.luminol-glow {
+  color: #7DD3FC;
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  font-weight: 800;
+  text-shadow: 0 0 12px #0EA5E9, 0 0 22px #38BDF8;
+}
+.luminol-paper {
+  color: #CBD5E1;
+  font-size: 0.9rem;
+}
+
+.mirror-stage {
+  background: #F4ECDF;
+  color: #1E1F22;
+  border: 2px solid #1E1F22;
+  padding: 24px 14px;
+  text-align: center;
+  border-radius: 3px;
+}
+.mirror-text {
+  font-family: var(--font-hand);
+  font-size: 34px;
+  font-weight: 800;
+  display: inline-block;
+  transition: transform 0.25s ease;
+}
+.mirror-text.flipped {
+  transform: scaleX(-1);
+  color: #4B5563;
+}
+.sealed-notice {
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: #450A0A;
+  color: #FECACA;
+  border: 1.5px solid #EF4444;
+  border-radius: 3px;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+/* C06 Book & C07 Morse */
+.cipher-book-page {
+  background: #F8F4EA;
+  border: 1px solid #9CA3AF;
+  padding: 6px 10px;
+  font-family: var(--font-serif);
+  font-size: 0.88rem;
+  line-height: 1.55;
+  margin: 4px 0 6px;
+}
+.cipher-input {
+  flex: 1;
+  min-width: 150px;
+  background: #FFFFFF;
+  color: #1E1F22;
+  border: 1.5px solid #1E1F22;
+  padding: 4px 8px;
+  font-size: 0.86rem;
+  border-radius: 3px;
+}
+.morse-code {
+  font-family: monospace;
+  letter-spacing: 0.08em;
+}
+.morse-table-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.morse-cell {
+  background: #F1F5F9;
+  color: #0F172A;
+  border: 1px solid #94A3B8;
+  padding: 2px 5px;
+  font-family: monospace;
+  font-size: 0.72rem;
+  border-radius: 2px;
+}
+
+/* §6.4 Late-check free card */
+.late-check-card {
+  margin-top: 14px;
+  background: #E6F4F1;
+  color: #134E4A;
+  border: 1.5px dashed #0F766E;
+  border-radius: 4px;
+  padding: 9px 12px;
+  font-size: 0.86rem;
+}
+.late-check-card.done {
+  border-style: solid;
+  background: #F0FDFA;
+}
+.late-check-head {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 800;
+  font-size: 0.78rem;
+  margin-bottom: 4px;
+}
+.late-check-tag {
+  background: #0F766E;
+  color: #F0FDFA;
+  padding: 1px 6px;
+  border-radius: 2px;
+  font-size: 0.7rem;
+}
+.late-check-body {
+  font-family: var(--font-serif);
+  font-size: 0.9rem;
+  margin-bottom: 6px;
+}
+.late-check-note {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #115E59;
+}
+.late-check-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Extra endings (X1/X2) & Achievements (30) */
+.extra-ending-bar {
+  margin: 10px 0;
+  padding: 10px 12px;
+  background: #17202A;
+  border: 1.5px solid #F4B942;
+  border-radius: 4px;
+}
+.extra-ending-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.extra-ending-box {
+  border-color: #F4B942;
+  background: #11161C;
+}
+.ach-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  max-height: 62vh;
+  overflow-y: auto;
+}
+.ach-tile {
+  background: #182028;
+  border: 1.5px solid #334155;
+  border-radius: 4px;
+  padding: 8px 10px;
+  font-size: 0.78rem;
+  color: #94A3B8;
+}
+.ach-tile.unlocked {
+  border-color: #F4B942;
+  background: #232016;
+  color: #FEF3C7;
+}
+.ach-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  font-weight: 800;
+  margin-bottom: 3px;
+}
+.ach-status {
+  font-size: 0.68rem;
+  color: #64748B;
+}
+.ach-tile.unlocked .ach-status {
+  color: #F4B942;
+}
+.ach-date {
+  margin-top: 3px;
+  font-size: 0.66rem;
+  color: #CBD5E1;
+}
+
+@media (max-width: 760px) {
+  .ach-grid {
+    grid-template-columns: 1fr;
+  }
+  .pencil-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .winter-goal-pill {
+    display: none;
   }
 }

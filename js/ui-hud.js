@@ -18,7 +18,10 @@ import {
   isLinguistActive,
   getFamilyStatusLabel,
   rankOf,
-  titleProgressText
+  titleProgressText,
+  getDifficulty,
+  canChangeDifficultyInCampaign,
+  getWinterGoalProgress
 } from './logic.js';
 
 export const $ = id => document.getElementById(id);
@@ -46,7 +49,9 @@ let toastInlineSettlement = false;
 export function setToastInlineSettlement(on) { toastInlineSettlement = !!on; }
 
 export function toast(msg, type = 'info') {
+  if (typeof document === 'undefined') return;
   const wrap = (toastInlineSettlement && $('settle-toasts')) ? $('settle-toasts') : $('toast-container');
+  if (!wrap) return;
   while (wrap.children.length >= 3) wrap.firstElementChild.remove();
   const el = document.createElement('div');
   el.className = 'toast' + (type === 'warn' ? ' warn' : type === 'err' ? ' err' : '');
@@ -71,6 +76,16 @@ export function applySettings() {
   if ($('opt-d3-overhaul')) $('opt-d3-overhaul').checked = s.settings.d3Overhaul !== false;
   if ($('opt-manual-deliver')) $('opt-manual-deliver').checked = !!s.settings.manualDeliver;
   if (document.getElementById('opt-stepped-hazard')) document.getElementById('opt-stepped-hazard').checked = !!s.settings.steppedHazard;
+  const curDiff = getDifficulty(s);
+  document.body.classList.toggle('diff-story', curDiff === 'story');
+  const diffSel = document.getElementById('opt-difficulty-select');
+  if (diffSel) {
+    diffSel.value = curDiff;
+    const inCampaign = !!(s.day > 1 || s.dayProcessed > 0 || s.queueIndex > 0);
+    diffSel.querySelectorAll('option').forEach(opt => {
+      opt.disabled = inCampaign && !canChangeDifficultyInCampaign(curDiff, opt.value);
+    });
+  }
   document.body.classList.toggle('reduce-shake', !!s.settings.reduceShake);
   $('opt-plain-hand').checked = !!s.settings.plainHand;
   $('opt-colorblind').checked = !!s.settings.colorblind;
@@ -102,13 +117,16 @@ function normalizePortraitMood(mood) {
 let _lastPortraitKey = null;
 
 export function renderPortraitSVG(charId, mood = 'normal', opts = {}) {
-  const key = (opts && opts.cargo) ? getCargoPortraitKey(opts.cargo, runtime.state, _lastPortraitKey) : charId;
-  if (opts && opts.cargo && key) _lastPortraitKey = key;
+  const key = (opts && opts.resolvedKey)
+    ? opts.resolvedKey
+    : ((opts && opts.cargo) ? getCargoPortraitKey(opts.cargo, runtime.state, _lastPortraitKey) : charId);
+  if (key && (opts && (opts.cargo || opts.resolvedKey))) _lastPortraitKey = key;
   const exprSet = isD3OverhaulActive() ? PORTRAIT_EXPRESSIONS[key] : null;
   if (exprSet) {
     const nm = normalizePortraitMood(mood);
     const src = exprSet[nm] || exprSet.normal;
-    return '<div class="portrait-frame portrait-overhaul" data-portrait-key="' + escapeHtml(key) + '" data-mood="' + nm + '">'
+    const cidAttr = (opts && opts.cargo && opts.cargo.id) ? (' data-cargo-id="' + escapeHtml(opts.cargo.id) + '"') : '';
+    return '<div class="portrait-frame portrait-overhaul" data-portrait-key="' + escapeHtml(key) + '"' + cidAttr + ' data-mood="' + nm + '">'
       + '<img class="portrait-img portrait-expr-active" src="' + src + '" alt="' + escapeHtml(key || 'citizen') + '">'
       + '<div class="portrait-glass-glare"></div>'
       + '</div>';
@@ -126,10 +144,11 @@ export function setVisitorPortrait(charId, mood = 'normal', opts = {}) {
   if (!container) return;
   const existingFrame = container.querySelector('.portrait-overhaul');
   const existingKey = existingFrame ? existingFrame.dataset.portraitKey : null;
+  const sameCargo = !!(existingFrame && opts && opts.cargo && opts.cargo.id && existingFrame.dataset.cargoId === opts.cargo.id);
   const key = (opts && opts.cargo)
-    ? (opts.keepSame ? existingKey || getCargoPortraitKey(opts.cargo, runtime.state, _lastPortraitKey) : getCargoPortraitKey(opts.cargo, runtime.state, _lastPortraitKey))
+    ? ((opts.keepSame || sameCargo) ? (existingKey || getCargoPortraitKey(opts.cargo, runtime.state, _lastPortraitKey)) : getCargoPortraitKey(opts.cargo, runtime.state, _lastPortraitKey))
     : charId;
-  if (opts && opts.cargo && !opts.keepSame && key) _lastPortraitKey = key;
+  if (opts && opts.cargo && !opts.keepSame && !sameCargo && key) _lastPortraitKey = key;
   const exprSet = isD3OverhaulActive() ? PORTRAIT_EXPRESSIONS[key] : null;
   if (!exprSet) {
     container.innerHTML = renderPortraitSVG(charId, mood, opts);
@@ -138,7 +157,7 @@ export function setVisitorPortrait(charId, mood = 'normal', opts = {}) {
   const nm = normalizePortraitMood(mood);
   const frame = container.querySelector('.portrait-overhaul');
   if (!frame || frame.dataset.portraitKey !== key) {
-    container.innerHTML = renderPortraitSVG(charId, nm, opts);
+    container.innerHTML = renderPortraitSVG(charId, nm, Object.assign({}, opts, { resolvedKey: key }));
     return;
   }
   if (frame.dataset.mood === nm) return;
@@ -263,6 +282,13 @@ export function syncOverhaulWorkChrome() {
     p.textContent = '처리 0/7';
     topGroup.appendChild(p);
   }
+  if (active && topGroup && !document.getElementById('winter-goal-pill')) {
+    const wg = document.createElement('span');
+    wg.id = 'winter-goal-pill';
+    wg.className = 'plate plate-dark winter-goal-pill';
+    wg.innerHTML = '<span id="winter-goal-label">겨울나기 0/30 (D-29)</span><span class="winter-bar"><span id="winter-bar-fill" class="winter-bar-fill"></span></span>';
+    topGroup.appendChild(wg);
+  }
   if (s.sliceMode && topGroup && !document.getElementById('slice-mode-badge')) {
     const b = document.createElement('span');
     b.id = 'slice-mode-badge';
@@ -319,6 +345,17 @@ export function updateWorkHUD() {
     renderQueueSilhouettes(waiting);
     const progPlate = document.getElementById('overhaul-progress-plate');
     if (progPlate) progPlate.textContent = '처리 ' + (s.dayProcessed || 0) + '/' + d.cargos.length;
+    const wgLbl = document.getElementById('winter-goal-label');
+    const wgFill = document.getElementById('winter-bar-fill');
+    if (wgLbl || wgFill) {
+      const wg = getWinterGoalProgress(s);
+      if (wgLbl) {
+        wgLbl.textContent = '겨울나기 ' + wg.days + '/30 (D-' + wg.remaining + ')';
+        const pill = document.getElementById('winter-goal-pill');
+        if (pill) pill.title = '우리 집 겨울나기 ' + wg.days + '/30일 · D30까지 ' + wg.remaining + '일';
+      }
+      if (wgFill) wgFill.style.width = wg.pct + '%';
+    }
   }
   $('hud-rating').textContent = s.rating;
   // 14차 P2-9: 평정 옆에 직급 칭호를 표시한다.

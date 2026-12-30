@@ -131,8 +131,10 @@ test('D3 overhaul gating, clock deadline (14:00), and speed (840ms/1200ms)', () 
   assert.equal(logic.isD3OverhaulActive(), true, 'Stage 2 enables overhaul on D1~D20');
   assert.equal(logic.getShiftMaxMins(2), 300, 'Stage 2 D2 deadline is 13:00 (300 mins)');
   runtime.state.day = 21;
-  assert.equal(logic.isD3OverhaulActive(), false, 'Stage 3 (D21~D30) remains un-overhauled');
+  assert.equal(logic.isD3OverhaulActive(), true, 'Stage 3 enables overhaul across D1~D30');
   assert.equal(logic.getShiftMaxMins(21), 600);
+  runtime.state.settings.d3Overhaul = false;
+  assert.equal(logic.isD3OverhaulActive(), false, 'Setting d3Overhaul=false disables overhaul');
 });
 
 test('Storage isolation keeps overhaul slice, classic slice, and main campaign saves separate', () => {

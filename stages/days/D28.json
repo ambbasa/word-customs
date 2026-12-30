@@ -75,7 +75,7 @@
       "text": "측정 의무 아래 시간 배분"
     }
   ],
-  "queueCount": 14,
+  "queueCount": 15,
   "cargos": [
     {
       "id": "D28-1",
@@ -1769,6 +1769,256 @@
       }
     },
     {
+      "id": "D28-N1",
+      "visitor": "제2구역 전달인",
+      "charId": "citizen",
+      "greeting": "정서연 선생님 앞으로 급히 전해 달라던 봉투입니다.",
+      "kind": "개인 서신",
+      "format": "hand",
+      "origin": "제2구역",
+      "pages": 1,
+      "decl": {
+        "kind": "개인 서신",
+        "origin": "제2구역",
+        "pages": 1
+      },
+      "body": "겨울비가 그친 뒤 길이 많이 얼었습니다. 문단속 잘하십시오.",
+      "violations": [],
+      "reactPass": "정서연 선생님께 전해 드리겠습니다.",
+      "reactDeny": "저는 심부름만 했습니다… 내용은 모릅니다.",
+      "reactHiddenDeny": [
+        "저는 심부름만 했습니다… 시계 수리공이 건네줬어요."
+      ],
+      "expect": [],
+      "role": "story",
+      "editable": true,
+      "sims": [],
+      "verdict": {
+        "legal": true,
+        "accept": [
+          "PASS"
+        ],
+        "rules": []
+      },
+      "auditP": 0,
+      "react": {
+        "PASS": [
+          "정서연 선생님께 전해 드리겠습니다.",
+          "수고하세요."
+        ],
+        "DENY": [
+          "저는 심부름만 했습니다… 내용은 모릅니다.",
+          "…알겠습니다."
+        ]
+      },
+      "stats": {
+        "PASS": {
+          "credit": 5
+        },
+        "DENY": {
+          "complaintP": 0.0
+        }
+      },
+      "senderName": "차무경",
+      "fingerprintId": "fp_cha_mugyeong",
+      "envelopeWeight": {
+        "declaredGrams": 12,
+        "actualGrams": 19,
+        "toleranceGrams": 2
+      },
+      "sealedInner": true,
+      "damageThreshold": {
+        "steamOpenSec": 1.5,
+        "steamWarnSec": 2.5,
+        "steamTearSec": 3.0
+      },
+      "hiddenLayers": [
+        {
+          "id": "D28-N1.iodine",
+          "thread": "arson",
+          "side": "front_margin",
+          "cue": "봉투 표면이 기름진 지문 흔적으로 번들거린다. (신고 무게 12g보다 묵직하다)",
+          "requires": [],
+          "content": "지문 일치: 수배 명단 차무경 (제2구역 시계 수리공)",
+          "cipher": null,
+          "onRevealFlags": {
+            "조사.D28-N1.iodine": true
+          },
+          "reportable": true,
+          "outcomes": {
+            "delivered": {
+              "flags": {
+                "방화.D28": "전달"
+              },
+              "arsonDetected": false
+            },
+            "seized": {
+              "flags": {
+                "방화.D28": "차단"
+              },
+              "arsonDetected": true
+            },
+            "reported": {
+              "flags": {
+                "방화.D28": "차단",
+                "방화.D28.신고": true
+              },
+              "arsonDetected": true
+            },
+            "destroyed": {
+              "flags": {
+                "방화.D28": "미전달"
+              },
+              "arsonDetected": false
+            },
+            "unprocessed": {
+              "flags": {
+                "방화.D28": "미전달"
+              },
+              "arsonDetected": false
+            }
+          }
+        },
+        {
+          "id": "D28-N1.stencil",
+          "thread": "arson",
+          "side": "insert",
+          "cue": "접힌 안부지 밑에 3×3 격자 쪽지가 숨어 있다.",
+          "requires": [],
+          "content": "삼십일 · 사전",
+          "insertGrid": [
+            [
+              "삼",
+              "가",
+              "십"
+            ],
+            [
+              "일",
+              "다",
+              "사"
+            ],
+            [
+              "바",
+              "전",
+              "마"
+            ]
+          ],
+          "stencilHoles": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              1
+            ]
+          ],
+          "cipher": null,
+          "onRevealFlags": {
+            "조사.D28-N1.stencil": true
+          },
+          "reportable": true,
+          "outcomes": {
+            "delivered": {
+              "flags": {
+                "방화.D28": "전달"
+              },
+              "arsonDetected": false
+            },
+            "seized": {
+              "flags": {
+                "방화.D28": "차단"
+              },
+              "arsonDetected": true
+            },
+            "reported": {
+              "flags": {
+                "방화.D28": "차단",
+                "방화.D28.신고": true
+              },
+              "arsonDetected": true
+            },
+            "destroyed": {
+              "flags": {
+                "방화.D28": "미전달"
+              },
+              "arsonDetected": false
+            },
+            "unprocessed": {
+              "flags": {
+                "방화.D28": "미전달"
+              },
+              "arsonDetected": false
+            }
+          }
+        },
+        {
+          "id": "D28-N1.steam",
+          "thread": "arson",
+          "side": "envelope",
+          "cue": "봉투 안쪽에 두 번째로 밀봉된 접힘 틈이 있다. (보조 증기 A01)",
+          "requires": [],
+          "content": "이중 봉투 안쪽 쪽지: 「삼십일, 서연 선생의 사전을 노린다」",
+          "cipher": null,
+          "onRevealFlags": {
+            "조사.D28-N1.steam": true
+          },
+          "reportable": false,
+          "outcomes": {}
+        }
+      ],
+      "toolTriggers": [
+        {
+          "tool": "T13",
+          "layerId": "D28-N1.iodine",
+          "action": "iodine",
+          "region": {
+            "x": 0.04,
+            "y": 0.72,
+            "w": 0.9,
+            "h": 0.2
+          },
+          "dwellMs": 0
+        },
+        {
+          "tool": "T03",
+          "layerId": "D28-N1.stencil",
+          "action": "align",
+          "region": {
+            "x": 0.04,
+            "y": 0.72,
+            "w": 0.9,
+            "h": 0.2
+          },
+          "dwellMs": 0
+        },
+        {
+          "tool": "A01",
+          "layerId": "D28-N1.steam",
+          "action": "steam",
+          "region": {
+            "x": 0.04,
+            "y": 0.72,
+            "w": 0.9,
+            "h": 0.2
+          },
+          "dwellMs": 0
+        }
+      ]
+    },
+    {
       "id": "D28-14",
       "visitor": "제2구역 반장",
       "charId": "citizen",
@@ -1845,5 +2095,26 @@
   "eveningHook": {
     "s": "서연",
     "t": "내일 아침이면… 나는 병원에 가 있을 거야. 내 편지, 네 창구를 지나야 해."
-  }
+  },
+  "toolsUnlocked": [
+    "T13"
+  ],
+  "stencil": {
+    "rows": 3,
+    "cols": 3,
+    "label": "D28 구멍 판"
+  },
+  "overhaulNoticeItems": [
+    "조사 도구 지급: 요오드 증기·저울(T13). 요오드 지문 검출은 ₵5·5분·하루 2회, 저울 무게 비교는 8분·무료입니다."
+  ],
+  "nextMorning": [
+    {
+      "when": "방화.D28-N1.적발=true",
+      "headline": "방화 용의자 차무경 체포"
+    },
+    {
+      "when": "방화.D28=전달",
+      "headline": "서연 앞 수상한 편지 전달 — D30 사전 표적 경보"
+    }
+  ]
 }

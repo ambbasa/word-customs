@@ -4,11 +4,13 @@ import {
   INSPECTION_TOOLS,
   HANDWRITING_SAMPLES,
   SENDER_REGISTRY,
-  SLANG_GLOSSARY
+  SLANG_GLOSSARY,
+  FINGERPRINT_REGISTRY,
+  BOOK_CIPHER_GUIDE
 } from './config.js';
 import { SFX } from './sfx.js';
 import { runtime, createDefaultInvestigation, saveProgress } from './state.js';
-import { escapeHtml, isOverhaulActive } from './logic.js';
+import { escapeHtml, isOverhaulActive, getUvDailyUses, applySuspicion } from './logic.js';
 import { $, toast } from './ui-hud.js';
 import {
   shiftChosung,
@@ -16,11 +18,14 @@ import {
   extractNthWords,
   validateSpacingChoice,
   validateTypoPicks,
+  decodeBookCipher,
+  decodePunctMorse,
   renderCipherPanelHtml
 } from './ciphers.js';
+import { evaluateAchievements, recordDecodedCipher } from './achievements.js';
 
-// GDD v5 Stage 1 & Stage 2 — 종이 조사 도구(T01~T08) · 손상 · 숨은 층 · 수첩 · 대조/명부/은어 모듈.
-// 의존 방향: config / sfx / state / logic / ui-hud / ciphers 만 참조 (순환 참조 0).
+// GDD v5 Stages 1–3 — 종이 조사 도구(T01~T13 + A01) · 손상 · 숨은 층 · 수첩 · 대조/명부/은어/후반대조 모듈.
+// 의존 방향: config / sfx / state / logic / ui-hud / ciphers / achievements 만 참조 (순환 참조 0).
 
 let _activeTool = null;
 let _activeCleanup = null;
@@ -28,6 +33,8 @@ let _emptyNoteShownKey = null;
 let _trayTab = '전체';
 let _recentTools = [];
 let _candleCtx = null;
+let _steamCtx = null;
+let _pencilCtx = null;
 
 export function ensureInvestigationState(s) {
   const st = s || runtime.state;
@@ -41,6 +48,13 @@ export function ensureInvestigationState(s) {
   if (!inv.cargoState || typeof inv.cargoState !== 'object') inv.cargoState = {};
   if (!Array.isArray(inv.handwritingArchive)) inv.handwritingArchive = [];
   if (!inv.cipherAttempts || typeof inv.cipherAttempts !== 'object') inv.cipherAttempts = {};
+  if (!Array.isArray(inv.toolsUsedInCampaign)) inv.toolsUsedInCampaign = [];
+  if (!Array.isArray(inv.hazardsUsedInCampaign)) inv.hazardsUsedInCampaign = [];
+  if (typeof inv.campaignDamageCount !== 'number') inv.campaignDamageCount = 0;
+  if (typeof inv.chemSpentToday !== 'number') inv.chemSpentToday = 0;
+  if (typeof inv.emergencyVoucherGranted !== 'boolean') inv.emergencyVoucherGranted = false;
+  if (typeof inv.emergencyVoucherAvailable !== 'boolean') inv.emergencyVoucherAvailable = false;
+  if (!inv.lateChecksDone || typeof inv.lateChecksDone !== 'object') inv.lateChecksDone = {};
   return inv;
 }
 
@@ -92,8 +106,9 @@ export function getToolUsesToday(toolId, s) {
 export function getRemainingToolUses(toolId, s) {
   const spec = INSPECTION_TOOLS[toolId];
   if (!spec) return 0;
-  if (!spec.dailyUses) return Infinity;
-  return Math.max(0, spec.dailyUses - getToolUsesToday(toolId, s));
+  const maxUses = toolId === 'T02' ? getUvDailyUses(s) : spec.dailyUses;
+  if (!maxUses) return Infinity;
+  return Math.max(0, maxUses - getToolUsesToday(toolId, s));
 }
 
 export function getCargoInspection(cargoId, s) {
@@ -117,12 +132,14 @@ export function hasRevealedLayer(cargo, layerId, s) {
 
 export function hasRevealedHiddenEvidence(cargo, s) {
   if (!cargo || !Array.isArray(cargo.hiddenLayers) || !cargo.hiddenLayers.length) return false;
+  if (cargo.id === 'D29-3') return false; // GDD §4.6 #6: 기존 기억·딜레마 화물 D29-3 판정 불변
   const cs = getCargoInspection(cargo.id, s);
   return cargo.hiddenLayers.some(l => l.thread !== 'practice' && cs.revealedLayers.includes(l.id));
 }
 
 export function getRevealedReportableLayer(cargo, s) {
   if (!cargo || !Array.isArray(cargo.hiddenLayers)) return null;
+  if (cargo.id === 'D29-3') return null;
   const cs = getCargoInspection(cargo.id, s);
   return cargo.hiddenLayers.find(l => l.reportable && cs.revealedLayers.includes(l.id)) || null;
 }
@@ -130,8 +147,7 @@ export function getRevealedReportableLayer(cargo, s) {
 export function isToolAlreadyFreeOnCargo(toolId, cargo, s) {
   if (!cargo) return false;
   const cs = getCargoInspection(cargo.id, s);
-  // T07/T04/T06: 같은 화물에서 이미 비용을 낸 경우 재열람·모드 전환 무료
-  if (['T04', 'T06', 'T07'].includes(toolId) && cs.toolsUsed.includes(toolId)) return true;
+  if (['T04', 'T06', 'T07', 'T09', 'T12'].includes(toolId) && cs.toolsUsed.includes(toolId)) return true;
   const triggers = (cargo.toolTriggers || []).filter(tr => tr.tool === toolId);
   if (!triggers.length) return false;
   return triggers.every(tr => cs.revealedLayers.includes(tr.layerId));
@@ -166,9 +182,12 @@ export function canUseToolOnCargo(toolId, cargo, s) {
   const free = isToolAlreadyFreeOnCargo(toolId, cargo, st);
   if (free) return { ok: true, free: true, remaining: getRemainingToolUses(toolId, st), restriction: rest };
   const rem = getRemainingToolUses(toolId, st);
-  if (spec.dailyUses && rem <= 0) return { ok: false, reason: spec.name + ' 배터리를 오늘 모두 사용했습니다. (0/' + spec.dailyUses + ')' };
-  if (spec.creditCost && st.credits < spec.creditCost) return { ok: false, reason: '잔고가 부족합니다.' };
-  return { ok: true, free: false, remaining: rem, restriction: rest };
+  const maxUses = toolId === 'T02' ? getUvDailyUses(st) : spec.dailyUses;
+  if (maxUses && rem <= 0) return { ok: false, reason: spec.name + ' 배터리를 오늘 모두 사용했습니다. (0/' + maxUses + ')' };
+  if (spec.creditCost && st.credits < spec.creditCost && !inv.emergencyVoucherAvailable) {
+    return { ok: false, reason: '잔고가 부족합니다. (₵' + spec.creditCost + ' 필요)' };
+  }
+  return { ok: true, free: false, remaining: rem, restriction: rest, useVoucher: !!(spec.creditCost && st.credits < spec.creditCost && inv.emergencyVoucherAvailable) };
 }
 
 export function beginToolUseOnCargo(toolId, cargo, { spendGameMinutes, onPersist, state } = {}) {
@@ -179,15 +198,33 @@ export function beginToolUseOnCargo(toolId, cargo, { spendGameMinutes, onPersist
   const inv = ensureInvestigationState(st);
   const cs = getCargoInspection(cargo ? cargo.id : null, st);
   if (!check.free) {
-    if (spec.dailyUses) inv.toolUsesToday[toolId] = (inv.toolUsesToday[toolId] || 0) + 1;
-    if (spec.creditCost) st.credits = Math.max(0, st.credits - spec.creditCost);
+    const maxUses = toolId === 'T02' ? getUvDailyUses(st) : spec.dailyUses;
+    if (maxUses) inv.toolUsesToday[toolId] = (inv.toolUsesToday[toolId] || 0) + 1;
+    if (spec.creditCost) {
+      if (check.useVoucher && inv.emergencyVoucherAvailable) {
+        inv.emergencyVoucherAvailable = false;
+        toast('비상 보급권으로 ' + spec.name + ' 1회를 무료 사용했습니다.');
+      } else {
+        st.credits = Math.max(0, st.credits - spec.creditCost);
+        inv.chemSpentToday = (inv.chemSpentToday || 0) + spec.creditCost;
+      }
+    }
     if (typeof spendGameMinutes === 'function' && spec.timeMins > 0) {
       spendGameMinutes(spec.timeMins);
     }
     if (cargo && !cs.toolsUsed.includes(toolId)) cs.toolsUsed.push(toolId);
+    if (!inv.toolsUsedInCampaign.includes(toolId) && toolId.startsWith('T')) inv.toolsUsedInCampaign.push(toolId);
+    if (['T05', 'T10', 'A01'].includes(toolId) && !inv.hazardsUsedInCampaign.includes(toolId)) {
+      inv.hazardsUsedInCampaign.push(toolId);
+    }
     if (check.restriction && check.restriction.mode === 'flavor') {
       toast(check.restriction.reason || '감찰관이 사용 기록을 적었습니다.', 'warn');
+    } else if (check.restriction && check.restriction.mode === 'suspicion') {
+      const applied = applySuspicion(st, Number(check.restriction.amount) || 2);
+      st.d30ToolUsed = true;
+      toast('최종 감찰 중 도구 사용: 의심(S) +' + applied, 'warn');
     }
+    evaluateAchievements('tool', { state: st, toolId });
     if (typeof onPersist === 'function') onPersist();
     else saveProgress();
   }
@@ -220,6 +257,8 @@ export function revealHiddenLayer(cargo, layer, s, toolLabel = 'T02') {
   }
   if (!already) {
     SFX.clueFound();
+    const tr = (cargo.toolTriggers || []).find(t => t.layerId === layer.id);
+    evaluateAchievements('reveal', { state: st, tool: (tr && tr.tool) || toolLabel, layerId: layer.id });
     saveProgress();
   }
   return !already;
@@ -289,10 +328,13 @@ export function disarmActiveTool() {
   const prev = _activeTool;
   _activeTool = null;
   _candleCtx = null;
+  _steamCtx = null;
+  _pencilCtx = null;
   SFX.uvHum(false);
   SFX.irHum(false);
   if (runtime.timers.uv) { clearTimeout(runtime.timers.uv); runtime.timers.uv = null; }
   if (runtime.timers.candle) { clearInterval(runtime.timers.candle); runtime.timers.candle = null; }
+  if (runtime.timers.steam) { clearInterval(runtime.timers.steam); runtime.timers.steam = null; }
   if (typeof _activeCleanup === 'function') {
     const fn = _activeCleanup;
     _activeCleanup = null;
@@ -338,7 +380,7 @@ export function openNotebookModal() {
     + (entries.length === 0
       ? '<div style="font-size:0.88rem;color:#9CB0C4;padding:18px 8px;text-align:center;">아직 발견한 숨은 단서가 없습니다.</div>'
       : entries.map(e => {
-          const toolName = e.tool === 'CIPHER' ? '암호 해독' : ((INSPECTION_TOOLS[e.tool] && INSPECTION_TOOLS[e.tool].name) || e.tool);
+          const toolName = e.tool === 'CIPHER' ? '암호 해독' : (e.tool === 'LATE' ? '대조 카드' : ((INSPECTION_TOOLS[e.tool] && INSPECTION_TOOLS[e.tool].name) || e.tool));
           return '<div class="notebook-entry">'
             + '<div class="notebook-meta">D' + escapeHtml(e.day) + ' · ' + escapeHtml(e.cargoId) + ' · ' + escapeHtml(toolName) + '</div>'
             + '<div class="notebook-content">' + escapeHtml(e.content) + '</div>'
@@ -364,7 +406,8 @@ function getToolCostLabel(toolId, cargo, s) {
   const free = cargo ? isToolAlreadyFreeOnCargo(toolId, cargo, s) : false;
   if (free) return '재열람 무료';
   const parts = [spec.timeMins + '분'];
-  if (spec.dailyUses) parts.push(getRemainingToolUses(toolId, s) + '/' + spec.dailyUses);
+  const maxUses = toolId === 'T02' ? getUvDailyUses(s) : spec.dailyUses;
+  if (maxUses) parts.push(getRemainingToolUses(toolId, s) + '/' + maxUses);
   if (spec.creditCost) parts.push('₵' + spec.creditCost);
   return parts.join(' · ');
 }
@@ -380,12 +423,18 @@ function renderToolIcon(toolId) {
   if (toolId === 'T06') return '📖';
   if (toolId === 'T07') return '📏';
   if (toolId === 'T08') return '♨';
+  if (toolId === 'T09') return '💡';
+  if (toolId === 'A01') return '💨';
+  if (toolId === 'T10') return '✎';
+  if (toolId === 'T11') return '💧';
+  if (toolId === 'T12') return '🪞';
+  if (toolId === 'T13') return '⚖';
   return '•';
 }
 
 export function renderInspectionTray(containerEl, cargo, handlers = {}) {
   if (!containerEl || !isOverhaulActive()) return;
-  const { onJudgmentAction, spendGameMinutes, onBurn, onRefresh } = handlers;
+  const { onJudgmentAction, spendGameMinutes, onBurn, onTear, onRefresh } = handlers;
   const s = runtime.state;
   const inv = ensureInvestigationState(s);
   const dObj = runtime.DAYS_DATA && runtime.DAYS_DATA[s.day];
@@ -468,12 +517,19 @@ export function renderInspectionTray(containerEl, cargo, handlers = {}) {
         return;
       }
       const cCheck = canUseToolOnCargo(tid, cargo, s);
+      if (tid === 'T13' && !cCheck.ok) {
+        const rest13 = isToolRestricted('T13', dObj, s.clockMins);
+        if (rest13 && rest13.mode === 'ban') {
+          openIodineScaleModal(cargo, { onJudgmentAction, spendGameMinutes, onRefresh: refresh, iodineBanned: true, banReason: rest13.reason });
+          return;
+        }
+      }
       if (!cCheck.ok) {
         SFX.warn();
         toast(cCheck.reason, 'warn');
         return;
       }
-      activateTool(tid, cargo, { onJudgmentAction, spendGameMinutes, onBurn, onRefresh: refresh });
+      activateTool(tid, cargo, { onJudgmentAction, spendGameMinutes, onBurn, onTear, onRefresh: refresh });
     });
   });
 }
@@ -514,6 +570,24 @@ function activateTool(tid, cargo, handlers) {
     if (paper) paper.classList.add('ir-active');
     handlers.onRefresh();
     attachSpotOverlay(paper, cargo, 'T08', handlers);
+  } else if (tid === 'T09') {
+    openBacklightModal(cargo, handlers);
+  } else if (tid === 'A01') {
+    _activeTool = 'A01';
+    SFX.steamHiss();
+    handlers.onRefresh();
+    attachSteamPanel(paper, cargo, handlers);
+  } else if (tid === 'T10') {
+    _activeTool = 'T10';
+    SFX.pencilRub();
+    handlers.onRefresh();
+    attachPencilPanel(paper, cargo, handlers);
+  } else if (tid === 'T11') {
+    openLuminolModal(cargo, handlers);
+  } else if (tid === 'T12') {
+    openMirrorModal(cargo, handlers);
+  } else if (tid === 'T13') {
+    openIodineScaleModal(cargo, handlers);
   }
 }
 
@@ -858,6 +932,8 @@ function attachCandlePanel(paperEl, cargo, { onJudgmentAction, spendGameMinutes,
     if (elapsed > burnSec && !cs.burned) {
       cs.burned = true;
       cargo._burned = true;
+      const inv = ensureInvestigationState(s);
+      inv.campaignDamageCount = (inv.campaignDamageCount || 0) + 1;
       saveProgress();
       SFX.candleBurn();
       toast('🔥 종이가 타서 소실되었습니다! (민원 +1 · 평정 -3)', 'err');
@@ -934,6 +1010,7 @@ function openSlangModal(cargo, { onJudgmentAction, spendGameMinutes, onRefresh }
       const msgEl = backdrop.querySelector('#slang-msg');
       if (matchingLayer && matchingLayer.slangKey === it.term) {
         revealHiddenLayer(cargo, matchingLayer, s, 'T06');
+        if (it.term === '단디') recordDecodedCipher('C03');
         const paper = $('cargo-paper');
         if (paper) paper.querySelectorAll('[data-layer-id="' + matchingLayer.id + '"]').forEach(el => el.classList.add('revealed'));
         if (msgEl) msgEl.textContent = '✓ 일치 확인: ' + matchingLayer.content + ' (수첩 기록됨)';
@@ -997,6 +1074,466 @@ function openRulerPanel(cargo, { onJudgmentAction, spendGameMinutes, onRefresh }
   document.body.appendChild(backdrop);
 }
 
+export function stepActiveSteamForTest(deltaSec) {
+  if (_steamCtx && typeof _steamCtx.applyStep === 'function') _steamCtx.applyStep(deltaSec);
+}
+
+export function rubActivePencilZoneForTest(zoneIdx) {
+  if (_pencilCtx && typeof _pencilCtx.rubZone === 'function') _pencilCtx.rubZone(zoneIdx);
+}
+
+function openBacklightModal(cargo, { onJudgmentAction, spendGameMinutes, onRefresh } = {}) {
+  if (typeof document === 'undefined') return;
+  const old = document.getElementById('modal-backlight');
+  if (old) old.remove();
+  const s = runtime.state;
+  const res = beginToolUseOnCargo('T09', cargo, { spendGameMinutes });
+  if (!res.ok) { toast(res.reason, 'warn'); return; }
+  if (!res.free && typeof onJudgmentAction === 'function') onJudgmentAction('T09');
+  SFX.backlightSwitch();
+  if (typeof onRefresh === 'function') onRefresh();
+
+  const layer = (cargo.hiddenLayers || []).find(l => (cargo.toolTriggers || []).some(t => t.tool === 'T09' && t.layerId === l.id)) || null;
+  let lampOn = layer ? hasRevealedLayer(cargo, layer.id, s) : false;
+
+  const backdrop = document.createElement('div');
+  backdrop.id = 'modal-backlight';
+  backdrop.className = 'modal-backdrop active';
+  const render = () => {
+    backdrop.innerHTML =
+      '<div class="modal-box" style="max-width:520px;">'
+      + '<div class="modal-head"><span>역광판 (T09)</span><button id="btn-close-backlight" type="button" style="padding:2px 8px;">✕</button></div>'
+      + '<div class="backlight-stage' + (lampOn ? ' lit' : '') + '">'
+      + '<div class="backlight-paper">' + escapeHtml(cargo.body) + '</div>'
+      + (lampOn
+        ? '<div class="backlight-shadow">' + escapeHtml(layer ? layer.content : '이 도구로는 새로 보이는 것이 없습니다.') + '</div>'
+        : '<div class="backlight-hint">스위치를 켜면 뒷면에 겹쳐 눌린 글자가 투과되어 보입니다.</div>')
+      + '</div>'
+      + '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">'
+      + '<button id="btn-backlight-toggle" type="button" class="btn-primary">' + (lampOn ? '역광 끄기' : '역광 스위치 켜기') + '</button>'
+      + '</div></div>';
+    backdrop.querySelector('#btn-close-backlight').addEventListener('click', () => backdrop.remove());
+    backdrop.querySelector('#btn-backlight-toggle').addEventListener('click', () => {
+      lampOn = !lampOn;
+      SFX.backlightSwitch();
+      if (lampOn && layer) {
+        const newly = revealHiddenLayer(cargo, layer, s, 'T09');
+        const paper = $('cargo-paper');
+        if (paper) paper.querySelectorAll('[data-layer-id="' + layer.id + '"]').forEach(el => el.classList.add('revealed'));
+        if (newly) toast('역광판 발견: ' + layer.content + ' (수첩 기록됨)');
+        if (typeof onRefresh === 'function') onRefresh();
+      }
+      render();
+    });
+  };
+  render();
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.remove(); });
+  document.body.appendChild(backdrop);
+}
+
+function attachSteamPanel(paperEl, cargo, { onJudgmentAction, spendGameMinutes, onTear, onRefresh } = {}) {
+  if (!paperEl || !cargo) return;
+  const s = runtime.state;
+  const cs = getCargoInspection(cargo.id, s);
+  const thr = cargo.damageThreshold || {};
+  const openSec = thr.steamOpenSec || 1.5;
+  const warnSec = thr.steamWarnSec || 2.5;
+  const tearSec = thr.steamTearSec || 3.0;
+  const layer = (cargo.hiddenLayers || []).find(l => (cargo.toolTriggers || []).some(t => t.tool === 'A01' && t.layerId === l.id)) || null;
+  let elapsed = Number(cs.damage.steamSec) || 0;
+  let charged = cs.toolsUsed.includes('A01');
+  let warned = elapsed >= warnSec;
+
+  const old = paperEl.querySelector('.steam-panel');
+  if (old) old.remove();
+  const panel = document.createElement('div');
+  panel.className = 'steam-panel';
+  panel.innerHTML =
+    '<div class="candle-head"><span>💨 증기 개봉기 (A01)</span><span id="steam-timer">' + elapsed.toFixed(1) + 's / ' + tearSec.toFixed(1) + 's</span></div>'
+    + '<div class="candle-bar"><div id="steam-fill" class="candle-fill steam-fill" style="width:' + Math.min(100, (elapsed / tearSec) * 100).toFixed(1) + '%"></div></div>'
+    + '<div class="candle-btns">'
+    + '<button id="btn-steam-hold" type="button" class="btn-secondary">눌러서 증기 쐬기</button>'
+    + '<button id="btn-steam-step" type="button" class="btn-primary">단계 개봉 +0.5초</button>'
+    + '<button id="btn-steam-release" type="button" class="btn-secondary">봉투 떼기·개봉</button>'
+    + '</div>'
+    + '<div class="candle-note">1.5~3.0초에 떼면 안쪽 종이 개봉 · 2.5초 경고 · 3.0초 초과 시 찢어짐</div>';
+  paperEl.appendChild(panel);
+
+  const timerEl = panel.querySelector('#steam-timer');
+  const fillEl = panel.querySelector('#steam-fill');
+
+  const applySteam = (deltaSec, { stopAtWarn = false } = {}) => {
+    if (cs.damage.steamTorn) return;
+    if (!charged) {
+      const res = beginToolUseOnCargo('A01', cargo, { spendGameMinutes });
+      if (!res.ok) { toast(res.reason, 'warn'); disarmActiveTool(); return; }
+      charged = true;
+      if (!res.free && typeof onJudgmentAction === 'function') onJudgmentAction('A01');
+      if (typeof onRefresh === 'function') onRefresh();
+    }
+    elapsed = Math.round((elapsed + deltaSec) * 100) / 100;
+    if (stopAtWarn && elapsed > warnSec && (elapsed - deltaSec) < warnSec) elapsed = warnSec;
+    cs.damage.steamSec = elapsed;
+    saveProgress();
+    if (timerEl) timerEl.textContent = elapsed.toFixed(1) + 's / ' + tearSec.toFixed(1) + 's';
+    if (fillEl) {
+      fillEl.style.width = Math.min(100, (elapsed / tearSec) * 100).toFixed(1) + '%';
+      fillEl.classList.toggle('warn', elapsed >= warnSec);
+    }
+    if (elapsed >= warnSec && !warned) {
+      warned = true;
+      toast('⚠ 봉투 풀이 번지고 있습니다! 지금 떼어 여세요.', 'warn');
+    }
+    if (elapsed > tearSec) {
+      cs.damage.steamTorn = true;
+      const inv = ensureInvestigationState(s);
+      inv.campaignDamageCount = (inv.campaignDamageCount || 0) + 1;
+      saveProgress();
+      SFX.paperTear();
+      toast('증기 과열로 이중 봉투가 찢어졌습니다! (숨은 층 손실 · 민원 +1)', 'err');
+      disarmActiveTool();
+      if (typeof onTear === 'function') onTear(cargo, '증기 개봉 실패로 이중 봉투 훼손');
+    }
+  };
+
+  const tryOpen = () => {
+    if (cs.damage.steamTorn) return;
+    if (!layer) { toast('이 화물에는 이중 봉인 봉투가 없습니다.'); return; }
+    if (elapsed < openSec) {
+      toast('아직 풀이 덜 풀렸습니다. (1.5초 이상 필요)', 'warn');
+      return;
+    }
+    if (elapsed <= tearSec) {
+      revealHiddenLayer(cargo, layer, s, 'A01');
+      paperEl.querySelectorAll('[data-layer-id="' + layer.id + '"]').forEach(el => el.classList.add('revealed'));
+      toast('증기 개봉 성공: ' + layer.content + ' (수첩 기록됨)');
+      if (typeof onRefresh === 'function') onRefresh();
+      disarmActiveTool();
+    }
+  };
+
+  _steamCtx = { applyStep: (sec) => applySteam(sec), tryOpen };
+
+  let holdTimer = null;
+  const stopHold = () => {
+    if (holdTimer) { clearInterval(holdTimer); holdTimer = null; runtime.timers.steam = null; }
+  };
+  const holdBtn = panel.querySelector('#btn-steam-hold');
+  holdBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    stopHold();
+    SFX.steamHiss();
+    holdTimer = setInterval(() => applySteam(0.1), 100);
+    runtime.timers.steam = holdTimer;
+  });
+  holdBtn.addEventListener('pointerup', () => { stopHold(); if (elapsed >= openSec && elapsed <= tearSec) tryOpen(); });
+  holdBtn.addEventListener('pointercancel', stopHold);
+  holdBtn.addEventListener('pointerleave', stopHold);
+  panel.querySelector('#btn-steam-step').addEventListener('click', () => applySteam(0.5, { stopAtWarn: !!s.settings.steppedHazard }));
+  panel.querySelector('#btn-steam-release').addEventListener('click', tryOpen);
+
+  _activeCleanup = () => {
+    stopHold();
+    if (panel.parentNode) panel.remove();
+  };
+}
+
+function attachPencilPanel(paperEl, cargo, { onJudgmentAction, spendGameMinutes, onTear, onRefresh } = {}) {
+  if (!paperEl || !cargo) return;
+  const s = runtime.state;
+  const cs = getCargoInspection(cargo.id, s);
+  const thr = cargo.damageThreshold || {};
+  const warnCnt = thr.rubWarnCount || 4;
+  const tearCnt = thr.rubTearCount || 5;
+  const layer = (cargo.hiddenLayers || []).find(l => (cargo.toolTriggers || []).some(t => t.tool === 'T10' && t.layerId === l.id)) || null;
+  const needsAssemble = !!(layer && Array.isArray(layer.requires) && layer.requires.includes('assemble_pieces'));
+  if (!cs.damage.rubZones || typeof cs.damage.rubZones !== 'object') cs.damage.rubZones = { 0: 0, 1: 0, 2: 0, 3: 0 };
+  let assembled = !needsAssemble || !!cs.damage.piecesAssembled;
+  let charged = cs.toolsUsed.includes('T10');
+
+  const old = paperEl.querySelector('.pencil-panel');
+  if (old) old.remove();
+  const panel = document.createElement('div');
+  panel.className = 'pencil-panel';
+  paperEl.appendChild(panel);
+
+  const rubZone = (zIdx) => {
+    if (cs.damage.pencilTorn) return;
+    if (!assembled) { toast('먼저 찢긴 종이 조각 두 장을 맞추세요.', 'warn'); return; }
+    if (!charged) {
+      const res = beginToolUseOnCargo('T10', cargo, { spendGameMinutes });
+      if (!res.ok) { toast(res.reason, 'warn'); disarmActiveTool(); return; }
+      charged = true;
+      if (!res.free && typeof onJudgmentAction === 'function') onJudgmentAction('T10');
+      if (typeof onRefresh === 'function') onRefresh();
+    }
+    const next = (cs.damage.rubZones[zIdx] || 0) + 1;
+    cs.damage.rubZones[zIdx] = next;
+    SFX.pencilRub();
+    saveProgress();
+
+    const rubbedZones = [0, 1, 2, 3].filter(i => (cs.damage.rubZones[i] || 0) >= 1).length;
+    if (rubbedZones >= 3 && layer && !hasRevealedLayer(cargo, layer.id, s) && next < tearCnt) {
+      revealHiddenLayer(cargo, layer, s, 'T10');
+      paperEl.querySelectorAll('[data-layer-id="' + layer.id + '"]').forEach(el => el.classList.add('revealed'));
+      toast('연필 문지르기 발견: ' + layer.content + ' (수첩 기록됨)');
+      if (typeof onRefresh === 'function') onRefresh();
+    }
+    if (next === warnCnt) {
+      toast('⚠ ' + (zIdx + 1) + '구역 종이 표면이 일어나고 있습니다! 다른 구역을 문지르세요.', 'warn');
+    } else if (next >= tearCnt) {
+      cs.damage.pencilTorn = true;
+      const inv = ensureInvestigationState(s);
+      inv.campaignDamageCount = (inv.campaignDamageCount || 0) + 1;
+      saveProgress();
+      SFX.paperTear();
+      const preserveMsg = thr.preserveFront
+        ? '뒷면 조사 사본이 찢어졌습니다. (앞면 기억·딜레마 판정은 그대로 유지)'
+        : '종이 뒷면이 찢어져 숨은 층을 잃었습니다. (민원 +1)';
+      toast(preserveMsg, 'err');
+      if (typeof onTear === 'function') onTear(cargo, preserveMsg, { preserveFront: !!thr.preserveFront });
+      disarmActiveTool();
+      return;
+    }
+    render();
+  };
+
+  _pencilCtx = { rubZone, assemble: () => { assembled = true; cs.damage.piecesAssembled = true; saveProgress(); render(); } };
+
+  const render = () => {
+    if (cs.damage.pencilTorn) {
+      panel.innerHTML = '<div class="candle-head"><span>✎ 연필 문지르기 (T10)</span><span>손상됨</span></div>'
+        + '<div class="candle-note">뒷면이 찢어져 더 문지를 수 없습니다. (이미 수첩에 기록된 단서는 유지)</div>';
+      return;
+    }
+    const assembleHtml = !assembled
+      ? '<div class="assemble-bar"><span>찢긴 조각 두 장을 먼저 맞추세요:</span><button id="btn-assemble-pieces" type="button" class="btn-primary">조각 맞추기</button></div>'
+      : '';
+    const zonesHtml = [0, 1, 2, 3].map(i => {
+      const cnt = cs.damage.rubZones[i] || 0;
+      const cls = ['pencil-zone'];
+      if (cnt >= 1) cls.push('rubbed');
+      if (cnt >= warnCnt) cls.push('warn');
+      return '<button type="button" class="' + cls.join(' ') + '" data-rub-zone="' + i + '" ' + (!assembled ? 'disabled' : '') + '>'
+        + '<span>구역 ' + (i + 1) + '</span><strong>' + cnt + '/' + tearCnt + '</strong></button>';
+    }).join('');
+    const revealed = layer && hasRevealedLayer(cargo, layer.id, s);
+    panel.innerHTML =
+      '<div class="candle-head"><span>✎ 연필 문지르기 (T10)</span><span>' + (revealed ? '해독됨' : '서로 다른 3구역 필요') + '</span></div>'
+      + assembleHtml
+      + '<div class="pencil-grid">' + zonesHtml + '</div>'
+      + (revealed && layer ? '<div class="stencil-result">뒷면 글씨: <strong>' + escapeHtml(layer.content) + '</strong></div>' : '')
+      + '<div class="candle-note">한 구역 4회 경고 · 5회 찢어짐' + (thr.preserveFront ? ' · D29-3 앞면 판정 보존' : '') + '</div>';
+
+    const ab = panel.querySelector('#btn-assemble-pieces');
+    if (ab) ab.addEventListener('click', () => {
+      assembled = true;
+      cs.damage.piecesAssembled = true;
+      SFX.paperUnfold();
+      saveProgress();
+      toast('조각 두 장을 맞췄습니다. 이제 뒷면을 문지르세요.');
+      render();
+    });
+    panel.querySelectorAll('[data-rub-zone]').forEach(b => {
+      b.addEventListener('click', () => rubZone(Number(b.dataset.rubZone)));
+    });
+  };
+  render();
+
+  _activeCleanup = () => {
+    if (panel.parentNode) panel.remove();
+  };
+}
+
+function openLuminolModal(cargo, { onJudgmentAction, spendGameMinutes, onRefresh } = {}) {
+  if (typeof document === 'undefined') return;
+  const old = document.getElementById('modal-luminol');
+  if (old) old.remove();
+  const s = runtime.state;
+  const layer = (cargo.hiddenLayers || []).find(l => (cargo.toolTriggers || []).some(t => t.tool === 'T11' && t.layerId === l.id)) || null;
+  const res = beginToolUseOnCargo('T11', cargo, { spendGameMinutes });
+  if (!res.ok) { toast(res.reason, 'warn'); return; }
+  if (!res.free && typeof onJudgmentAction === 'function') onJudgmentAction('T11');
+  SFX.luminolSpray();
+  if (typeof onRefresh === 'function') onRefresh();
+
+  let phase = 'sprayed';
+  const backdrop = document.createElement('div');
+  backdrop.id = 'modal-luminol';
+  backdrop.className = 'modal-backdrop active';
+  const render = () => {
+    backdrop.innerHTML =
+      '<div class="modal-box" style="max-width:500px;">'
+      + '<div class="modal-head"><span>루미놀 반응 검사 (T11 · ₵6)</span><button id="btn-close-luminol" type="button" style="padding:2px 8px;">✕</button></div>'
+      + '<div class="luminol-stage ' + phase + '">'
+      + (phase === 'dark'
+        ? '<div class="luminol-glow">' + escapeHtml(layer ? layer.content : '반응하는 혈흔·지문이 없습니다.') + '</div>'
+        : '<div class="luminol-paper">' + (phase === 'sprayed' ? '시약 분무 완료 — 조명을 끄면 흔적이 3초간 발광합니다.' : '발광이 사라졌습니다. 발견 흔적은 수첩에 저장되었습니다.') + '</div>')
+      + '</div>'
+      + '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">'
+      + '<button id="btn-luminol-off" type="button" class="btn-primary">' + (phase === 'dark' ? '발광 중…' : '조명 끄기 (3초 발광)') + '</button>'
+      + '</div></div>';
+    backdrop.querySelector('#btn-close-luminol').addEventListener('click', () => backdrop.remove());
+    const offBtn = backdrop.querySelector('#btn-luminol-off');
+    offBtn.disabled = phase === 'dark';
+    offBtn.addEventListener('click', () => {
+      phase = 'dark';
+      SFX.lampOff();
+      if (layer) {
+        revealHiddenLayer(cargo, layer, s, 'T11');
+        const paper = $('cargo-paper');
+        if (paper) paper.querySelectorAll('[data-layer-id="' + layer.id + '"]').forEach(el => el.classList.add('revealed'));
+        toast('루미놀 반응 발견: ' + layer.content + ' (수첩 기록됨)');
+        if (typeof onRefresh === 'function') onRefresh();
+      }
+      render();
+      setTimeout(() => {
+        if (backdrop.parentNode && phase === 'dark') { phase = 'faded'; render(); }
+      }, 3000);
+    });
+  };
+  render();
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.remove(); });
+  document.body.appendChild(backdrop);
+}
+
+function openMirrorModal(cargo, { onJudgmentAction, spendGameMinutes, onRefresh } = {}) {
+  if (typeof document === 'undefined') return;
+  const old = document.getElementById('modal-mirror');
+  if (old) old.remove();
+  const s = runtime.state;
+  const res = beginToolUseOnCargo('T12', cargo, { spendGameMinutes });
+  if (!res.ok) { toast(res.reason, 'warn'); return; }
+  if (!res.free && typeof onJudgmentAction === 'function') onJudgmentAction('T12');
+  SFX.mirrorPlace();
+  if (typeof onRefresh === 'function') onRefresh();
+
+  const layer = (cargo.hiddenLayers || []).find(l => (cargo.toolTriggers || []).some(t => t.tool === 'T12' && t.layerId === l.id)) || null;
+  const rawTxt = (layer && (layer.encoded || layer.content)) || cargo.body;
+  let mirrored = layer ? hasRevealedLayer(cargo, layer.id, s) : false;
+
+  const backdrop = document.createElement('div');
+  backdrop.id = 'modal-mirror';
+  backdrop.className = 'modal-backdrop active';
+  const render = () => {
+    backdrop.innerHTML =
+      '<div class="modal-box" style="max-width:480px;">'
+      + '<div class="modal-head"><span>거울 대조 (T12)</span><button id="btn-close-mirror" type="button" style="padding:2px 8px;">✕</button></div>'
+      + '<div class="mirror-stage">'
+      + '<div class="mirror-text' + (mirrored ? '' : ' flipped') + '">' + escapeHtml(rawTxt) + '</div>'
+      + '</div>'
+      + (mirrored && layer ? '<div class="stencil-result">거울 판독: <strong>' + escapeHtml(layer.content) + '</strong></div>' : '')
+      + '<div style="display:flex;justify-content:flex-end;margin-top:12px;">'
+      + '<button id="btn-mirror-toggle" type="button" class="btn-primary">' + (mirrored ? '거울 치우기' : '거울 세우기') + '</button>'
+      + '</div></div>';
+    backdrop.querySelector('#btn-close-mirror').addEventListener('click', () => backdrop.remove());
+    backdrop.querySelector('#btn-mirror-toggle').addEventListener('click', () => {
+      mirrored = !mirrored;
+      SFX.mirrorPlace();
+      if (mirrored && layer) {
+        const newly = revealHiddenLayer(cargo, layer, s, 'T12');
+        const paper = $('cargo-paper');
+        if (paper) paper.querySelectorAll('[data-layer-id="' + layer.id + '"]').forEach(el => el.classList.add('revealed'));
+        if (newly) toast('거울 발견: ' + layer.content + ' (수첩 기록됨)');
+        if (typeof onRefresh === 'function') onRefresh();
+      }
+      render();
+    });
+  };
+  render();
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.remove(); });
+  document.body.appendChild(backdrop);
+}
+
+function openIodineScaleModal(cargo, { onJudgmentAction, spendGameMinutes, onRefresh, iodineBanned = false, banReason = '' } = {}) {
+  if (typeof document === 'undefined') return;
+  const old = document.getElementById('modal-iodine');
+  if (old) old.remove();
+  const s = runtime.state;
+  const layer = (cargo.hiddenLayers || []).find(l => (cargo.toolTriggers || []).some(t => t.tool === 'T13' && t.layerId === l.id)) || null;
+  const fp = cargo.fingerprintId ? FINGERPRINT_REGISTRY.find(x => x.id === cargo.fingerprintId) : null;
+  const wt = cargo.envelopeWeight || null;
+  let tab = iodineBanned ? 'scale' : 'iodine';
+  let iodineDone = layer ? hasRevealedLayer(cargo, layer.id, s) : false;
+  let weighed = false;
+
+  const backdrop = document.createElement('div');
+  backdrop.id = 'modal-iodine';
+  backdrop.className = 'modal-backdrop active';
+  const render = () => {
+    const iodineBody = iodineBanned
+      ? '<div class="sealed-notice">' + escapeHtml(banReason || '감찰 약품 회수로 요오드 증기가 봉인되었습니다. 저울 탭은 계속 사용 가능합니다.') + '</div>'
+      : ('<div class="hw-msg">' + (iodineDone ? '검출 완료 — 아래 수배 명단과 대조되었습니다.' : '봉투를 요오드 증기 상자에 넣습니다. (₵5 · 5분 · 하루 2회)') + '</div>'
+        + '<div style="text-align:center;margin:10px 0;"><button id="btn-iodine-run" type="button" class="btn-primary">' + (iodineDone ? '검출 완료' : '요오드 지문 검출 실행') + '</button></div>'
+        + (iodineDone && fp
+          ? '<div class="stencil-result">지문 일치: <strong>' + escapeHtml(fp.name) + '</strong> (' + escapeHtml(fp.zone) + ' · ' + escapeHtml(fp.status) + ')</div>'
+          : (iodineDone ? '<div class="hw-msg">수배 명단과 일치하는 지문이 없습니다.</div>' : ''))
+        + '<table class="reg-table" style="margin-top:8px;"><thead><tr><th>이름</th><th>상태</th><th>지문 특징</th></tr></thead><tbody>'
+        + FINGERPRINT_REGISTRY.map(r => '<tr><td><strong>' + escapeHtml(r.name) + '</strong></td><td class="' + (/수배/.test(r.status) ? 'reg-alert' : '') + '">' + escapeHtml(r.status) + '</td><td>' + escapeHtml(r.pattern) + '</td></tr>').join('')
+        + '</tbody></table>');
+
+    const scaleBody =
+      '<div class="hw-msg">저울은 약품이 아니므로 감찰일에도 무료(시간 8분)로 사용 가능합니다.</div>'
+      + '<div style="text-align:center;margin:10px 0;"><button id="btn-scale-weigh" type="button" class="btn-primary">봉투 저울에 올리기 (8분 · 무료)</button></div>'
+      + (weighed
+        ? (wt
+          ? '<div class="' + (Math.abs(wt.actualGrams - wt.declaredGrams) > (wt.toleranceGrams || 2) ? 'sealed-notice' : 'stencil-result') + '">'
+            + '신고 무게: <strong>' + wt.declaredGrams + 'g</strong> · 실제 무게: <strong>' + wt.actualGrams + 'g</strong>'
+            + (Math.abs(wt.actualGrams - wt.declaredGrams) > (wt.toleranceGrams || 2) ? ' — ⚠ 내용물 과다! 이중 봉투·첨부물을 확인하세요.' : ' — 오차 범위 내 정상.')
+            + '</div>'
+          : '<div class="hw-msg">신고 무게와 실제 무게가 일치합니다.</div>')
+        : '');
+
+    backdrop.innerHTML =
+      '<div class="modal-box" style="max-width:560px;">'
+      + '<div class="modal-head"><span>요오드 증기 · 저울 (T13)</span><button id="btn-close-iodine" type="button" style="padding:2px 8px;">✕</button></div>'
+      + '<div class="hw-tabs">'
+      + '<button id="btn-io-tab-io" type="button" class="tray-tab-btn' + (tab === 'iodine' ? ' active' : '') + '">요오드 지문' + (iodineBanned ? ' (봉인)' : '') + '</button>'
+      + '<button id="btn-io-tab-sc" type="button" class="tray-tab-btn' + (tab === 'scale' ? ' active' : '') + '">저울 (무료)</button>'
+      + '</div>'
+      + (tab === 'iodine' ? iodineBody : scaleBody)
+      + '</div>';
+
+    backdrop.querySelector('#btn-close-iodine').addEventListener('click', () => backdrop.remove());
+    backdrop.querySelector('#btn-io-tab-io').addEventListener('click', () => { tab = 'iodine'; render(); });
+    backdrop.querySelector('#btn-io-tab-sc').addEventListener('click', () => { tab = 'scale'; render(); });
+    const ioBtn = backdrop.querySelector('#btn-iodine-run');
+    if (ioBtn) {
+      ioBtn.disabled = iodineDone;
+      ioBtn.addEventListener('click', () => {
+        const res = beginToolUseOnCargo('T13', cargo, { spendGameMinutes });
+        if (!res.ok) { toast(res.reason, 'warn'); return; }
+        if (!res.free && typeof onJudgmentAction === 'function') onJudgmentAction('T13');
+        iodineDone = true;
+        if (layer) {
+          revealHiddenLayer(cargo, layer, s, 'T13');
+          const paper = $('cargo-paper');
+          if (paper) paper.querySelectorAll('[data-layer-id="' + layer.id + '"]').forEach(el => el.classList.add('revealed'));
+          toast('요오드 지문 검출: ' + layer.content + ' (수첩 기록됨)');
+        }
+        if (typeof onRefresh === 'function') onRefresh();
+        render();
+      });
+    }
+    const scBtn = backdrop.querySelector('#btn-scale-weigh');
+    if (scBtn) {
+      scBtn.addEventListener('click', () => {
+        SFX.scaleClink();
+        if (!weighed && typeof spendGameMinutes === 'function') spendGameMinutes(8);
+        weighed = true;
+        if (wt && Math.abs(wt.actualGrams - wt.declaredGrams) > (wt.toleranceGrams || 2)) {
+          toast('저울 이상: 신고 ' + wt.declaredGrams + 'g vs 실제 ' + wt.actualGrams + 'g', 'warn');
+        }
+        if (typeof onRefresh === 'function') onRefresh();
+        render();
+      });
+    }
+  };
+  render();
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.remove(); });
+  document.body.appendChild(backdrop);
+}
+
 export function renderHiddenLayerCueHtml(cargo, s) {
   if (!cargo || !Array.isArray(cargo.hiddenLayers) || !cargo.hiddenLayers.length) return '';
   if (!isOverhaulActive(s)) return '';
@@ -1035,7 +1572,7 @@ export function renderAttachedInsertsHtml(cargo, s) {
   if (!inserts.length) return '';
   const html = inserts.map(layer => {
     const revealed = hasRevealedLayer(cargo, layer.id, s);
-    if (layer.cipher && ['C01', 'C02', 'C04', 'C05'].includes(layer.cipher.type)) {
+    if (layer.cipher && ['C01', 'C02', 'C04', 'C05', 'C06', 'C07'].includes(layer.cipher.type)) {
       return renderCipherPanelHtml(layer, {
         attempts: inv.cipherAttempts[layer.id] || 0,
         revealed
@@ -1114,6 +1651,7 @@ export function bindAttachedInserts(containerEl, cargo, { spendGameMinutes, onJu
         const decoded = shiftChosung(layer.encoded, shiftVal);
         if (decoded === layer.content) {
           revealHiddenLayer(cargo, layer, s, 'CIPHER');
+          recordDecodedCipher('C01');
           toast('자모 암호 해독 완료: ' + layer.content);
         } else {
           SFX.warn();
@@ -1127,6 +1665,7 @@ export function bindAttachedInserts(containerEl, cargo, { spendGameMinutes, onJu
           chargeFirstCipher(layerId);
           if (validateSpacingChoice(layer, Number(b.dataset.c02Idx))) {
             revealHiddenLayer(cargo, layer, s, 'CIPHER');
+            recordDecodedCipher('C02');
             toast('띄어쓰기 암호 해독 완료!');
           } else {
             SFX.warn();
@@ -1150,6 +1689,7 @@ export function bindAttachedInserts(containerEl, cargo, { spendGameMinutes, onJu
         const out = extractNthWords(layer.encoded, layer.cipher.stride || 3);
         if (out === layer.content) {
           revealHiddenLayer(cargo, layer, s, 'CIPHER');
+          recordDecodedCipher('C04');
           toast('보조 암호 해독: ' + out);
         }
         refreshPanel();
@@ -1161,6 +1701,7 @@ export function bindAttachedInserts(containerEl, cargo, { spendGameMinutes, onJu
         const str = [...picked].sort((a, b) => a - b).map(i => words[i]).join(' ');
         if (str === layer.content) {
           revealHiddenLayer(cargo, layer, s, 'CIPHER');
+          recordDecodedCipher('C04');
           toast('보조 암호 해독: ' + str);
         } else {
           SFX.warn();
@@ -1185,6 +1726,7 @@ export function bindAttachedInserts(containerEl, cargo, { spendGameMinutes, onJu
         chargeFirstCipher(layerId);
         if (validateTypoPicks(layer, picked)) {
           revealHiddenLayer(cargo, layer, s, 'CIPHER');
+          recordDecodedCipher('C05');
           toast('오타 암호 해독 완료: ' + layer.content);
         } else {
           SFX.warn();
@@ -1192,6 +1734,102 @@ export function bindAttachedInserts(containerEl, cargo, { spendGameMinutes, onJu
         }
         refreshPanel();
       });
+    } else if (cType === 'C06') {
+      const inp = panel.querySelector('[data-c06-input]');
+      const autoBtn = panel.querySelector('[data-c06-auto]');
+      if (autoBtn) autoBtn.addEventListener('click', () => {
+        const out = decodeBookCipher(BOOK_CIPHER_GUIDE.pages, layer.cipher.refs);
+        if (inp) inp.value = out;
+      });
+      const okBtn = panel.querySelector('[data-c06-confirm]');
+      if (okBtn) okBtn.addEventListener('click', () => {
+        chargeFirstCipher(layerId);
+        const val = String((inp && inp.value) || '').trim();
+        if (val === layer.content) {
+          revealHiddenLayer(cargo, layer, s, 'CIPHER');
+          recordDecodedCipher('C06');
+          toast('책 암호 해독 완료: ' + layer.content);
+        } else {
+          SFX.warn();
+          toast('안내서 쪽-줄-낱말 번호를 다시 확인해 보세요.', 'warn');
+        }
+        refreshPanel();
+      });
+    } else if (cType === 'C07') {
+      const inp = panel.querySelector('[data-c07-input]');
+      const autoBtn = panel.querySelector('[data-c07-auto]');
+      if (autoBtn) autoBtn.addEventListener('click', () => {
+        if (inp) inp.value = decodePunctMorse(layer.encoded);
+      });
+      const okBtn = panel.querySelector('[data-c07-confirm]');
+      if (okBtn) okBtn.addEventListener('click', () => {
+        chargeFirstCipher(layerId);
+        const val = String((inp && inp.value) || '').trim();
+        if (val === layer.content) {
+          revealHiddenLayer(cargo, layer, s, 'CIPHER');
+          recordDecodedCipher('C07');
+          toast('문장부호 모스 해독 완료: ' + layer.content);
+        } else {
+          SFX.warn();
+          toast('쉼표(점)·마침표(선) 표를 다시 대조해 보세요.', 'warn');
+        }
+        refreshPanel();
+      });
     }
+  });
+}
+
+export function renderLateCheckCardHtml(cargo, s) {
+  if (!cargo || !isOverhaulActive(s)) return '';
+  const lcMap = runtime.LATE_CHECKS && runtime.LATE_CHECKS.checks;
+  const chk = lcMap && lcMap[cargo.id];
+  if (!chk) return '';
+  const inv = ensureInvestigationState(s);
+  const done = inv.lateChecksDone && inv.lateChecksDone[cargo.id];
+  return '<div class="late-check-card' + (done ? ' done' : '') + '" data-late-check-id="' + escapeHtml(cargo.id) + '">'
+    + '<div class="late-check-head"><span>무료 대조 카드 · ' + escapeHtml(chk.label) + '</span>'
+    + '<span class="late-check-tag">' + (done ? '기록 완료' : '판정 무관') + '</span></div>'
+    + '<div class="late-check-body">' + escapeHtml(chk.cardText) + '</div>'
+    + (done
+      ? '<div class="late-check-note">' + escapeHtml(chk.storyNote) + '</div>'
+      : '<div class="late-check-actions">'
+        + '<button type="button" class="cipher-btn" data-lc-action="match">일치 확인</button>'
+        + '<button type="button" class="cipher-btn" data-lc-action="request">확인 요청 (불일치)</button>'
+        + '</div>')
+    + '</div>';
+}
+
+export function bindLateCheckCard(containerEl, cargo, { onRefresh } = {}) {
+  if (!containerEl || !cargo) return;
+  const card = containerEl.querySelector('.late-check-card[data-late-check-id="' + cargo.id + '"]');
+  if (!card) return;
+  const lcMap = runtime.LATE_CHECKS && runtime.LATE_CHECKS.checks;
+  const chk = lcMap && lcMap[cargo.id];
+  if (!chk) return;
+  const s = runtime.state;
+  const inv = ensureInvestigationState(s);
+  card.querySelectorAll('[data-lc-action]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const act = btn.dataset.lcAction;
+      const guessedMatch = act === 'match';
+      const right = guessedMatch === !!chk.match;
+      if (!inv.lateChecksDone) inv.lateChecksDone = {};
+      inv.lateChecksDone[cargo.id] = { action: act, correct: right };
+      if (!inv.notebook.some(n => n.layerId === 'LATE-' + cargo.id)) {
+        inv.notebook.push({
+          day: s.day,
+          cargoId: cargo.id,
+          tool: 'LATE',
+          layerId: 'LATE-' + cargo.id,
+          content: chk.storyNote,
+          cue: chk.label
+        });
+      }
+      SFX.handwritingFlip();
+      saveProgress();
+      toast(right ? ('대조 확인 완료: ' + chk.storyNote) : ('기록 완료 (실제: ' + (chk.match ? '일치' : '불일치') + ') · ' + chk.storyNote));
+      card.outerHTML = renderLateCheckCardHtml(cargo, s);
+      if (typeof onRefresh === 'function') onRefresh();
+    });
   });
 }

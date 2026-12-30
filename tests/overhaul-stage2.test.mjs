@@ -71,15 +71,16 @@ test('All 12 ES modules form an acyclic dependency graph (ciphers.js pure)', () 
     visited.add(node);
   }
   jsFiles.forEach(dfs);
-  assert.deepEqual(graph['ciphers.js'], ['logic.js']);
+  assert.deepEqual(graph['ciphers.js'].sort(), ['config.js', 'logic.js']);
 });
 
-test('All 321 untouched cargos and all 48 memory/dilemma cargo bodies match dd7b6fe verbatim', () => {
+test('All 314 untouched cargos and all 48 memory/dilemma cargo bodies match dd7b6fe verbatim', () => {
   const gitBin = process.platform === 'win32' ? 'C:\\Program Files\\Git\\mingw64\\bin\\git.exe' : 'git';
   const allowedTargets = new Set([
     'D2-4', 'D3-3', 'D4-7', 'D6-3', 'D7-6',
     'D10-5', 'D12-11', 'D13-10', 'D14-6', 'D15-10',
-    'D16-8', 'D17-9', 'D19-4', 'D20-9'
+    'D16-8', 'D17-9', 'D19-4', 'D20-9',
+    'D21-8', 'D22-3', 'D24-12', 'D25-12', 'D26-11', 'D27-6', 'D29-3'
   ]);
   let untouched = 0;
   let memDil = 0;
@@ -134,8 +135,10 @@ test('Stage 2 timing tuning (D1 12:00, D2 13:00, D3 14:00, D4~D20 standard) and 
   assert.equal(logic.getShiftMsPerMin(), 420);
 
   runtime.state = createFreshState(21);
-  assert.equal(logic.isOverhaulActive(), false);
+  assert.equal(logic.isOverhaulActive(), true);
   assert.equal(logic.getShiftMaxMins(21), 600);
+  runtime.state.settings.d3Overhaul = false;
+  assert.equal(logic.isOverhaulActive(), false);
 });
 
 test('Tools T01~T08 unlock cumulatively and enforce D9 flavor, D15 UV ban, D19 14:00 candle ban', () => {
@@ -261,9 +264,9 @@ test('D9+ handwriting default archive & resetDayState preservation', () => {
   assert.ok(runtime.state.investigation.handwritingArchive.some(a => a.handwritingId === 'hw_deungbul'));
 });
 
-test('All 24 Stage 1+2 portraits x 3 moods (72 WebP) exist and citizen share <= 15%', () => {
+test('All 28 Stage 1+2+3 portraits x 3 moods (84 WebP) exist and citizen share <= 15%', () => {
   const keys = Object.keys(config.PORTRAIT_EXPRESSIONS);
-  assert.equal(keys.length, 24);
+  assert.equal(keys.length, 28);
   for (const k of keys) {
     for (const mood of ['normal', 'relieved', 'angry']) {
       const rel = config.PORTRAIT_EXPRESSIONS[k][mood];
@@ -292,10 +295,10 @@ test('All 24 Stage 1+2 portraits x 3 moods (72 WebP) exist and citizen share <= 
   }
 });
 
-test('All 30 SFX WAV assets exist and Stage 2 SFX methods are Node-safe', () => {
+test('All 38 SFX WAV assets exist and Stage 2 SFX methods are Node-safe', () => {
   const sfxDir = path.join(root, 'assets/sfx');
   const wavs = fs.readdirSync(sfxDir).filter(f => f.endsWith('.wav'));
-  assert.equal(wavs.length, 30, `Expected 30 WAV files, found ${wavs.length}`);
+  assert.equal(wavs.length, 38, `Expected 38 WAV files, found ${wavs.length}`);
   SFX.preloadStage2();
   SFX.magnifierSlide();
   SFX.stencilPlace();

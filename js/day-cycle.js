@@ -7,6 +7,7 @@ import {
   BREAKDOWN_DAYS,
   SURGE_DAYS,
   ENDINGS_CATALOG,
+  EXTRA_ENDINGS_META,
   TIMELINE_BRANCHES
 } from './config.js';
 import { SFX } from './sfx.js';
@@ -49,11 +50,19 @@ import {
   unseenEndingsCount,
   isNonRedactAllCorrect,
   isPerfectDayForRecovery,
-  SEOYEON_D2_NOTE
+  SEOYEON_D2_NOTE,
+  isEmergencyVoucherAllowed,
+  didPayAllRequiredToday,
+  getWinterGoalProgress,
+  getWinterMilestoneLine,
+  evaluateExtraEndings,
+  buildThreadSummarySlide,
+  buildD30TrackingSummary
 } from './logic.js';
 import { $, showScreen, toast, applySettings, renderAlignmentDashboard, renderTitleProgress, confirmModal, setToastInlineSettlement } from './ui-hud.js';
 import { playCutscene, getEveningCutscene, renderTypedDialogue, closeCutscene } from './cutscene.js';
-import { initDayTools, applyHiddenLayerOutcome } from './inspection.js';
+import { initDayTools, ensureInvestigationState, applyHiddenLayerOutcome, disarmActiveTool } from './inspection.js';
+import { evaluateAchievements } from './achievements.js';
 
 export function addWarning(reason) {
   const s = runtime.state;
@@ -266,7 +275,9 @@ export function startDayMorning(dayNum) {
   const hlEl = $('newspaper-headline');
   if (newsEl && hlEl) {
     const hl = getMorningHeadline(dayNum);
-    const evLine = (!s.sliceMode && isD3OverhaulActive(Object.assign({}, s, { day: dayNum - 1 }))) ? getNextMorningNews(dayNum, s.flags) : '';
+    const prevEvLine = (!s.sliceMode && isD3OverhaulActive(Object.assign({}, s, { day: dayNum - 1 }))) ? getNextMorningNews(dayNum, s.flags) : '';
+    const d30SummaryLine = (dayNum === 30 && !s.sliceMode) ? buildD30TrackingSummary(s.flags) : '';
+    const evLine = [prevEvLine, d30SummaryLine].filter(Boolean).join(' / ');
     newsEl.style.display = (hl || evLine) ? 'block' : 'none';
     if (hl) hlEl.textContent = hl;
     let subEl = document.getElementById('newspaper-subline');
@@ -306,6 +317,21 @@ export function startDayMorning(dayNum) {
     noticeList.map(it => '<div class="notice-section">' + escapeHtml(it) + '</div>').join('') +
     (dObj.noticeExamples ? '<div class="notice-example">' + escapeHtml(dObj.noticeExamples) + '</div>' : '') +
     '<div style="font-size:0.84rem;color:#534D42;margin-top:8px;">오늘 대기열: ' + dObj.cargos.length + '건 · 근무 시간: 오전 8:00 ~ ' + formatClock12(getShiftMaxMins(dayNum)) + ' (위쪽 시계는 현재 시각입니다. 남은 시간이 아닙니다.)</div>';
+
+  // GDD §6.4: 후반 단순 통과 화물 무료 대조 카드 안내
+  const lcNote = runtime.LATE_CHECKS && runtime.LATE_CHECKS.morningNotes && runtime.LATE_CHECKS.morningNotes[String(dayNum)];
+  if (lcNote && isD3OverhaulActive(s)) {
+    $('notice-body').innerHTML += '<div class="notice-section morning-late-check">' + escapeHtml(lcNote) + '</div>';
+  }
+
+  // GDD §6.3: 비상 보급권 (D25+, 잔고 부족 시 캠페인 1회, 엄격 난이도 제외)
+  const inv = ensureInvestigationState(s);
+  if (dayNum >= 25 && isEmergencyVoucherAllowed(s) && s.credits < 6 && !inv.emergencyVoucherGranted) {
+    inv.emergencyVoucherGranted = true;
+    inv.emergencyVoucherAvailable = true;
+    $('notice-body').innerHTML += '<div class="notice-section" style="border-color:#0284C7;color:#0C4A6E;font-weight:700;">[비상 보급권 지급] 잔고가 약품값보다 적어 조사 수첩용 약품(루미놀 또는 요오드) 1회 무료 보급권이 지급되었습니다. (생활비 대체 불가)</div>';
+    saveProgress();
+  }
 
   // 13차 P1-1: 의심(S)이 70 이상이면 구제(자수 소명서)의 존재를 아침 공문에 한 번만 알린다.
   // 구제는 정산 화면 작은 글씨로만 설명되어 있어, 모르는 플레이어는 감사로 죽기까지 그 존재를 모른다.
@@ -572,6 +598,9 @@ export function openSettlement() {
     + (resBonus > 0 ? '<div class="settle-line"><span>레지스탕스 사례금</span><span>+₵' + resBonus + '</span></div>' : '')
     + (milestoneBonus > 0 ? '<div class="settle-line"><span>이정표 달성 축하금 (' + newMilestones.map(m => m.label).join(', ') + ')</span><span>+₵' + milestoneBonus + '</span></div>' : '')
     + '<div class="settle-line ' + (s.dayFines > 0 ? 'neg' : '') + '"><span>' + warnLabel + '</span><span>' + (s.dayFines > 0 ? '-₵' + s.dayFines : '₵0') + '</span></div>'
+    + (((s.investigation && s.investigation.chemSpentToday) || 0) > 0
+      ? '<div class="settle-line chem-note"><span>약품 비용 (루미놀·요오드 · 즉시 차감 완료)</span><span>−₵' + s.investigation.chemSpentToday + '</span></div>'
+      : '')
     + '<div class="settle-line total"><span>오늘 순수입</span><span>+₵' + income + '</span></div>';
 
   const sClue = s.S >= 70 ? '※ 집 앞에 낯선 차가 세워져 있다.' : (s.S >= 50 ? '※ 감찰관이 창구 앞에서 한참을 멈춰 서 있었다.' : (s.S >= 30 ? '※ 퇴근길, 국장이 당신을 한 번 더 오래 쳐다보았다.' : ''));
@@ -748,6 +777,28 @@ export function renderSettleExpenses() {
   const previewFam = s.familyGone ? '윤희·하람 떠남' : (nextFoodMissed >= 3 ? '윤희·하람 귀가 예정' : (nextFoodMissed === 2 ? '허약' : (nextFoodMissed === 1 ? '배고픔' : '보통')));
   const previewMed = s.seoyeonHealth === '사망' ? '사망' : (dr.medCost > 0 && !dr.payMed ? (s.medMissed >= 2 ? '사망 위험' : (s.medMissed === 1 ? '위독' : '아픔')) : s.seoyeonHealth);
   $('settle-family').textContent = '가족 상태 예상: 윤희·하람 ' + previewFam + ' / 서연 ' + previewMed;
+  const famBar = $('settle-family');
+  if (famBar && famBar.parentNode) {
+    let wgEl = document.getElementById('settle-winter-goal');
+    if (!wgEl) {
+      wgEl = document.createElement('div');
+      wgEl.id = 'settle-winter-goal';
+      wgEl.className = 'settle-winter-goal';
+      famBar.parentNode.insertBefore(wgEl, famBar);
+    }
+    const willPayAll = didPayAllRequiredToday(dr, dr);
+    const wg = getWinterGoalProgress(s);
+    const nextDays = Math.min(30, wg.days + (willPayAll ? 1 : 0));
+    const paidToday = calcSettleTotalCost();
+    const tmCosts = s.day < 30 ? calculateDailyCosts(s.day + 1, previewMed, s.medExempt, s.coldMedDue) : null;
+    const tmSum = tmCosts ? (tmCosts.rentCost + tmCosts.foodCost + tmCosts.heatCost + tmCosts.medCost + tmCosts.coldCost) : 0;
+    const msLine = getWinterMilestoneLine(s.day, nextDays);
+    wgEl.innerHTML =
+      '<div class="swg-head"><span>우리 집 겨울나기: ' + nextDays + '/30일' + (willPayAll ? ' (+1일)' : '') + '</span>'
+      + '<span>오늘 지출 ₵' + paidToday + (tmCosts ? (' · 내일 예상 ₵' + tmSum) : '') + '</span></div>'
+      + '<div class="winter-bar wide"><span class="winter-bar-fill" style="width:' + Math.round((nextDays / 30) * 100) + '%"></span></div>'
+      + (msLine ? '<div class="swg-ms">' + escapeHtml(msLine) + '</div>' : '');
+  }
 }
 
 export function confirmSettlement() {
@@ -771,6 +822,9 @@ export function confirmSettlement() {
   s.rentMissed = dr.payRent ? 0 : s.rentMissed + 1;
   s.foodMissed = dr.payFood ? 0 : s.foodMissed + 1;
   if (s.foodMissed >= 3) s.familyGone = true;
+  if (didPayAllRequiredToday(dr, dr)) s.winterGoalDays = Math.min(30, (s.winterGoalDays || 0) + 1);
+  if (dr.medCost > 0 && !dr.payMed) s.medEverMissed = true;
+  evaluateAchievements('settle', { state: s, allCorrect: !!(s.prevDayStats && s.prevDayStats.allCorrect) });
 
   if (dr.heatCost > 0) {
     s.heatMissed = dr.payHeat ? 0 : s.heatMissed + 1;
@@ -1318,16 +1372,51 @@ export function proceedFromEvening() {
   startDayMorning(runtime.state.day + 1);
 }
 
-export function showEnding(badge, title, desc) {
+function openExtraEndingOverlay(id) {
+  const meta = EXTRA_ENDINGS_META[id];
+  if (!meta || typeof document === 'undefined') return;
+  saveUnlockedEnding(meta.id, meta.title, meta.desc);
+  evaluateAchievements('extraEnding', { state: runtime.state, id: meta.id });
+  const old = document.getElementById('modal-extra-ending');
+  if (old) old.remove();
+  const backdrop = document.createElement('div');
+  backdrop.id = 'modal-extra-ending';
+  backdrop.className = 'modal-backdrop active';
+  backdrop.innerHTML =
+    '<div class="modal-box extra-ending-box" style="max-width:560px;text-align:center;">'
+    + '<div class="title-badge" style="margin-bottom:10px;">추가 결말 · ' + escapeHtml(meta.id) + '</div>'
+    + '<h3 style="font-family:var(--font-serif);font-size:1.6rem;color:#F4B942;margin-bottom:12px;">' + escapeHtml(meta.title) + '</h3>'
+    + '<p style="font-family:var(--font-serif);line-height:1.85;color:#EEF1EC;margin-bottom:16px;">' + escapeHtml(meta.desc) + '</p>'
+    + '<button id="btn-close-extra-ending" type="button" class="btn-primary">앨범에 기록하고 닫기</button>'
+    + '</div>';
+  document.body.appendChild(backdrop);
+  backdrop.querySelector('#btn-close-extra-ending').addEventListener('click', () => backdrop.remove());
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.remove(); });
+}
+
+export function showEnding(badge, title, desc, opts = {}) {
   const s = runtime.state;
+  closeCutscene();
+  disarmActiveTool();
+  if ($('modal-revision')) $('modal-revision').classList.remove('active');
+  s.revisionOpen = false;
+  if (typeof document !== 'undefined') {
+    ['modal-notebook', 'modal-stencil', 'modal-handwriting', 'modal-slang', 'modal-ruler', 'modal-backlight', 'modal-luminol', 'modal-mirror', 'modal-iodine'].forEach(mid => {
+      const el = document.getElementById(mid);
+      if (el) el.remove();
+    });
+  }
   // 14차 P2-8: 엔딩 화면에서는 앰비언스를 멈춘다.
   SFX.stopAmbience();
   // 14차 P2-7: 엔딩 카드 복사 버튼이 쓸 마지막 엔딩 정보를 저장한다.
   s._lastEnding = { badge, title };
   if (ENDINGS_CATALOG.some(([id]) => id === badge)) saveUnlockedEnding(badge, title, desc);
+  const finalChoice = opts.finalChoice || s.finalDecisionChoice || null;
+  evaluateAchievements('ending', { state: s, badge, isFinalDecision: !!finalChoice });
   $('ending-badge').textContent = badge;
   $('ending-title').textContent = title;
-  $('ending-desc').textContent = desc;
+  const winterEpi = (s.winterGoalDays || 0) >= 30 ? '\n\n[우리 집 겨울나기 완수: 30일 내내 집의 불빛을 지켜냈다.]' : '';
+  $('ending-desc').textContent = desc + winterEpi;
   const avgQ = s.editPs.length >= 5 ? Math.round(s.editPs.reduce((a, b) => a + b, 0) / s.editPs.length) : 0;
   const callbacks = buildEndingCallbacks();
   const driftSorted = Object.entries(s.driftWords || {}).sort((a, b) => (b[1].count || 0) - (a[1].count || 0));
@@ -1352,14 +1441,38 @@ export function showEnding(badge, title, desc) {
     : '';
   // 17차 §3-4 #4 / §4-3 #3: 아직 보지 못한 엔딩 개수. 현재 엔딩은 위에서 이미 해금 저장됐다.
   const unseenCnt = unseenEndingsCount(ENDINGS_CATALOG, runtime.unlockedEndings);
+  const isEarlyEnd = ['E-01', 'E-02', 'E-03', 'E-04', 'E-05'].includes(badge);
+  let extraHtml = '';
+  if (!isEarlyEnd && finalChoice) {
+    const ext = evaluateExtraEndings(s, finalChoice);
+    if (ext.unlocked.length > 0) {
+      extraHtml = '<div id="extra-ending-bar" class="extra-ending-bar">'
+        + '<div class="ending-cb-title">[추가 결말 해금 — ' + ext.unlocked.join(' · ') + ']</div>'
+        + (ext.unlocked.length === 2
+          ? '<div style="font-size:0.8rem;color:#CBD5E1;margin-bottom:6px;">두 추가 결말을 모두 충족했습니다. 먼저 볼 장면을 고르세요. (나머지도 이어서 감상 가능)</div>'
+          : '')
+        + '<div class="extra-ending-btns">'
+        + ext.unlocked.map(id => '<button type="button" class="btn-primary" data-extra-id="' + id + '">' + id + ' 「' + escapeHtml(EXTRA_ENDINGS_META[id].title) + '」 보기</button>').join('')
+        + '</div></div>';
+    } else {
+      extraHtml = '<div id="thread-summary-slide" class="extra-ending-bar">'
+        + '<div class="ending-cb-title">[다섯 사건 줄기 요약]</div>'
+        + buildThreadSummarySlide(s).map(ln => '<div style="font-size:0.82rem;">• ' + escapeHtml(ln) + '</div>').join('')
+        + '</div>';
+    }
+  }
   $('ending-stats').innerHTML =
     '<div>도달 일차: <strong>D' + s.day + '</strong> · 잔고: <strong>₵' + s.credits + '</strong> · 평정: <strong>' + s.rating + '</strong></div>'
     + '<div>원문 복원(M): <strong>' + s.M + '</strong> · 은유 복원(E): <strong>' + s.E + '</strong> · 평균 보존율(Q): <strong>' + avgQ + '%</strong></div>'
     + '<div>누적 복원 사전: <strong>' + Object.keys(runtime.persistentDict).length + '건</strong> · 일반 선처 통과: <strong>' + (s.totalMercyPassed || 0) + '건</strong> · 최다 대체어: <strong>' + topDriftTxt + '</strong></div>'
     + '<div>아직 보지 못한 엔딩: <strong>' + unseenCnt + '개</strong> (전체 ' + ENDINGS_CATALOG.length + '개 중 ' + (ENDINGS_CATALOG.length - unseenCnt) + '개 달성)</div>'
+    + extraHtml
     + d30SettleHtml
     + cbHtml
     + d30ReviewHtml;
+  $('ending-stats').querySelectorAll('[data-extra-id]').forEach(btn => {
+    btn.addEventListener('click', () => openExtraEndingOverlay(btn.dataset.extraId));
+  });
   showScreen('screen-ending');
 }
 
@@ -1449,7 +1562,7 @@ export function openTimelineModal() {
   });
 
   const unlockedCnt = ENDINGS_CATALOG.filter(([id]) => runtime.unlockedEndings[id]).length;
-  $('ending-album-title').textContent = '해금된 엔딩 (' + unlockedCnt + '/20)';
+  $('ending-album-title').textContent = '해금된 엔딩 (' + unlockedCnt + '/' + ENDINGS_CATALOG.length + ')';
   $('ending-grid').innerHTML = ENDINGS_CATALOG.map(([id, name, hint]) => {
     const got = runtime.unlockedEndings[id];
     return '<div class="ending-tile ' + (got ? 'unlocked' : '') + '">'

@@ -8,6 +8,8 @@ import {
   CITIZEN_PORTRAIT_KEYS,
   CITIZEN_VISITOR_HINTS,
   PORTRAIT_EXPRESSIONS,
+  DIFFICULTY_SPECS,
+  EXTRA_ENDINGS_META,
   REVISION_FALLBACK_TIME,
   GENERIC_GREETING_ALTS,
   getMeterSpec
@@ -16,7 +18,7 @@ import { runtime } from './state.js';
 
 export function isOverhaulActive(st) {
   const s = st || runtime.state;
-  if (!s || !s.day || s.day < 1 || s.day > 20) return false;
+  if (!s || !s.day || s.day < 1 || s.day > 30) return false;
   if (s.day === 3 && s.sliceMode === 'd3-classic') return false;
   if (s.settings && s.settings.d3Overhaul === false) return false;
   return true;
@@ -156,7 +158,7 @@ export function escapeHtml(str) {
 
 export function getShiftMaxMins(dayNum) {
   const d = dayNum || runtime.state.day || 1;
-  if (d >= 1 && d <= 20 && isOverhaulActive(Object.assign({}, runtime.state, { day: d }))) {
+  if (d >= 1 && d <= 30 && isOverhaulActive(Object.assign({}, runtime.state, { day: d }))) {
     const dObj = runtime.DAYS_DATA && runtime.DAYS_DATA[d];
     if (dObj && typeof dObj.shiftEnd === 'string') {
       const m = dObj.shiftEnd.match(/(\d{1,2}):(\d{2})/);
@@ -1124,4 +1126,117 @@ export function computeD30Settlement(s, dayData) {
     income, costs, paid, paidTotal,
     net: income - paidTotal
   };
+}
+
+// --- GDD v5 Stage 3: Difficulty, Winter Goal, Extra Endings (X1/X2) & D30 Tracking ---
+
+export function getDifficulty(st) {
+  const s = st || runtime.state;
+  const id = (s && s.difficulty) || 'normal';
+  return DIFFICULTY_SPECS[id] ? id : 'normal';
+}
+
+export function canChangeDifficultyInCampaign(cur, next) {
+  const cs = DIFFICULTY_SPECS[cur] || DIFFICULTY_SPECS.normal;
+  const ns = DIFFICULTY_SPECS[next];
+  if (!ns) return false;
+  return ns.rank <= cs.rank;
+}
+
+export function getUvDailyUses(st) {
+  const spec = DIFFICULTY_SPECS[getDifficulty(st)];
+  return spec ? spec.uvDailyUses : 3;
+}
+
+export function isEmergencyVoucherAllowed(st) {
+  const spec = DIFFICULTY_SPECS[getDifficulty(st)];
+  return spec ? !!spec.allowEmergencyVoucher : true;
+}
+
+export function didPayAllRequiredToday(costs, draft) {
+  if (!costs || !draft) return false;
+  const c = costs;
+  const needRent = (c.rentCost || 0) > 0;
+  const needFood = (c.foodCost || 0) > 0;
+  const needHeat = (c.heatCost || 0) > 0;
+  const needMed = (c.medCost || 0) > 0;
+  return (!needRent || !!draft.payRent)
+    && (!needFood || !!draft.payFood)
+    && (!needHeat || !!draft.payHeat)
+    && (!needMed || !!draft.payMed);
+}
+
+export function getWinterGoalProgress(st) {
+  const s = st || runtime.state;
+  const days = Math.max(0, Math.min(30, Number((s && s.winterGoalDays) || 0)));
+  const curDay = Math.max(1, Math.min(30, Number((s && s.day) || 1)));
+  return {
+    days,
+    total: 30,
+    remaining: Math.max(0, 30 - curDay),
+    pct: Math.round((days / 30) * 100)
+  };
+}
+
+export function getWinterMilestoneLine(day, daysPaid) {
+  if (day === 10) return '겨울나기 중간 점검(D10): ' + daysPaid + '/30일 달성. 남은 20일도 집의 불빛을 지키세요.';
+  if (day === 20) return '겨울나기 중간 점검(D20): ' + daysPaid + '/30일 달성. 마지막 열흘이 가장 춥습니다.';
+  if (day >= 30 && daysPaid >= 30) return '우리 집 겨울나기 완수! (30/30일 모든 생계비 납부)';
+  return '';
+}
+
+export function evaluateExtraEndings(st, finalChoice) {
+  const s = st || runtime.state;
+  const f = (s && s.flags) || {};
+  const isFinal = ['A', 'B', 'C', 'D'].includes(finalChoice);
+  if (!isFinal) {
+    return { x1: false, x2: false, unlocked: [], meta: EXTRA_ENDINGS_META };
+  }
+  const arsonCount = Number(f['방화.적발수'] || 0);
+  const x1 = !!f['가족진실']
+    && !!f['조사.D18-N1.ir']
+    && arsonCount >= 2
+    && !f['사전연락망.신고']
+    && (finalChoice === 'B' || finalChoice === 'D')
+    && Number(s.S || 0) < 70;
+
+  const ghostIds = ['D8-N1', 'D9-N1', 'D13-N1', 'D20-N1', 'D26-N1'];
+  const ghostDelivered = ghostIds.filter(id => !!f['등불.' + id + '.전달']).length;
+  const x2 = ghostDelivered >= 2
+    && !!f['조사.D20-N1.handwriting']
+    && !!f['등불.D26-N1.전달']
+    && !f['등불.체포'];
+
+  const unlocked = [];
+  if (x1) unlocked.push('X1');
+  if (x2) unlocked.push('X2');
+  return { x1, x2, unlocked, arsonCount, ghostDelivered, meta: EXTRA_ENDINGS_META };
+}
+
+export function buildThreadSummarySlide(st) {
+  const s = st || runtime.state;
+  const f = (s && s.flags) || {};
+  const ghostIds = ['D8-N1', 'D9-N1', 'D13-N1', 'D20-N1', 'D26-N1'];
+  const ghostDelivered = ghostIds.filter(id => !!f['등불.' + id + '.전달']).length;
+  const arsonCount = Number(f['방화.적발수'] || 0);
+  return [
+    '방화범 차무경 추적: 방화 예고 적발 ' + arsonCount + '/5건' + (f['방화.D28-N1.적발'] ? ' (체포)' : ''),
+    '대필가 「등불」: 유족 전달 ' + ghostDelivered + '/5건' + (f['등불.체포'] ? ' (체포)' : ''),
+    '「사전」 연락망: 보호 ' + Number(f['사전연락망.보호수'] || 0) + '건' + (f['사전연락망.신고'] ? ' · 신고 이력 있음' : ''),
+    '전임자 윤해원 기록: ' + (f['조사.D18-N1.ir'] ? '일지 사본 확인 완료' : '미확인'),
+    '서연의 마지막 편지 뒷면: ' + (f['가족진실'] ? '진실 확인 완료' : '봉인된 채 남음')
+  ];
+}
+
+export function buildD30TrackingSummary(flags) {
+  const f = flags || {};
+  const fires = ['D4', 'D11', 'D18', 'D25'].filter(d => f['방화.' + d] === '발생').length;
+  const thwarted = Number(f['방화.적발수'] || 0);
+  const parts = ['방화 적발 ' + thwarted + '건'];
+  if (fires > 0) parts.push('화재 발생 ' + fires + '건');
+  if (f['방화.D28-N1.적발']) parts.push('차무경 체포');
+  if (f['등불.체포']) parts.push('대필가 등불 체포');
+  if (f['사전연락망.신고']) parts.push('지하 연락망 일부 적발');
+  // GDD §5.5: 미발견 D29-3 뒷면 진실은 D30 아침 신문에서 절대 공개하지 않는다.
+  return '30일 추적 결산: ' + parts.join(' · ');
 }

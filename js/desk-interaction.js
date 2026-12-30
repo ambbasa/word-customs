@@ -5,6 +5,7 @@ import { runtime } from './state.js';
 import { isD3OverhaulActive } from './logic.js';
 import { $ } from './ui-hud.js';
 import { disarmUvTool } from './inspection.js';
+import { recordDraggedStamp } from './achievements.js';
 
 // GDD v5 Stage 1 — 도장 Pointer Events 드래그·내려찍기·클릭/키보드 대체 조작 모듈.
 // 의존 방향: config / sfx / state / logic / ui-hud / inspection 만 참조 (순환 참조 0).
@@ -167,6 +168,7 @@ export function initStampInteractions(callbacks) {
         (e.clientX - rect.left) / rect.width,
         (e.clientY - rect.top) / rect.height
       );
+      recordDraggedStamp(kind);
       const fn = getCallbackForKind(kind);
       if (typeof fn === 'function') fn();
     });

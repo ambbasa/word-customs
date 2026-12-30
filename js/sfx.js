@@ -30,7 +30,15 @@ const SFX_FILES = Object.freeze({
   slang_page: 'assets/sfx/slang_page.wav',
   ruler_slide: 'assets/sfx/ruler_slide.wav',
   ir_hum: 'assets/sfx/ir_hum.wav',
-  inspector_steps: 'assets/sfx/inspector_steps.wav'
+  inspector_steps: 'assets/sfx/inspector_steps.wav',
+  backlight_switch: 'assets/sfx/backlight_switch.wav',
+  pencil_rub: 'assets/sfx/pencil_rub.wav',
+  paper_tear: 'assets/sfx/paper_tear.wav',
+  luminol_spray: 'assets/sfx/luminol_spray.wav',
+  lamp_off: 'assets/sfx/lamp_off.wav',
+  mirror_place: 'assets/sfx/mirror_place.wav',
+  scale_clink: 'assets/sfx/scale_clink.wav',
+  steam_hiss: 'assets/sfx/steam_hiss.wav'
 });
 
 export const SFX = {
@@ -92,6 +100,9 @@ export const SFX = {
     Object.keys(SFX_FILES).forEach(k => { void this._loadBuffer(k); });
   },
   preloadStage2() {
+    this.preloadStage1();
+  },
+  preloadStage3() {
     this.preloadStage1();
   },
 
@@ -298,6 +309,30 @@ export const SFX = {
   },
   inspectorSteps() {
     this._playSample('inspector_steps', 0.65, { channel: 'ambience', fallback: () => this.tone(110, 0.14, 'triangle', 0.05) });
+  },
+  backlightSwitch() {
+    this._playSample('backlight_switch', 0.62, { fallback: () => this.tone(540, 0.08, 'triangle', 0.05) });
+  },
+  pencilRub() {
+    this._playSample('pencil_rub', 0.62, { fallback: () => this.paper() });
+  },
+  paperTear() {
+    this._playSample('paper_tear', 0.72, { fallback: () => this.warn() });
+  },
+  luminolSpray() {
+    this._playSample('luminol_spray', 0.64, { fallback: () => this.tone(860, 0.09, 'sine', 0.03) });
+  },
+  lampOff() {
+    this._playSample('lamp_off', 0.62, { fallback: () => this.tone(240, 0.08, 'triangle', 0.04) });
+  },
+  mirrorPlace() {
+    this._playSample('mirror_place', 0.60, { fallback: () => this.tone(1280, 0.08, 'sine', 0.035) });
+  },
+  scaleClink() {
+    this._playSample('scale_clink', 0.60, { fallback: () => this.tone(1480, 0.09, 'triangle', 0.04) });
+  },
+  steamHiss() {
+    this._playSample('steam_hiss', 0.56, { fallback: () => this.tone(420, 0.12, 'sawtooth', 0.025) });
   },
   meterResult(displayedVal) {
     this.tone(110, 0.16, 'sawtooth', 0.03);

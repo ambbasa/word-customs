@@ -1,6 +1,6 @@
 'use strict';
 
-import { GAME_CONFIG, STORAGE_KEYS } from './config.js';
+import { GAME_CONFIG, STORAGE_KEYS, DIFFICULTY_SPECS } from './config.js';
 import { SFX } from './sfx.js';
 import {
   runtime,
@@ -10,7 +10,7 @@ import {
   loadProgress,
   isSaveCorrupted
 } from './state.js';
-import { getShiftMaxMins, isLinguistActive, isD3OverhaulActive, escapeHtml } from './logic.js';
+import { getShiftMaxMins, isLinguistActive, isD3OverhaulActive, escapeHtml, getDifficulty, canChangeDifficultyInCampaign } from './logic.js';
 import {
   $,
   toast,
@@ -26,6 +26,7 @@ import {
 } from './ui-hud.js';
 import { isUvArmed, getActiveTool, disarmActiveTool, disarmUvTool } from './inspection.js';
 import { shouldSuppressStampClick } from './desk-interaction.js';
+import { openAchievementsModal, getUnlockedAchievementCount, setAchievementToast } from './achievements.js';
 import {
   playIntro,
   stopIntro,
@@ -94,13 +95,14 @@ async function bootStages() {
   };
   setLoading(true);
   try {
-    const [buildSrc, lexSrc, engSrc, adpSrc, koSrc, enSrc, ...dayResponses] = await Promise.all([
+    const [buildSrc, lexSrc, engSrc, adpSrc, koSrc, enSrc, lateChecksObj, ...dayResponses] = await Promise.all([
       fetch('stages/tools/build-data.js').then(r => { if (!r.ok) throw new Error('build-data'); return r.text(); }),
       fetch('stages/tools/lexicon.js').then(r => { if (!r.ok) throw new Error('lexicon.js'); return r.text(); }),
       fetch('stages/tools/engine.js').then(r => { if (!r.ok) throw new Error('engine.js'); return r.text(); }),
       fetch('stages/locales/adapter.js').then(r => { if (!r.ok) throw new Error('adapter.js'); return r.text(); }),
       fetch('stages/locales/ko-KR.js').then(r => { if (!r.ok) throw new Error('ko-KR.js'); return r.text(); }),
       fetch('stages/locales/en-US.js').then(r => { if (!r.ok) throw new Error('en-US.js'); return r.text(); }),
+      fetch('stages/late-checks.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})),
       ...Array.from({ length: 30 }, (_, i) => {
         const fn = 'stages/days/D' + String(i + 1).padStart(2, '0') + '.json';
         return fetch(fn).then(r => { if (!r.ok) throw new Error(fn); return r.json(); });
@@ -113,7 +115,11 @@ async function bootStages() {
     loadCjsModule(koSrc, {}).createKoAdapter(runtime.LEX, runtime.ENGINE, runtime.LOCALE_API);
     loadCjsModule(enSrc, {}).createEnAdapter(runtime.LOCALE_API);
     runtime.LOCALE = runtime.LOCALE_API.getLocale('ko-KR');
+    runtime.LATE_CHECKS = lateChecksObj || {};
     dayResponses.forEach((dObj, i) => { runtime.DAYS_DATA[i + 1] = dObj; });
+    setAchievementToast(toast);
+    if ($('btn-open-timeline-title')) $('btn-open-timeline-title').textContent = '분기 타임라인 · 엔딩(22)';
+    syncTitleStage3Ui();
 
     buildDayJumpButtons();
     setLoading(false);
@@ -256,6 +262,40 @@ function maybeBootSliceFromUrl() {
   }
 }
 
+let _selectedTitleDiff = 'normal';
+
+function syncTitleStage3Ui() {
+  const note = document.querySelector('.parent-pick-note');
+  if (note && note.parentNode && !document.getElementById('title-difficulty-row')) {
+    const row = document.createElement('div');
+    row.id = 'title-difficulty-row';
+    row.className = 'parent-pick-row difficulty-pick-row';
+    row.innerHTML = '<span>난이도:</span>'
+      + ['story', 'normal', 'strict'].map(id => {
+          const sp = DIFFICULTY_SPECS[id];
+          return '<button type="button" class="diff-pick-btn' + (_selectedTitleDiff === id ? ' picked' : '') + '" data-diff="' + id + '" title="' + escapeHtml(sp.desc) + '">' + escapeHtml(sp.label) + '</button>';
+        }).join('');
+    note.parentNode.insertBefore(row, note.nextSibling);
+    row.querySelectorAll('.diff-pick-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        _selectedTitleDiff = btn.dataset.diff;
+        row.querySelectorAll('.diff-pick-btn').forEach(b => b.classList.toggle('picked', b.dataset.diff === _selectedTitleDiff));
+      });
+    });
+  }
+  const acts = document.querySelector('.title-actions');
+  if (acts && !document.getElementById('btn-open-achievements-title')) {
+    const btn = document.createElement('button');
+    btn.id = 'btn-open-achievements-title';
+    btn.type = 'button';
+    btn.className = 'btn-secondary';
+    btn.addEventListener('click', openAchievementsModal);
+    acts.insertBefore(btn, document.getElementById('btn-open-settings-title') || null);
+  }
+  const achBtn = document.getElementById('btn-open-achievements-title');
+  if (achBtn) achBtn.textContent = '업적 (' + getUnlockedAchievementCount() + '/30)';
+}
+
 function bindTitleEvents() {
   $('btn-parent-dad').addEventListener('click', () => {
     runtime.state.flags['부모호칭'] = '아빠';
@@ -275,6 +315,10 @@ function bindTitleEvents() {
       const prevSettings = Object.assign({}, runtime.state.settings);
       runtime.state = createFreshState(1);
       runtime.state.settings = prevSettings;
+      runtime.state.difficulty = _selectedTitleDiff || 'normal';
+      if (DIFFICULTY_SPECS[runtime.state.difficulty] && DIFFICULTY_SPECS[runtime.state.difficulty].relaxedDefault) {
+        runtime.state.settings.relaxed = true;
+      }
       runtime.state.flags['부모호칭'] = p;
       runtime.state.flags['윤희호칭'] = p === '아빠' ? '엄마' : '아빠';
       applySettings();
@@ -472,6 +516,46 @@ function bindModalAndSettingsEvents() {
       });
     }
   }
+  // GDD §6.6/§6.7: 난이도 선택(캠페인 중 하향만 허용) 및 업적 모달 버튼 동적 주입
+  if ($('opt-manual-deliver') && !document.getElementById('opt-difficulty-select')) {
+    const wrap = $('opt-manual-deliver').closest('label');
+    if (wrap && wrap.parentNode) {
+      const dLbl = document.createElement('label');
+      dLbl.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:0.86rem;margin-top:6px;';
+      dLbl.innerHTML = '<span>난이도 (캠페인 중 하향만 가능)</span>'
+        + '<select id="opt-difficulty-select" style="background:#1C232B;color:#EEF1EC;border:1px solid #475569;padding:3px 8px;border-radius:3px;">'
+        + '<option value="story">이야기 (UV 4회·강조)</option>'
+        + '<option value="normal">보통 (기본값)</option>'
+        + '<option value="strict">엄격 (보급권 없음)</option>'
+        + '</select>';
+      wrap.parentNode.insertBefore(dLbl, wrap.nextSibling);
+      dLbl.querySelector('#opt-difficulty-select').addEventListener('change', e => {
+        const cur = getDifficulty(runtime.state);
+        const next = e.target.value;
+        const inCampaign = !!(runtime.state.day > 1 || runtime.state.dayProcessed > 0 || runtime.state.queueIndex > 0);
+        if (inCampaign && !canChangeDifficultyInCampaign(cur, next)) {
+          toast('캠페인 중에는 난이도를 낮추는 것만 허용됩니다.', 'warn');
+          e.target.value = cur;
+          return;
+        }
+        runtime.state.difficulty = next;
+        if (DIFFICULTY_SPECS[next] && DIFFICULTY_SPECS[next].relaxedDefault) runtime.state.settings.relaxed = true;
+        applySettings();
+        saveProgress();
+        toast('난이도를 「' + DIFFICULTY_SPECS[next].label + '」로 변경했습니다.');
+      });
+    }
+  }
+  const retryBtn = $('btn-retry-day');
+  if (retryBtn && retryBtn.parentNode && !document.getElementById('btn-open-achievements-settings')) {
+    const ab = document.createElement('button');
+    ab.id = 'btn-open-achievements-settings';
+    ab.type = 'button';
+    ab.className = 'btn-secondary';
+    ab.textContent = '업적 보기';
+    ab.addEventListener('click', openAchievementsModal);
+    retryBtn.parentNode.insertBefore(ab, retryBtn);
+  }
   $('opt-plain-hand').addEventListener('change', e => { runtime.state.settings.plainHand = e.target.checked; applySettings(); });
   $('opt-colorblind').addEventListener('change', e => { runtime.state.settings.colorblind = e.target.checked; applySettings(); });
   document.querySelectorAll('.opt-font-btn').forEach(b => {
@@ -489,7 +573,7 @@ function bindKeyboardShortcuts() {
       const s = runtime.state;
       if (s.activeEditWord) { s.activeEditWord = null; renderDeskCargo(); }
       else if (getActiveTool() || isUvArmed()) { disarmActiveTool(); if (isD3OverhaulActive(s) && s.envelopeOpened) renderDeskCargo(); }
-      else if (['modal-notebook', 'modal-stencil', 'modal-handwriting', 'modal-slang', 'modal-ruler'].some(mid => {
+      else if (['modal-notebook', 'modal-stencil', 'modal-handwriting', 'modal-slang', 'modal-ruler', 'modal-backlight', 'modal-luminol', 'modal-mirror', 'modal-iodine', 'modal-achievements', 'modal-extra-ending'].some(mid => {
         const el = document.getElementById(mid);
         if (el && el.classList.contains('active')) { el.remove(); return true; }
         return false;
