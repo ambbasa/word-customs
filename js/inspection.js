@@ -423,37 +423,29 @@ function getToolCostLabel(toolId, cargo, s) {
   return parts.join(' · ');
 }
 
+const TOOL_SPRITE_MAP = Object.freeze({
+  T01: 'assets/ui/tool_t01.webp',
+  T02: 'assets/ui/tool_t02.webp',
+  T03: 'assets/ui/tool_t03.webp',
+  T04: 'assets/ui/tool_t04.webp',
+  T05: 'assets/ui/tool_t05.webp',
+  T06: 'assets/ui/tool_t06.webp',
+  T07: 'assets/ui/tool_t07.webp',
+  T08: 'assets/ui/tool_t08.webp',
+  T09: 'assets/ui/tool_t09.webp',
+  A01: 'assets/ui/tool_a01.webp',
+  T10: 'assets/ui/tool_t10.webp',
+  T11: 'assets/ui/tool_t11.webp',
+  T12: 'assets/ui/tool_t12.webp',
+  T13: 'assets/ui/tool_t13.webp'
+});
+
 function renderToolIcon(toolId) {
-  const SPRITE_MAP = {
-    T01: 'assets/ui/tool_t01.webp',
-    T02: 'assets/ui/tool_t02.webp',
-    T03: 'assets/ui/tool_t03.webp',
-    T05: 'assets/ui/tool_t05.webp',
-    T06: 'assets/ui/tool_t06.webp',
-    T07: 'assets/ui/tool_t07.webp',
-    T08: 'assets/ui/tool_t08.webp',
-    T09: 'assets/ui/tool_t09.webp'
-  };
-  if (SPRITE_MAP[toolId]) {
-    return '<img src="' + SPRITE_MAP[toolId] + '" alt="" class="tool-sprite-img" draggable="false">';
+  const src = TOOL_SPRITE_MAP[toolId];
+  if (src) {
+    return '<img src="' + src + '" alt="" class="tool-sprite-img" draggable="false">';
   }
-  if (toolId === 'T02') {
-    return '<svg width="20" height="20" viewBox="0 0 28 28"><rect x="4" y="10" width="14" height="8" rx="2" fill="#3B2563" stroke="#C4B5FD" stroke-width="1.8"/><polygon points="18,11 26,6 26,22 18,17" fill="rgba(167,139,250,0.48)"/></svg>';
-  }
-  if (toolId === 'T01') return '🔍';
-  if (toolId === 'T03') return '▦';
-  if (toolId === 'T04') return '✒';
-  if (toolId === 'T05') return '🕯';
-  if (toolId === 'T06') return '📖';
-  if (toolId === 'T07') return '📏';
-  if (toolId === 'T08') return '♨';
-  if (toolId === 'T09') return '💡';
-  if (toolId === 'A01') return '💨';
-  if (toolId === 'T10') return '✎';
-  if (toolId === 'T11') return '💧';
-  if (toolId === 'T12') return '🪞';
-  if (toolId === 'T13') return '⚖';
-  return '•';
+  return '<img src="assets/ui/tool_t01.webp" alt="" class="tool-sprite-img" draggable="false">';
 }
 
 export function renderInspectionTray(containerEl, cargo, handlers = {}) {
@@ -547,7 +539,9 @@ export function renderInspectionTray(containerEl, cargo, handlers = {}) {
           dragging = true;
           ghost = document.createElement('div');
           ghost.className = 'tool-drag-ghost';
-          ghost.textContent = (INSPECTION_TOOLS[tid] && INSPECTION_TOOLS[tid].name) || tid;
+          const tName = (INSPECTION_TOOLS[tid] && INSPECTION_TOOLS[tid].name) || tid;
+          const tSrc = TOOL_SPRITE_MAP[tid] || 'assets/ui/tool_t01.webp';
+          ghost.innerHTML = '<img src="' + tSrc + '" alt="" draggable="false"><span>' + escapeHtml(tName) + '</span>';
           document.body.appendChild(ghost);
         }
         if (ghost) {
@@ -951,7 +945,7 @@ function attachCandlePanel(paperEl, cargo, { onJudgmentAction, spendGameMinutes,
   const panel = document.createElement('div');
   panel.className = 'candle-panel';
   panel.innerHTML =
-    '<div class="candle-head"><span>🕯 촛불 가열 (T05)</span><span id="candle-timer">' + elapsed.toFixed(1) + 's / ' + burnSec.toFixed(1) + 's</span></div>'
+    '<div class="candle-head"><span>촛불 가열 (T05)</span><span id="candle-timer">' + elapsed.toFixed(1) + 's / ' + burnSec.toFixed(1) + 's</span></div>'
     + '<div class="candle-bar"><div id="candle-fill" class="candle-fill" style="width:' + Math.min(100, (elapsed / burnSec) * 100).toFixed(1) + '%"></div></div>'
     + '<div class="candle-btns">'
     + '<button id="btn-candle-hold" type="button" class="btn-secondary">눌러서 가열 (떼면 멈춤)</button>'
@@ -1218,7 +1212,7 @@ function attachSteamPanel(paperEl, cargo, { onJudgmentAction, spendGameMinutes, 
   const panel = document.createElement('div');
   panel.className = 'steam-panel';
   panel.innerHTML =
-    '<div class="candle-head"><span>💨 증기 개봉기 (A01)</span><span id="steam-timer">' + elapsed.toFixed(1) + 's / ' + tearSec.toFixed(1) + 's</span></div>'
+    '<div class="candle-head"><span>증기 개봉기 (A01)</span><span id="steam-timer">' + elapsed.toFixed(1) + 's / ' + tearSec.toFixed(1) + 's</span></div>'
     + '<div class="candle-bar"><div id="steam-fill" class="candle-fill steam-fill" style="width:' + Math.min(100, (elapsed / tearSec) * 100).toFixed(1) + '%"></div></div>'
     + '<div class="candle-btns">'
     + '<button id="btn-steam-hold" type="button" class="btn-secondary">눌러서 증기 쐬기</button>'
@@ -1371,7 +1365,7 @@ function attachPencilPanel(paperEl, cargo, { onJudgmentAction, spendGameMinutes,
 
   const render = () => {
     if (cs.damage.pencilTorn) {
-      panel.innerHTML = '<div class="candle-head"><span>✎ 연필 문지르기 (T10)</span><span>손상됨</span></div>'
+      panel.innerHTML = '<div class="candle-head"><span>연필 문지르기 (T10)</span><span>손상됨</span></div>'
         + '<div class="candle-note">뒷면이 찢어져 더 문지를 수 없습니다. (이미 수첩에 기록된 단서는 유지)</div>';
       return;
     }
@@ -1388,7 +1382,7 @@ function attachPencilPanel(paperEl, cargo, { onJudgmentAction, spendGameMinutes,
     }).join('');
     const revealed = layer && hasRevealedLayer(cargo, layer.id, s);
     panel.innerHTML =
-      '<div class="candle-head"><span>✎ 연필 문지르기 (T10)</span><span>' + (revealed ? '해독됨' : '서로 다른 3구역 필요') + '</span></div>'
+      '<div class="candle-head"><span>연필 문지르기 (T10)</span><span>' + (revealed ? '해독됨' : '서로 다른 3구역 필요') + '</span></div>'
       + assembleHtml
       + '<div class="pencil-grid">' + zonesHtml + '</div>'
       + (revealed && layer ? '<div class="stencil-result">뒷면 글씨: <strong>' + escapeHtml(layer.content) + '</strong></div>' : '')

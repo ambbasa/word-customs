@@ -1,0 +1,1746 @@
+/* ==========================================================================
+   WORD CUSTOMS (단어 세관) — Milestone 1 Diegetic Game UI Overhaul
+   2087 Retro-Dystopian Hand-Painted Style (Papers, Please × Probably Stolen)
+   Loaded strictly AFTER css/styles.css — zero flat web boxes, 3-layer window
+   ========================================================================== */
+
+:root {
+  --ink-paper: #1C1610;
+  --ink-paper-muted: #4A3E30;
+  --brass-gold: #F2D69A;
+  --brass-border: #8F7247;
+  --crt-cyan: #7EE8FA;
+  --crt-amber: #F5CE74;
+}
+
+/* ---------- Reusable Physical Plate Buttons ---------- */
+html body button.btn-primary,
+html body #btn-start-new,
+html body #btn-start-shift,
+html body #btn-settle-confirm,
+html body #btn-next-day,
+html body #btn-guide-ok,
+html body #btn-settings-ok,
+html body #btn-confirm-ok {
+  background: url('../assets/ui/btn_green_enamel.webp') center / 100% 100% no-repeat !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.65) !important;
+  color: #F4FFF8 !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  padding: 10px 22px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.02em;
+  min-height: 40px;
+}
+html body button.btn-primary:hover:not(:disabled),
+html body #btn-start-new:hover:not(:disabled),
+html body #btn-start-shift:hover:not(:disabled) {
+  filter: brightness(1.14) drop-shadow(0 0 8px rgba(82, 224, 152, 0.45));
+  transform: translateY(-1px);
+}
+
+html body button.btn-danger,
+html body #btn-close-revision,
+html body #btn-d30-a {
+  background: url('../assets/ui/btn_red_enamel.webp') center / 100% 100% no-repeat !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.68) !important;
+  color: #FFF3F0 !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  padding: 9px 18px !important;
+  font-weight: 800 !important;
+}
+html body button.btn-danger:hover:not(:disabled) {
+  filter: brightness(1.14) drop-shadow(0 0 8px rgba(248, 113, 113, 0.45));
+}
+
+html body button.btn-secondary {
+  background: url('../assets/ui/btn_brass_plate.webp') center / 100% 100% no-repeat !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6) !important;
+  color: #F6E9C8 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  padding: 8px 16px !important;
+  font-weight: 700 !important;
+}
+html body button.btn-secondary:hover:not(:disabled) {
+  filter: brightness(1.16) drop-shadow(0 0 6px rgba(242, 214, 154, 0.4));
+  transform: translateY(-1px);
+}
+html body button:disabled {
+  filter: grayscale(0.55) brightness(0.72) !important;
+  opacity: 0.86 !important;
+  cursor: not-allowed;
+}
+
+/* ---------- Screen 1: Title Dossier ---------- */
+html body #screen-title {
+  background:
+    radial-gradient(circle at 50% 42%, rgba(8, 12, 16, 0.25) 0%, rgba(5, 8, 11, 0.78) 100%),
+    url('../assets/ui/stage_exterior_2087.webp') center / cover no-repeat !important;
+}
+html body #screen-title .title-card {
+  background: url('../assets/ui/title_dossier.webp') center / 100% 100% no-repeat !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: 0 28px 65px rgba(0, 0, 0, 0.88) !important;
+  backdrop-filter: none !important;
+  padding: 46px 56px 42px !important;
+  max-width: 590px !important;
+  width: 94% !important;
+}
+html body #screen-title .title-badge {
+  background: url('../assets/ui/btn_brass_plate.webp') center / 100% 100% no-repeat !important;
+  border: none !important;
+  color: #F5DFAC !important;
+  padding: 6px 18px !important;
+  font-size: 0.76rem !important;
+  letter-spacing: 0.06em;
+}
+html body #screen-title .title-main {
+  color: #F7EBCE !important;
+  text-shadow: 0 3px 0 #1A120A, 0 8px 22px rgba(0, 0, 0, 0.9);
+  letter-spacing: 0.08em;
+}
+html body #screen-title .title-sub {
+  color: #D8B46C !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+html body #screen-title .title-quote {
+  background: url('../assets/ui/speech_slip.webp') center / 100% 100% no-repeat !important;
+  border: none !important;
+  color: var(--ink-paper) !important;
+  padding: 32px 24px 16px !important;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55) !important;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  transform: rotate(-0.6deg);
+}
+html body #screen-title .title-quote span {
+  color: #4A3E30 !important;
+}
+html body #screen-title .parent-pick-row {
+  background: rgba(18, 13, 9, 0.62);
+  border: 1px solid rgba(176, 144, 88, 0.45);
+  border-radius: 3px;
+  padding: 5px 10px;
+}
+html body #screen-title .parent-pick-row button {
+  background: url('../assets/ui/btn_brass_plate.webp') center / 100% 100% no-repeat !important;
+  border: none !important;
+  color: #D8C7A2 !important;
+  padding: 5px 14px !important;
+  min-height: 28px;
+}
+html body #screen-title .parent-pick-row button.picked {
+  background: url('../assets/ui/btn_green_enamel.webp') center / 100% 100% no-repeat !important;
+  color: #FFF !important;
+}
+html body #screen-title .parent-pick-note {
+  color: #CFC2A8 !important;
+}
+html body #screen-title .day-jump-details summary {
+  color: #E4CF9E !important;
+}
+html body #screen-title .day-jump-btns button {
+  background: url('../assets/ui/btn_brass_plate.webp') center / 100% 100% no-repeat !important;
+  border: none !important;
+  color: #F4E6C5 !important;
+  font-size: 0.72rem !important;
+  padding: 4px 6px !important;
+}
+
+/* ---------- Screen 2: Morning Notice & Newspaper ---------- */
+html body #screen-morning {
+  background:
+    radial-gradient(circle at 50% 35%, rgba(16, 18, 22, 0.25) 0%, rgba(7, 10, 14, 0.8) 100%),
+    url('../assets/bg_desk.jpg') center / cover no-repeat !important;
+}
+html body #screen-morning .newspaper-strip {
+  background: url('../assets/ui/newspaper_header.webp') center / 100% 100% no-repeat !important;
+  border: none !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.7) !important;
+  color: var(--ink-paper) !important;
+  padding: 16px 34px !important;
+  max-width: 720px;
+  width: 92%;
+}
+html body #screen-morning .newspaper-kicker {
+  color: #6B2118 !important;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+html body #screen-morning .newspaper-headline {
+  color: #16110C !important;
+  font-family: var(--font-serif);
+  font-weight: 800;
+  font-size: 1.12rem;
+}
+html body #screen-morning .newspaper-subline {
+  background: rgba(125, 35, 29, 0.14);
+  color: #6B1A14 !important;
+  border-left: 3px solid #8A261E;
+  padding: 3px 8px;
+  margin-top: 4px;
+  font-weight: 700;
+}
+html body #screen-morning .notice-paper {
+  background: url('../assets/ui/paper_sheet.webp') center / 100% 100% no-repeat !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.82) !important;
+  color: var(--ink-paper) !important;
+  padding: 36px 46px 34px !important;
+  max-width: 740px;
+  position: relative;
+}
+html body #screen-morning .notice-stamp-top {
+  background: url('../assets/ui/stamp_seal_deny.webp') center / 100% 100% no-repeat !important;
+  border: none !important;
+  color: #8A221B !important;
+  padding: 8px 18px !important;
+  font-weight: 900;
+  transform: rotate(5deg);
+}
+html body #screen-morning .notice-section {
+  background: rgba(242, 232, 206, 0.58) !important;
+  border-left: 3px solid #4A3926 !important;
+  color: var(--ink-paper) !important;
+}
+html body #screen-morning .notice-memo-seoyeon {
+  background: url('../assets/ui/pin_memo_card.webp') center / 100% 100% no-repeat !important;
+  border: none !important;
+  color: #2A1E10 !important;
+  padding: 24px 20px 14px !important;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* ---------- Screen 3: 3-LAYER BOOTH #7 SPATIAL STAGE (Desktop >= 761px) ---------- */
+@media (min-width: 761px) {
+  html body #screen-work {
+    background: #0B0E11 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+  html body #screen-work:not(.active) {
+    display: none !important;
+  }
+
+  /* Cancel old single-image backdrop — we use real 3-layer depth! */
+  html body #screen-work #booth-stage.booth-stage-16x9 {
+    position: relative !important;
+    width: min(100vw, calc(100vh * 16 / 9)) !important;
+    height: min(100vh, calc(100vw * 9 / 16)) !important;
+    aspect-ratio: 16 / 9;
+    background: #14191F !important;
+    overflow: hidden !important;
+    box-shadow: 0 0 60px rgba(0, 0, 0, 0.95);
+    border: none !important;
+  }
+
+  /* LAYER 1: Rainy 2087 exterior street strictly behind window cutout */
+  html body #screen-work .stage-exterior-layer {
+    position: absolute;
+    left: 12.6%;
+    top: 9.3%;
+    width: 25.3%;
+    height: 38.0%;
+    background: url('../assets/ui/stage_exterior_2087.webp') center / cover no-repeat;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  html body #screen-work .stage-rain-fx {
+    position: absolute;
+    inset: -20% 0;
+    background: repeating-linear-gradient(
+      104deg,
+      rgba(190, 224, 240, 0) 0px,
+      rgba(190, 224, 240, 0) 14px,
+      rgba(190, 224, 240, 0.16) 15px,
+      rgba(190, 224, 240, 0) 17px
+    );
+    animation: stage-rain-fall 1.3s linear infinite;
+  }
+  @keyframes stage-rain-fall {
+    from { transform: translateY(-40px) translateX(6px); }
+    to { transform: translateY(40px) translateX(-6px); }
+  }
+  html body #screen-work .stage-queue-crowd {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 13%;
+    height: 16%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 3.5%;
+    padding: 0 8%;
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0.52;
+  }
+  html body #screen-work .crowd-silhouette {
+    width: 6.5%;
+    min-width: 8px;
+    border-radius: 50% 50% 15% 15% / 38% 38% 8% 8%;
+    background: linear-gradient(180deg, rgba(16, 22, 28, 0.85) 0%, rgba(10, 14, 18, 0.92) 100%);
+    box-shadow: 0 -2px 0 rgba(126, 232, 250, 0.22);
+    animation: crowd-sway 3.6s ease-in-out infinite alternate;
+  }
+  @keyframes crowd-sway {
+    from { transform: translateY(0px); }
+    to { transform: translateY(-2px); }
+  }
+
+  /* Flatten legacy flex/grid wrappers so every physical prop maps directly onto #booth-stage */
+  html body #screen-work.d3-overhaul #booth-stage .top-bar,
+  html body #screen-work.d3-overhaul #booth-stage .work-grid,
+  html body #screen-work.d3-overhaul #booth-stage .booth-col,
+  html body #screen-work.d3-overhaul #booth-stage .booth-scroll,
+  html body #screen-work.d3-overhaul #booth-stage .desk-col,
+  html body #screen-work.d3-overhaul #booth-stage .bottom-dock,
+  html body #screen-work.d3-overhaul #booth-stage .stamp-rack,
+  html body #screen-work.d3-overhaul #booth-stage .booth-glass,
+  html body #screen-work #booth-stage .top-bar,
+  html body #screen-work #booth-stage .work-grid,
+  html body #screen-work #booth-stage .booth-col,
+  html body #screen-work #booth-stage .booth-scroll,
+  html body #screen-work #booth-stage .desk-col,
+  html body #screen-work #booth-stage .bottom-dock,
+  html body #screen-work #booth-stage .stamp-rack,
+  html body #screen-work #booth-stage .booth-glass {
+    position: static !important;
+    inset: auto !important;
+    width: auto !important;
+    height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    display: block !important;
+    overflow: visible !important;
+    pointer-events: none !important;
+    z-index: auto !important;
+  }
+  html body #screen-work .top-bar::before,
+  html body #screen-work .booth-label,
+  html body #screen-work .window-strip,
+  html body #screen-work .queue-street-window,
+  html body #screen-work .rack-top-bar,
+  html body #screen-work #btn-mobile-meter,
+  html body #screen-work #overhaul-meter-toggle {
+    display: none !important;
+  }
+
+  /* LAYER 2: Visitor strictly behind glass & riveted window frame */
+  html body #screen-work.d3-overhaul #booth-stage #visitor-portrait,
+  html body #screen-work #booth-stage #visitor-portrait {
+    position: absolute !important;
+    inset: auto !important;
+    left: 13.021% !important;
+    top: 9.815% !important;
+    width: 24.479% !important;
+    height: 37.037% !important;
+    z-index: 5 !important;
+    overflow: hidden !important;
+    background: transparent !important;
+    pointer-events: none !important;
+  }
+  html body #screen-work #visitor-portrait .portrait-frame {
+    width: 100% !important;
+    height: 100% !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  html body #screen-work #visitor-portrait .portrait-img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    object-position: center bottom !important;
+    background: transparent !important;
+    filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
+  }
+  html body #screen-work #visitor-portrait .portrait-glass-glare {
+    display: none !important;
+  }
+  html body #screen-work #visitor-portrait.visitor-entering {
+    animation: visitor-walk-in 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes visitor-walk-in {
+    0% { opacity: 0.1; transform: translate(-18%, 6%) scale(0.96); }
+    60% { opacity: 1; transform: translate(0, -1.5%) scale(1); }
+    100% { opacity: 1; transform: translate(0, 0) scale(1); }
+  }
+
+  /* LAYER 2.5: Subtle frosted edge droplets & speaker grille glass overlay */
+  html body #screen-work .stage-window-glass-overlay {
+    position: absolute;
+    left: 13.021%;
+    top: 9.815%;
+    width: 24.479%;
+    height: 37.037%;
+    background: url('../assets/ui/stage_window_glass.webp') center / 100% 100% no-repeat;
+    z-index: 8;
+    pointer-events: none;
+  }
+
+  /* LAYER 3: Empty Booth #7 Interior with punched transparent window hole */
+  html body #screen-work .stage-booth-interior-overlay {
+    position: absolute;
+    inset: 0;
+    background: url('../assets/ui/stage_booth_interior.webp') center / 100% 100% no-repeat;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  /* Brass Visitor Nameplate seated flush on the window sill */
+  html body #screen-work.d3-overhaul #booth-stage #visitor-name,
+  html body #screen-work #booth-stage #visitor-name {
+    position: absolute !important;
+    inset: auto !important;
+    left: 17.5% !important;
+    top: 44.8% !important;
+    width: 15.5% !important;
+    margin: 0 !important;
+    padding: 3px 8px !important;
+    background: url('../assets/ui/btn_brass_plate.webp') center / 100% 100% no-repeat !important;
+    border: none !important;
+    color: #F6E6BF !important;
+    font-size: clamp(9.5px, 0.78vw, 12.5px) !important;
+    font-weight: 800 !important;
+    text-align: center !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+    z-index: 27 !important;
+    pointer-events: auto !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Clipped Paper Speech Slip below the windowsill / pass-through slot */
+  html body #screen-work.d3-overhaul #booth-stage #visitor-speech,
+  html body #screen-work #booth-stage #visitor-speech {
+    position: absolute !important;
+    inset: auto !important;
+    left: 10.6% !important;
+    top: 48.8% !important;
+    width: 29.2% !important;
+    max-height: 11.4% !important;
+    overflow-y: auto !important;
+    background: url('../assets/ui/speech_slip.webp') center / 100% 100% no-repeat !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.65) !important;
+    color: var(--ink-paper) !important;
+    font-family: var(--font-serif) !important;
+    font-size: clamp(11px, 0.88vw, 14px) !important;
+    line-height: 1.38 !important;
+    font-weight: 700 !important;
+    padding: 16px 18px 10px !important;
+    transform: rotate(-0.5deg) !important;
+    z-index: 28 !important;
+    pointer-events: auto !important;
+  }
+  html body #screen-work #visitor-speech::before {
+    display: none !important;
+  }
+
+  /* Physical Left Props: Intercom (wall) + Brass Call Bell (desk edge) */
+  html body #screen-work.d3-overhaul #booth-stage #btn-question,
+  html body #screen-work #booth-stage #btn-question {
+    position: absolute !important;
+    inset: auto !important;
+    left: 0.6% !important;
+    top: 39.0% !important;
+    width: 9.2% !important;
+    height: 16.5% !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    z-index: 30 !important;
+    pointer-events: auto !important;
+    cursor: pointer;
+  }
+  html body #screen-work #btn-question .intercom-sprite {
+    display: block !important;
+    width: 100%;
+    height: 82%;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.85));
+  }
+  html body #screen-work #btn-question:not(:disabled)::before { display: none !important; }
+  html body #screen-work #btn-question:hover:not(:disabled) .intercom-sprite {
+    filter: drop-shadow(0 0 10px rgba(126, 232, 250, 0.72));
+    transform: translateY(-2px);
+  }
+
+  html body #screen-work.d3-overhaul #booth-stage #btn-bell,
+  html body #screen-work #booth-stage #btn-bell {
+    position: absolute !important;
+    inset: auto !important;
+    left: 48.0% !important;
+    top: 49.8% !important;
+    width: 6.4% !important;
+    height: 10.6% !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    z-index: 30 !important;
+    pointer-events: auto !important;
+    cursor: pointer;
+  }
+  html body #screen-work #btn-bell .bell-sprite {
+    display: block !important;
+    width: 100%;
+    height: 82%;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.85));
+  }
+  html body #screen-work #btn-bell.pulse::before {
+    inset: 2px 6px 16px;
+  }
+  html body #screen-work #btn-bell.pulse .bell-sprite {
+    filter: drop-shadow(0 0 12px rgba(244, 196, 86, 0.85));
+  }
+
+  html body #screen-work .prop-tag {
+    background: url('../assets/ui/btn_brass_plate.webp') center / 100% 100% no-repeat !important;
+    border: none !important;
+    color: #F6E6BF !important;
+    padding: 2px 7px !important;
+    font-size: clamp(9px, 0.68vw, 11px) !important;
+    font-weight: 800 !important;
+    text-shadow: 0 1px 2px #000;
+    margin-top: -2px;
+    white-space: nowrap;
+  }
+
+  /* Wall-Mounted CRT Status Terminal (.top-group) under the brass lamp */
+  html body #screen-work.d3-overhaul #booth-stage .top-group,
+  html body #screen-work #booth-stage .top-group {
+    position: absolute !important;
+    inset: auto !important;
+    left: 39.8% !important;
+    top: 25.4% !important;
+    width: 22.8% !important;
+    height: 24.4% !important;
+    background: url('../assets/ui/terminal_frame.webp') center / 100% 100% no-repeat !important;
+    border: none !important;
+    padding: 8.5% 15.5% 7.2% 8.5% !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    align-content: center !important;
+    justify-content: space-between !important;
+    gap: 2px 5px !important;
+    z-index: 26 !important;
+    pointer-events: auto !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+  html body #screen-work .top-group .plate,
+  html body #screen-work .top-group #hud-day,
+  html body #screen-work .top-group .clock-wrap {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 2px !important;
+    margin: 0 !important;
+    font-family: var(--font-mono) !important;
+    font-size: clamp(8.2px, 0.66vw, 11px) !important;
+    line-height: 1.24 !important;
+    color: var(--crt-amber) !important;
+    text-shadow: 0 0 5px rgba(245, 206, 116, 0.45);
+  }
+  html body #screen-work .top-group #hud-day {
+    color: var(--crt-cyan) !important;
+    font-size: clamp(8.8px, 0.7vw, 11.5px) !important;
+  }
+  html body #screen-work .top-group .winter-bar {
+    width: 32px !important;
+    height: 4px !important;
+    display: inline-block;
+    vertical-align: middle;
+    margin-left: 3px;
+    background: rgba(126, 232, 250, 0.2);
+    border: 1px solid rgba(126, 232, 250, 0.45);
+  }
+  html body #screen-work .top-group .winter-bar-fill {
+    display: block;
+    height: 100%;
+    background: #52E098;
+  }
+  html body #screen-work .top-group .plate-alert {
+    background: rgba(154, 30, 22, 0.9) !important;
+    border: 1px solid #FCA5A5 !important;
+    padding: 0 4px !important;
+    color: #FFF !important;
+  }
+
+  /* Top-Right Physical Brass Controls */
+  html body #screen-work .top-btns {
+    position: absolute !important;
+    right: 1.2% !important;
+    top: 1.0% !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    z-index: 60 !important;
+    pointer-events: auto !important;
+  }
+  html body #screen-work .top-btns button {
+    background: url('../assets/ui/btn_brass_plate.webp') center / 100% 100% no-repeat !important;
+    border: none !important;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.75) !important;
+    color: #F6E6BF !important;
+    padding: 5px 10px !important;
+    font-size: clamp(9.5px, 0.7vw, 11.5px) !important;
+    font-weight: 800 !important;
+    min-height: 26px;
+    text-shadow: 0 1px 2px #000;
+  }
+
+  /* Wooden Wall Shelf Props (shelf top sits at y ≈ 20.5%) */
+  /* Because #rulebook-col.pinboard-mode IS positioned on the wall below the shelf,
+     its .rb-mode-bar sits ABOVE it directly on the wooden wall shelf (top: -61%!) */
+  html body #screen-work #rulebook-col.pinboard-mode .rb-mode-bar {
+    position: absolute !important;
+    left: -3% !important;
+    top: -61% !important;
+    width: 28% !important;
+    height: 44% !important;
+    margin: 0 !important;
+    z-index: 32 !important;
+  }
+  html body #screen-work #rulebook-col.pinboard-mode .rb-binder-btn {
+    width: 100% !important;
+    height: 100% !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    padding: 0 !important;
+    cursor: pointer;
+  }
+  html body #screen-work #rulebook-col.pinboard-mode .rb-binder-sprite {
+    display: block !important;
+    width: 90% !important;
+    height: 82% !important;
+    object-fit: contain !important;
+    filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.85));
+    transition: transform 0.14s ease, filter 0.14s ease;
+  }
+  html body #screen-work #rulebook-col.pinboard-mode .rb-binder-btn:hover .rb-binder-sprite {
+    transform: translateY(-4px) scale(1.06);
+    filter: drop-shadow(0 0 10px rgba(242, 214, 154, 0.65));
+  }
+  html body #screen-work #rulebook-col.pinboard-mode #rb-binder-btn-label {
+    background: url('../assets/ui/btn_brass_plate.webp') center / 100% 100% no-repeat !important;
+    border: none !important;
+    color: #F6E6BF !important;
+    padding: 2px 7px !important;
+    font-size: clamp(8.5px, 0.64vw, 10.5px) !important;
+    white-space: nowrap;
+  }
+
+  /* Physical NULL Similarity Meter sitting right beside the Rulebook on the Wooden Shelf! */
+  html body #screen-work.d3-overhaul #booth-stage #btn-meter-drawer,
+  html body #screen-work #booth-stage #btn-meter-drawer {
+    position: absolute !important;
+    inset: auto !important;
+    left: 71.2% !important;
+    top: 7.4% !important;
+    width: 8.6% !important;
+    height: 14.2% !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    z-index: 32 !important;
+    pointer-events: auto !important;
+    cursor: pointer;
+  }
+  html body #screen-work #btn-meter-drawer .meter-mini-sprite {
+    display: block !important;
+    width: 96% !important;
+    height: 82% !important;
+    object-fit: contain !important;
+    filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.85));
+    transition: transform 0.14s ease, filter 0.14s ease;
+  }
+  html body #screen-work #btn-meter-drawer:hover .meter-mini-sprite,
+  html body #screen-work #btn-meter-drawer.active .meter-mini-sprite {
+    transform: translateY(-4px) scale(1.06);
+    filter: drop-shadow(0 0 12px rgba(126, 232, 250, 0.78));
+  }
+  html body #screen-work #btn-meter-drawer span {
+    background: url('../assets/ui/btn_brass_plate.webp') center / 100% 100% no-repeat !important;
+    border: none !important;
+    color: var(--crt-cyan) !important;
+    padding: 2px 7px !important;
+    font-size: clamp(8.5px, 0.64vw, 10.5px) !important;
+    font-weight: 800 !important;
+    white-space: nowrap;
+  }
+
+  /* Physical Keepsakes standing on the right end of the Wooden Shelf (zero overlap with FORM-87!) */
+  html body #screen-work.d3-overhaul #booth-stage #desk-keepsakes,
+  html body #screen-work #booth-stage #desk-keepsakes {
+    position: absolute !important;
+    inset: auto !important;
+    left: 80.0% !important;
+    top: 9.2% !important;
+    width: 14.5% !important;
+    height: 12.2% !important;
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: flex-end !important;
+    justify-content: flex-start !important;
+    gap: 2px !important;
+    z-index: 32 !important;
+    pointer-events: auto !important;
+  }
+  html body #screen-work #desk-keepsakes .keepsake-label {
+    display: none !important;
+  }
+  html body #screen-work #desk-keepsakes .keepsake-btn {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    height: 100% !important;
+    min-width: 0;
+    flex: 1 1 0;
+    max-width: 34%;
+    cursor: pointer;
+    transition: transform 0.14s ease, filter 0.14s ease;
+  }
+  html body #screen-work #desk-keepsakes .keepsake-btn:hover {
+    transform: translateY(-4px) scale(1.1);
+    filter: drop-shadow(0 0 8px rgba(244, 196, 86, 0.72));
+  }
+  html body #screen-work #desk-keepsakes .keepsake-sprite {
+    width: 100%;
+    height: 76%;
+    object-fit: contain;
+    filter: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.85));
+  }
+  html body #screen-work #desk-keepsakes .keepsake-tag {
+    background: rgba(18, 14, 10, 0.82);
+    color: #F2DFB4;
+    font-size: clamp(7.5px, 0.56vw, 9.5px);
+    padding: 0 3px;
+    border-radius: 2px;
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Cork Pinboard Today Summary Board mounted cleanly BELOW the wooden shelf */
+  html body #screen-work.d3-overhaul #booth-stage #rulebook-col.pinboard-mode,
+  html body #screen-work #booth-stage #rulebook-col.pinboard-mode {
+    display: flex !important;
+    flex-direction: column !important;
+    position: absolute !important;
+    inset: auto !important;
+    left: 63.2% !important;
+    top: 26.8% !important;
+    width: 33.4% !important;
+    height: 32.0% !important;
+    background: url('../assets/ui/pinboard.webp') center / 100% 100% no-repeat !important;
+    border: none !important;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.7) !important;
+    padding: 20px 22px 18px !important;
+    z-index: 25 !important;
+    pointer-events: auto !important;
+    overflow: visible !important;
+  }
+  html body #screen-work #rulebook-col.pinboard-mode .rb-binder {
+    flex: 1;
+    min-height: 0;
+    background: transparent !important;
+    overflow: hidden;
+  }
+  html body #screen-work #rulebook-col.pinboard-mode .rb-spine {
+    display: none !important;
+  }
+  html body #screen-work #rulebook-col.pinboard-mode #rb-content {
+    background: transparent !important;
+    height: 100%;
+    overflow-y: auto;
+    padding: 0 !important;
+  }
+  html body #screen-work #rulebook-col.pinboard-mode .pinboard-cards {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 5px !important;
+  }
+  html body #screen-work #rulebook-col.pinboard-mode .pin-card {
+    background: url('../assets/ui/pin_memo_card.webp') center / 100% 100% no-repeat !important;
+    border: none !important;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45) !important;
+    color: var(--ink-paper) !important;
+    padding: 15px 10px 8px !important;
+    font-size: clamp(8.5px, 0.64vw, 10.5px) !important;
+    line-height: 1.28 !important;
+  }
+  html body #screen-work #rulebook-col.pinboard-mode .pin-card.pin-card-ex {
+    grid-column: 1 / -1;
+    padding: 12px 12px 7px !important;
+  }
+  html body #screen-work #rulebook-col.pinboard-mode .rb-card-head {
+    color: #2C2014 !important;
+    font-weight: 800;
+  }
+  html body #screen-work #rulebook-col.pinboard-mode .rb-sub,
+  html body #screen-work #rulebook-col.pinboard-mode .pin-example-text,
+  html body #screen-work #rulebook-col.pinboard-mode .pin-rule-row {
+    color: #2A2118 !important;
+  }
+  html body #screen-work #rulebook-col.pinboard-mode .pin-chip {
+    background: rgba(92, 68, 36, 0.14) !important;
+    color: #1F1810 !important;
+    border: 1px solid rgba(72, 52, 28, 0.42) !important;
+  }
+  html body #screen-work #rulebook-col.pinboard-mode .pin-rule-row.is-new {
+    background: rgba(202, 138, 4, 0.25) !important;
+  }
+
+  /* Wide Cutting Mat Desk Surface: physical papers, forms & envelopes */
+  html body #screen-work.d3-overhaul #booth-stage #desk-surface,
+  html body #screen-work #booth-stage #desk-surface {
+    position: absolute !important;
+    inset: auto !important;
+    left: 3.8% !important;
+    top: 60.5% !important;
+    width: 57.8% !important;
+    height: 36.2% !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 4px 10px 8px !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    z-index: 24 !important;
+    pointer-events: auto !important;
+  }
+  html body #screen-work .desk-empty {
+    background: rgba(16, 20, 24, 0.56) !important;
+    color: #DCE8F2 !important;
+    border: 1px dashed rgba(126, 232, 250, 0.42) !important;
+    margin-top: 10% !important;
+  }
+  html body #screen-work .envelope-card {
+    background: url('../assets/ui/envelope.webp') center / contain no-repeat !important;
+    border: none !important;
+    box-shadow: none !important;
+    filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.78));
+    min-height: 210px !important;
+    animation: env-slide-in 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes env-slide-in {
+    from { opacity: 0; transform: translateY(-48px) rotate(-2deg); }
+    to { opacity: 1; transform: translateY(0) rotate(0deg); }
+  }
+  html body #screen-work .desk-docs-wrap {
+    width: 100% !important;
+    max-width: none !important;
+    gap: 8px !important;
+  }
+  html body #screen-work .cargo-paper {
+    background: url('../assets/ui/paper_sheet.webp') center / 100% 100% no-repeat !important;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.76) !important;
+    color: var(--ink-paper) !important;
+    padding: 16px 26px 22px !important;
+    min-height: 158px !important;
+    transform: rotate(-0.35deg);
+  }
+  html body #screen-work .cargo-paper.media-postcard {
+    background: url('../assets/ui/paper_postcard.webp') center / 100% 100% no-repeat !important;
+  }
+  html body #screen-work .cargo-body {
+    color: var(--ink-paper) !important;
+    font-size: clamp(14.5px, 1.18vw, 20px) !important;
+    line-height: 1.5 !important;
+  }
+  html body #screen-work .cargo-body.handwriting {
+    font-size: clamp(17.5px, 1.5vw, 25px) !important;
+  }
+  html body #screen-work .cargo-meta-bar .meta-chip {
+    background: rgba(232, 218, 190, 0.85) !important;
+    color: #241C13 !important;
+    border: 1px solid #6E583D !important;
+  }
+  html body #screen-work .sub-docs-row {
+    display: flex !important;
+    gap: 8px !important;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  html body #screen-work .decl-card {
+    background: url('../assets/ui/paper_form87.webp') center / 100% 100% no-repeat !important;
+    border: none !important;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.62) !important;
+    color: var(--ink-paper) !important;
+    padding: 10px 18px 10px 26px !important;
+    flex: 1 1 260px;
+  }
+  html body #screen-work .permit-card,
+  html body #screen-work .seal-card {
+    background: url('../assets/ui/paper_postcard.webp') center / 100% 100% no-repeat !important;
+    border: none !important;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.62) !important;
+    color: var(--ink-paper) !important;
+    padding: 10px 16px !important;
+    flex: 0 1 180px;
+  }
+  html body #screen-work .sub-doc-title {
+    color: #362A1C !important;
+    border-bottom: 1px solid rgba(54, 42, 28, 0.45) !important;
+    font-weight: 800;
+  }
+
+  /* Secondary Desk Action Buttons (along bottom apron under the cutting mat) */
+  html body #screen-work.d3-overhaul #booth-stage .rack-actions,
+  html body #screen-work #booth-stage .rack-actions {
+    position: absolute !important;
+    inset: auto !important;
+    left: 4.0% !important;
+    bottom: 0.6% !important;
+    width: 57.4% !important;
+    height: auto !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    z-index: 36 !important;
+    pointer-events: none !important;
+  }
+  html body #screen-work .rack-actions button:not(#btn-meter-drawer):not(#btn-mobile-meter) {
+    position: relative !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    background: url('../assets/ui/btn_brass_plate.webp') center / 100% 100% no-repeat !important;
+    border: none !important;
+    color: #F6E6BF !important;
+    padding: 4px 12px !important;
+    min-height: 24px !important;
+    font-size: clamp(9.5px, 0.72vw, 11.5px) !important;
+    pointer-events: auto !important;
+  }
+  html body #screen-work .rack-actions #btn-end-shift-early {
+    margin-left: auto;
+    background: url('../assets/ui/btn_green_enamel.webp') center / 100% 100% no-repeat !important;
+    color: #F4FFF8 !important;
+  }
+
+  /* Right Walnut Desk — Top Tier: 4-Slot Stamp Dock (1:1 horizontal alignment!) */
+  html body #screen-work.d3-overhaul #booth-stage .rack-plates,
+  html body #screen-work #booth-stage .rack-plates {
+    position: absolute !important;
+    inset: auto !important;
+    left: 62.6% !important;
+    top: 59.6% !important;
+    width: 35.8% !important;
+    height: 16.4% !important;
+    background: url('../assets/ui/stamp_dock_4slot.webp') center / 100% 100% no-repeat !important;
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    align-items: center !important;
+    justify-items: center !important;
+    padding: 0 5.5% 1.2% !important;
+    gap: 4px !important;
+    z-index: 34 !important;
+    pointer-events: auto !important;
+    box-sizing: border-box !important;
+  }
+  html body #screen-work.d3-overhaul #booth-stage #btn-stamp-pass,
+  html body #screen-work.d3-overhaul #booth-stage #btn-stamp-deny,
+  html body #screen-work.d3-overhaul #booth-stage #btn-stamp-edit,
+  html body #screen-work.d3-overhaul #booth-stage #btn-stamp-redact,
+  html body #screen-work #booth-stage #btn-stamp-pass,
+  html body #screen-work #booth-stage #btn-stamp-deny,
+  html body #screen-work #booth-stage #btn-stamp-edit,
+  html body #screen-work #booth-stage #btn-stamp-redact {
+    position: relative !important;
+    inset: auto !important;
+    left: auto !important;
+    top: auto !important;
+    width: 100% !important;
+    height: 100% !important;
+    transform: none !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    pointer-events: auto !important;
+    cursor: pointer;
+    transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease !important;
+  }
+  html body #screen-work .stamp-sprite {
+    width: clamp(54px, 5.0vw, 84px) !important;
+    height: clamp(54px, 5.0vw, 84px) !important;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.88));
+  }
+  html body #screen-work .stamp-plate .stamp-key {
+    position: absolute !important;
+    top: 4% !important;
+    left: 6% !important;
+    width: 16px;
+    height: 16px;
+    background: rgba(18, 14, 10, 0.92) !important;
+    color: #F4D28A !important;
+    border: 1px solid #967747 !important;
+  }
+  html body #screen-work .stamp-plate .stamp-name {
+    font-size: clamp(9px, 0.72vw, 11.5px) !important;
+    padding: 1px 7px !important;
+    margin-top: -6px !important;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.85);
+  }
+
+  /* Right Walnut Desk — Lower Tier: Expanded Felt Toolbox Drawer (all 14 tools!) */
+  html body #screen-work.d3-overhaul #booth-stage #overhaul-tray,
+  html body #screen-work #booth-stage #overhaul-tray {
+    position: absolute !important;
+    inset: auto !important;
+    left: 62.6% !important;
+    top: 76.2% !important;
+    width: 35.8% !important;
+    height: 22.8% !important;
+    background: url('../assets/ui/toolbox_drawer.webp') center / 100% 100% no-repeat !important;
+    border: none !important;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.75) !important;
+    padding: 14px 22px 14px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 3px !important;
+    z-index: 33 !important;
+    pointer-events: auto !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+  html body #screen-work #overhaul-tray .tray-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #EBD8AE !important;
+    font-size: clamp(9px, 0.68vw, 11px) !important;
+    font-weight: 800;
+  }
+  html body #screen-work #overhaul-tray .tray-tabs {
+    display: flex !important;
+    gap: 4px !important;
+    margin-bottom: 2px;
+  }
+  html body #screen-work #overhaul-tray .tray-tab-btn {
+    background: url('../assets/ui/btn_brass_plate.webp') center / 100% 100% no-repeat !important;
+    border: none !important;
+    color: #DFCCA2 !important;
+    padding: 2px 9px !important;
+    font-size: clamp(8.5px, 0.64vw, 10px) !important;
+    font-weight: 700;
+    min-height: 20px;
+  }
+  html body #screen-work #overhaul-tray .tray-tab-btn.active {
+    background: url('../assets/ui/btn_green_enamel.webp') center / 100% 100% no-repeat !important;
+    color: #FFF !important;
+  }
+  html body #screen-work #overhaul-tray .tray-notebook-btn {
+    background: url('../assets/ui/btn_brass_plate.webp') center / 100% 100% no-repeat !important;
+    border: none !important;
+    color: #F6E6BF !important;
+    padding: 2px 10px !important;
+    font-size: clamp(8.5px, 0.64vw, 10.5px) !important;
+  }
+  html body #screen-work #overhaul-tray .tray-tools-grid {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+    max-height: 100% !important;
+    overflow-y: auto !important;
+    padding: 2px 2px 6px !important;
+    scrollbar-width: thin;
+  }
+  html body #screen-work #overhaul-tray .tool-card {
+    background: rgba(16, 20, 24, 0.36) !important;
+    border: 1px solid rgba(143, 114, 71, 0.3) !important;
+    border-radius: 3px !important;
+    box-shadow: none !important;
+    padding: 3px 2px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 1px !important;
+  }
+  html body #screen-work #overhaul-tray .tool-card:hover:not(:disabled) {
+    background: rgba(54, 44, 28, 0.65) !important;
+    border-color: var(--brass-gold) !important;
+    transform: translateY(-2px) scale(1.05) !important;
+  }
+  html body #screen-work #overhaul-tray .tool-sprite-img {
+    width: clamp(32px, 2.9vw, 48px) !important;
+    height: clamp(32px, 2.9vw, 48px) !important;
+    object-fit: contain !important;
+    filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.9));
+  }
+  html body #screen-work #overhaul-tray .tool-name {
+    background: transparent !important;
+    border: none !important;
+    color: #F4E6C5 !important;
+    font-size: clamp(7.8px, 0.6vw, 9.5px) !important;
+    padding: 0 !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  html body #screen-work #overhaul-tray .tool-cost {
+    color: #A8C6D6 !important;
+    font-size: clamp(7px, 0.54vw, 8.5px) !important;
+    margin: 0 !important;
+  }
+  html body #screen-work #overhaul-tray .tray-hint {
+    display: none !important;
+  }
+
+  /* Expanded 2-Page Open Leather Rulebook Spread ([R]) — HIGH CONTRAST DARK INK! */
+  html body #screen-work.d3-overhaul #booth-stage #rulebook-col:not(.pinboard-mode),
+  html body #screen-work #booth-stage #rulebook-col:not(.pinboard-mode) {
+    position: absolute !important;
+    inset: auto !important;
+    left: 11% !important;
+    top: 6% !important;
+    width: 78% !important;
+    height: 86% !important;
+    background: url('../assets/ui/rulebook_open_spread.webp') center / 100% 100% no-repeat !important;
+    border: none !important;
+    box-shadow: 0 28px 72px rgba(0, 0, 0, 0.92) !important;
+    padding: 36px 56px 40px !important;
+    z-index: 150 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    pointer-events: auto !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+  html body #screen-work #rulebook-col:not(.pinboard-mode) .rb-mode-bar {
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    margin-bottom: 8px !important;
+    display: flex;
+    justify-content: flex-end;
+  }
+  html body #screen-work #rulebook-col:not(.pinboard-mode) .rb-binder-btn {
+    background: url('../assets/ui/btn_brass_plate.webp') center / 100% 100% no-repeat !important;
+    border: none !important;
+    color: #F6E6BF !important;
+    padding: 6px 16px !important;
+  }
+  html body #screen-work #rulebook-col:not(.pinboard-mode) .rb-binder-sprite {
+    display: none !important;
+  }
+  html body #screen-work #rulebook-col:not(.pinboard-mode) .rb-tabs {
+    background: transparent !important;
+    border-bottom: 2px solid #5B4328 !important;
+    gap: 8px !important;
+    padding: 0 8px 6px !important;
+    margin-bottom: 10px !important;
+  }
+  html body #screen-work #rulebook-col:not(.pinboard-mode) .rb-tabs button {
+    background: url('../assets/ui/btn_brass_plate.webp') center / 100% 100% no-repeat !important;
+    border: none !important;
+    color: #E8D6B0 !important;
+    padding: 5px 16px !important;
+    font-weight: 800;
+  }
+  html body #screen-work #rulebook-col:not(.pinboard-mode) .rb-tabs button.active {
+    background: url('../assets/ui/btn_green_enamel.webp') center / 100% 100% no-repeat !important;
+    color: #FFFFFF !important;
+  }
+  html body #screen-work #rulebook-col:not(.pinboard-mode) .rb-binder {
+    flex: 1;
+    min-height: 0;
+    background: transparent !important;
+    overflow: hidden;
+  }
+  html body #screen-work #rulebook-col:not(.pinboard-mode) .rb-spine {
+    display: none !important;
+  }
+  html body #screen-work #rulebook-col:not(.pinboard-mode) #rb-content {
+    background: transparent !important;
+    color: var(--ink-paper) !important;
+    height: 100% !important;
+    overflow-y: auto !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    column-gap: 72px !important;
+    row-gap: 8px !important;
+    align-content: start !important;
+    padding: 4px 16px 14px !important;
+  }
+  html body #screen-work #rulebook-col:not(.pinboard-mode) .rb-card {
+    background: rgba(235, 220, 186, 0.56) !important;
+    border: 1px solid rgba(90, 68, 42, 0.55) !important;
+    border-radius: 2px !important;
+    box-shadow: none !important;
+    color: #1A140D !important;
+    padding: 8px 10px !important;
+  }
+  html body #screen-work #rulebook-col:not(.pinboard-mode) .rb-card-head,
+  html body #screen-work #rulebook-col:not(.pinboard-mode) .rb-card-head span:first-child {
+    color: #161009 !important;
+    font-weight: 800 !important;
+  }
+  html body #screen-work #rulebook-col:not(.pinboard-mode) .rb-sub {
+    color: #382C1E !important;
+    font-weight: 600;
+  }
+  html body #screen-work #rulebook-col:not(.pinboard-mode) .grade-tag {
+    background: #8A261E !important;
+    color: #FFF4EE !important;
+    border: 1px solid #5A1712 !important;
+    font-weight: 800 !important;
+  }
+  html body #screen-work #rulebook-col:not(.pinboard-mode) .grade-tag.grade-e {
+    background: #7D5512 !important;
+    color: #FFF8E6 !important;
+    border: 1px solid #4A320A !important;
+  }
+  html body #screen-work #rulebook-col:not(.pinboard-mode) .memo-item {
+    background: rgba(232, 218, 188, 0.72) !important;
+    color: #1A140D !important;
+    border-color: #6B5338 !important;
+  }
+
+  /* Expanded Physical Analog Similarity Meter Console ([M]) */
+  html body #screen-work.d3-overhaul #booth-stage #meter-row,
+  html body #screen-work #booth-stage #meter-row {
+    inset: auto !important;
+    left: 24% !important;
+    top: 12% !important;
+    width: 52% !important;
+    max-height: 76% !important;
+    background: url('../assets/ui/meter_panel_expanded.webp') center / 100% 100% no-repeat !important;
+    border: none !important;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.92) !important;
+    padding: 50px 58px 58px !important;
+    z-index: 145 !important;
+    box-sizing: border-box !important;
+  }
+  html body #screen-work #meter-row #meter-controls {
+    background: rgba(12, 19, 24, 0.94);
+    border: 2px solid #59695B;
+    border-radius: 4px;
+    padding: 12px 14px;
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.85);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  html body #screen-work #meter-row .meter-left,
+  html body #screen-work #meter-row .probe-pair {
+    background: transparent !important;
+    border: none !important;
+    color: #E6EDF3 !important;
+  }
+  html body #screen-work #meter-row .probe-chip {
+    background: #1A2730 !important;
+    color: #F2D69A !important;
+    border: 1px solid #8F7247 !important;
+  }
+  html body #screen-work #meter-row .meter-target-select {
+    background: #141E25 !important;
+    color: #E6EDF3 !important;
+    border: 1px solid #6E8290 !important;
+  }
+  html body #screen-work #meter-row .mode-btns button,
+  html body #screen-work #meter-row .dial-mode-tabs button {
+    background: url('../assets/ui/btn_brass_plate.webp') center / 100% 100% no-repeat !important;
+    border: none !important;
+    color: #F6E6BF !important;
+    padding: 5px 12px !important;
+  }
+  html body #screen-work #meter-row .dial-mode-tabs button.active {
+    background: url('../assets/ui/btn_green_enamel.webp') center / 100% 100% no-repeat !important;
+    color: #FFF !important;
+  }
+  html body #screen-work #meter-row #meter-locked-msg {
+    background: rgba(12, 19, 24, 0.92);
+    border: 2px solid #59695B;
+    border-radius: 4px;
+    color: var(--crt-amber) !important;
+    padding: 18px;
+    text-align: center;
+  }
+
+  /* Non-blocking First-Time Onboarding Card — Top Center (NEVER covers stamps or tools!) */
+  html body .guide-coach-card {
+    top: 10px !important;
+    bottom: auto !important;
+    right: auto !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    width: 440px !important;
+    max-width: calc(100vw - 32px) !important;
+    background: url('../assets/ui/modal_dossier_frame.webp') center / 100% 100% no-repeat !important;
+    border: none !important;
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.88) !important;
+    padding: 18px 24px 16px !important;
+    z-index: 185 !important;
+  }
+  html body:has(#screen-morning.active) .guide-coach-card {
+    top: auto !important;
+    bottom: 16px !important;
+    left: 16px !important;
+    transform: none !important;
+    width: 340px !important;
+  }
+
+  /* Tutorial Tip & D1 Guide tucked cleanly over empty upper wall space */
+  html body #screen-work .tutorial-tip,
+  html body #screen-work .d1-guide {
+    left: 39.8% !important;
+    top: 50.0% !important;
+    width: 22.8% !important;
+    background: url('../assets/ui/pin_memo_card.webp') center / 100% 100% no-repeat !important;
+    border: none !important;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.65) !important;
+    color: var(--ink-paper) !important;
+    padding: 18px 14px 12px !important;
+    z-index: 44 !important;
+  }
+}
+
+/* ---------- Rubber Stamp Impressions on Paper (All Viewports) ---------- */
+html body .stamp-mark {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 120px;
+  min-height: 60px;
+  font-weight: 900;
+  font-size: 1.35rem;
+}
+html body .stamp-mark.pass {
+  background: url('../assets/ui/stamp_seal_pass.webp') center / 100% 100% no-repeat !important;
+  color: #195E38 !important;
+}
+html body .stamp-mark.deny {
+  background: url('../assets/ui/stamp_seal_deny.webp') center / 100% 100% no-repeat !important;
+  color: #8A1E18 !important;
+}
+html body .stamp-mark.edit {
+  background: url('../assets/ui/stamp_seal_edit.webp') center / 100% 100% no-repeat !important;
+  color: #1A4373 !important;
+}
+html body .stamp-mark.redact {
+  background: url('../assets/ui/stamp_seal_redact.webp') center / 100% 100% no-repeat !important;
+  color: #E2E8F0 !important;
+}
+
+/* Physical Sprite Drag Ghosts */
+html body .stamp-drag-ghost,
+html body .tool-drag-ghost {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  pointer-events: none !important;
+  transform: translate(-50%, -65%) !important;
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 9999;
+}
+html body .stamp-drag-ghost img,
+html body .tool-drag-ghost img {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.85));
+}
+html body .tool-drag-ghost span,
+html body .stamp-drag-ghost span {
+  background: rgba(16, 12, 8, 0.9);
+  color: #F6E6BF;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 2px;
+  margin-top: -4px;
+}
+
+/* ---------- Settlement, Evening, Ending & All Modals ---------- */
+html body #screen-settlement {
+  background:
+    radial-gradient(circle at 50% 40%, rgba(12, 16, 20, 0.35), rgba(6, 9, 12, 0.88)),
+    url('../assets/bg_desk.jpg') center / cover no-repeat !important;
+  overflow-y: auto !important;
+  align-items: flex-start !important;
+  padding: 20px 12px 32px !important;
+}
+html body #screen-settlement .settle-card {
+  background: url('../assets/ui/settlement_ledger.webp') center / 100% 100% no-repeat !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.88) !important;
+  color: var(--ink-paper) !important;
+  padding: 235px 72px 58px !important;
+  max-width: 660px !important;
+  max-height: none !important;
+  overflow-y: visible !important;
+  margin: 0 auto !important;
+}
+html body #screen-settlement .settle-title {
+  color: #1F170E !important;
+  border-bottom: 2px solid #5B4328 !important;
+}
+html body #screen-settlement .audit-box {
+  background: rgba(235, 220, 188, 0.72) !important;
+  border: 1px solid #6E5638 !important;
+  color: var(--ink-paper) !important;
+}
+html body #screen-settlement .expense-grid label,
+html body #screen-settlement .expense-toggle,
+html body #screen-settlement .opt-expense-btn {
+  background: rgba(240, 228, 200, 0.88) !important;
+  border: 1.5px solid #6E5638 !important;
+  color: #1A140D !important;
+  font-weight: 700 !important;
+}
+html body #screen-settlement .expense-toggle.checked {
+  background: #1B5236 !important;
+  border-color: #0F3320 !important;
+  color: #F4FFF8 !important;
+}
+html body #screen-settlement .expense-toggle.disabled {
+  opacity: 0.65 !important;
+}
+
+html body #screen-evening {
+  background:
+    radial-gradient(circle at 50% 40%, rgba(12, 14, 18, 0.55), rgba(6, 8, 10, 0.92)),
+    url('../assets/bg_evening.jpg') center / cover no-repeat !important;
+}
+html body #screen-evening .evening-card {
+  background: url('../assets/ui/modal_dossier_frame.webp') center / 100% 100% no-repeat !important;
+  border: none !important;
+  padding: 28px 32px !important;
+  box-shadow: 0 26px 68px rgba(0, 0, 0, 0.92) !important;
+}
+html body #screen-evening .evening-body {
+  background: url('../assets/ui/paper_sheet.webp') center / 100% 100% no-repeat !important;
+  color: var(--ink-paper) !important;
+  padding: 22px 26px !important;
+}
+
+html body #screen-ending {
+  background:
+    radial-gradient(circle at 50% 40%, rgba(10, 12, 16, 0.45), rgba(4, 6, 9, 0.92)),
+    url('../assets/ui/stage_exterior_2087.webp') center / cover no-repeat !important;
+}
+html body #screen-ending .ending-card {
+  background: url('../assets/ui/modal_dossier_frame.webp') center / 100% 100% no-repeat !important;
+  border: none !important;
+  padding: 40px 48px !important;
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.94) !important;
+  color: #F4EAD2 !important;
+}
+html body #screen-ending #ending-title {
+  color: #FAF0D4 !important;
+  text-shadow: 0 3px 12px rgba(0, 0, 0, 0.95) !important;
+}
+html body #screen-ending #ending-desc {
+  color: #E7DCC2 !important;
+}
+html body #screen-ending #ending-stats {
+  background: rgba(18, 22, 26, 0.8) !important;
+  border: 1px solid #8F7247 !important;
+  color: #E8DFCB !important;
+}
+
+html body .modal-backdrop .modal-box {
+  background: url('../assets/ui/modal_dossier_frame.webp') center / 100% 100% no-repeat !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.92) !important;
+  color: #EFE5CE !important;
+  padding: 32px 38px !important;
+}
+html body .modal-backdrop .modal-box .modal-head {
+  border-bottom: 1.5px solid rgba(176, 144, 88, 0.55) !important;
+  color: #F6E6BF !important;
+}
+html body .modal-backdrop .modal-box [id^="btn-close-"] {
+  background: url('../assets/ui/btn_brass_plate.webp') center / 100% 100% no-repeat !important;
+  border: none !important;
+  color: #F6E6BF !important;
+  padding: 4px 10px !important;
+}
+
+/* ---------- Mobile Responsive (<= 760px, e.g. 412×915) ---------- */
+@media (max-width: 760px) {
+  html body #screen-work {
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    background: #14191F !important;
+  }
+  html body #screen-work .stage-exterior-layer,
+  html body #screen-work .stage-window-glass-overlay,
+  html body #screen-work .stage-booth-interior-overlay {
+    display: none !important;
+  }
+  html body #screen-work .booth-col {
+    background: url('../assets/ui/stage_exterior_2087.webp') center / cover no-repeat !important;
+    flex-wrap: wrap !important;
+    max-height: none !important;
+    height: auto !important;
+    padding: 6px 8px !important;
+    gap: 6px !important;
+  }
+  html body #screen-work.d3-overhaul .booth-glass,
+  html body #screen-work .booth-glass {
+    width: 106px !important;
+    flex: 0 0 106px !important;
+    height: auto !important;
+    background: rgba(14, 20, 26, 0.72) !important;
+    border: 2px solid #8F7247 !important;
+    border-radius: 3px;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  html body #screen-work.d3-overhaul #visitor-portrait,
+  html body #screen-work #visitor-portrait {
+    flex: 0 0 76px !important;
+    height: 76px !important;
+    min-height: 76px !important;
+    width: 100% !important;
+  }
+  html body #screen-work #visitor-portrait .portrait-frame {
+    width: 100% !important;
+    height: 76px !important;
+    min-height: 76px !important;
+  }
+  html body #screen-work.d3-overhaul #visitor-name,
+  html body #screen-work #visitor-name {
+    position: relative !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    font-size: 0.68rem !important;
+    line-height: 1.2 !important;
+    padding: 3px 4px !important;
+    background: rgba(16, 13, 9, 0.92) !important;
+    color: #F6E6BF !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  html body #screen-work #visitor-portrait .portrait-img {
+    object-fit: contain !important;
+    object-position: center bottom !important;
+  }
+  html body #screen-work #visitor-speech {
+    flex: 1 1 100% !important;
+    min-width: 180px !important;
+    max-height: 82px !important;
+    background: url('../assets/ui/speech_slip.webp') center / 100% 100% no-repeat !important;
+    border: none !important;
+    color: var(--ink-paper) !important;
+    padding: 18px 12px 8px !important;
+    font-size: 0.78rem !important;
+  }
+  html body #screen-work.d3-overhaul #booth-stage #btn-bell,
+  html body #screen-work.d3-overhaul #booth-stage #btn-question,
+  html body #screen-work #btn-bell,
+  html body #screen-work #btn-question {
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    flex: 0 0 auto !important;
+    align-self: flex-end !important;
+    width: auto !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    background: url('../assets/ui/btn_brass_plate.webp') center / 100% 100% no-repeat !important;
+    border: none !important;
+    color: #F6E6BF !important;
+    padding: 4px 10px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    font-size: 0.74rem !important;
+    white-space: nowrap !important;
+    z-index: 5 !important;
+    opacity: 1 !important;
+  }
+  html body #screen-work #btn-bell:disabled,
+  html body #screen-work #btn-question:disabled {
+    opacity: 0.88 !important;
+  }
+  html body #screen-work .bell-sprite,
+  html body #screen-work .intercom-sprite,
+  html body #screen-work .meter-mini-sprite {
+    display: block !important;
+    width: 24px !important;
+    height: 24px !important;
+    object-fit: contain !important;
+  }
+  html body #screen-work .desk-col {
+    background: url('../assets/bg_desk.jpg') center / cover no-repeat !important;
+  }
+  html body #screen-work .cargo-paper {
+    background: url('../assets/ui/paper_sheet.webp') center / 100% 100% no-repeat !important;
+    border: none !important;
+    color: var(--ink-paper) !important;
+    padding: 12px 14px !important;
+  }
+  html body #screen-work .rack-plates {
+    background: url('../assets/ui/stamp_dock_4slot.webp') center / 100% 100% no-repeat !important;
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    padding: 6px 10px !important;
+    gap: 2px !important;
+  }
+  html body #screen-work .stamp-plate {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  html body #screen-work #overhaul-tray {
+    background: url('../assets/ui/toolbox_drawer.webp') center / 100% 100% no-repeat !important;
+    padding: 10px 12px !important;
+  }
+  html body #screen-work #overhaul-tray .tray-tabs {
+    display: flex !important;
+    gap: 4px !important;
+  }
+  html body #screen-work #overhaul-tray .tray-tab-btn {
+    background: url('../assets/ui/btn_brass_plate.webp') center / 100% 100% no-repeat !important;
+    border: none !important;
+    color: #DFCCA2 !important;
+    padding: 3px 9px !important;
+    font-size: 0.7rem !important;
+  }
+  html body #screen-work #overhaul-tray .tray-tab-btn.active {
+    background: url('../assets/ui/btn_green_enamel.webp') center / 100% 100% no-repeat !important;
+    color: #FFF !important;
+  }
+  html body #screen-work #overhaul-tray .tool-card {
+    background: rgba(16, 20, 24, 0.42) !important;
+    border: 1px solid rgba(143, 114, 71, 0.38) !important;
+    border-radius: 3px !important;
+  }
+  html body #screen-work #overhaul-tray .tray-tools-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+  }
+  html body #screen-work #overhaul-tray .tool-sprite-img {
+    width: 34px !important;
+    height: 34px !important;
+    object-fit: contain !important;
+  }
+  html body #screen-work #booth-stage > #btn-meter-drawer {
+    display: none !important;
+  }
+  html body #screen-work #btn-mobile-meter {
+    background: url('../assets/ui/btn_brass_plate.webp') center / 100% 100% no-repeat !important;
+    border: none !important;
+    color: var(--crt-cyan) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    padding: 4px 8px !important;
+  }
+  html body #screen-work #desk-keepsakes {
+    overflow-x: auto !important;
+    max-width: 100% !important;
+    display: flex !important;
+    gap: 6px !important;
+    background: rgba(16, 20, 24, 0.72) !important;
+    padding: 4px 8px !important;
+  }
+  html body #screen-work #desk-keepsakes .keepsake-sprite {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+  }
+  html body #screen-morning .notice-paper {
+    padding: 24px 20px !important;
+  }
+  html body #screen-settlement .settle-card {
+    padding: 58px 26px 30px !important;
+  }
+  html body .guide-coach-card {
+    top: auto !important;
+    bottom: 10px !important;
+    left: 10px !important;
+    right: 10px !important;
+    width: auto !important;
+    transform: none !important;
+  }
+  html body #screen-work #rulebook-col:not(.pinboard-mode) {
+    background: url('../assets/ui/paper_sheet.webp') center / 100% 100% no-repeat !important;
+    color: var(--ink-paper) !important;
+  }
+  html body #screen-work #rulebook-col:not(.pinboard-mode) .rb-card {
+    background: rgba(235, 220, 186, 0.78) !important;
+    color: var(--ink-paper) !important;
+  }
+  html body #screen-work #rulebook-col:not(.pinboard-mode) .rb-card-head,
+  html body #screen-work #rulebook-col:not(.pinboard-mode) .rb-sub {
+    color: #1A140D !important;
+  }
+}

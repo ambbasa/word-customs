@@ -114,7 +114,7 @@ export function initStampInteractions(callbacks) {
         moved = true;
         ghost = document.createElement('div');
         ghost.className = 'stamp-drag-ghost ' + kind;
-        ghost.textContent = sym + ' ' + label;
+        ghost.innerHTML = '<img src="assets/ui/stamp_' + kind + '.webp" alt="" draggable="false"><span>' + sym + ' ' + label + '</span>';
         document.body.appendChild(ghost);
 
         const paper = $('cargo-paper');

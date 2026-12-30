@@ -223,11 +223,22 @@ export function setVisitorPortrait(charId, mood = 'normal', opts = {}) {
 }
 
 export function renderQueueSilhouettes(waitingCount) {
-  const win = document.getElementById('queue-street-window');
-  if (!win) return;
   const count = Math.max(0, Number(waitingCount) || 0);
   const shown = Math.min(6, count);
   const extra = Math.max(0, count - 6);
+  const crowd = typeof document !== 'undefined' ? document.getElementById('stage-queue-crowd') : null;
+  if (crowd) {
+    const cFigs = [];
+    for (let i = 0; i < shown; i++) {
+      const ch = 46 + ((i * 11) % 26);
+      const delay = (i * 0.55).toFixed(2);
+      cFigs.push('<span class="crowd-silhouette" style="height:' + ch + '%;animation-delay:' + delay + 's;"></span>');
+    }
+    crowd.innerHTML = cFigs.join('');
+    crowd.dataset.waiting = String(count);
+  }
+  const win = document.getElementById('queue-street-window');
+  if (!win) return;
   const figures = [];
   for (let i = 0; i < shown; i++) {
     const h = 42 + ((i * 7) % 10);
@@ -290,6 +301,18 @@ export function syncOverhaulWorkChrome() {
     const plates = rack.querySelector('.rack-plates');
     if (plates) rack.insertBefore(tray, plates);
     else rack.appendChild(tray);
+  }
+
+  const shelfMeterBtn = document.getElementById('btn-meter-drawer');
+  if (shelfMeterBtn && !shelfMeterBtn.dataset.bound) {
+    shelfMeterBtn.dataset.bound = '1';
+    shelfMeterBtn.addEventListener('click', () => {
+      work.classList.toggle('meter-drawer-open');
+      const isOpen = work.classList.contains('meter-drawer-open');
+      shelfMeterBtn.classList.toggle('active', isOpen);
+      const legacyBtn = document.getElementById('overhaul-meter-toggle');
+      if (legacyBtn) legacyBtn.classList.toggle('active', isOpen);
+    });
   }
 
   // 측정기 보조판 토글 (개편 레이아웃에서 종이를 가리지 않고 쟁반 옆에 연다)
@@ -840,9 +863,9 @@ function renderRulebookSummaryBoard(ph) {
     : '<div class="pin-sub">오늘 별도 공개 예시 없음</div>';
 
   return '<div class="pinboard-cards">'
-    + '<div class="rb-card pin-card"><div class="rb-card-head"><span>📌 ① 오늘의 통제어</span><span class="rb-sub">D' + s.day + '</span></div><div class="pin-chip-wrap">' + (termChips || '<span class="pin-sub">없음</span>') + '</div>' + zoneNote + '</div>'
-    + '<div class="rb-card pin-card"><div class="rb-card-head"><span>📌 ② 핵심 규칙 · 개정</span><span class="rb-sub">상위 ' + Math.min(4, activeRules.length) + '/' + activeRules.length + '</span></div>' + revHtml + '<div class="pin-rule-list">' + topRules + '</div></div>'
-    + '<div class="rb-card pin-card pin-card-ex"><div class="rb-card-head"><span>📌 ③ 공문 공개 예시</span><span class="rb-sub">무료 참값</span></div>' + exHtml + '</div>'
+    + '<div class="rb-card pin-card"><div class="rb-card-head"><span>① 오늘의 통제어</span><span class="rb-sub">D' + s.day + '</span></div><div class="pin-chip-wrap">' + (termChips || '<span class="pin-sub">없음</span>') + '</div>' + zoneNote + '</div>'
+    + '<div class="rb-card pin-card"><div class="rb-card-head"><span>② 핵심 규칙 · 개정</span><span class="rb-sub">상위 ' + Math.min(4, activeRules.length) + '/' + activeRules.length + '</span></div>' + revHtml + '<div class="pin-rule-list">' + topRules + '</div></div>'
+    + '<div class="rb-card pin-card pin-card-ex"><div class="rb-card-head"><span>③ 공문 공개 예시</span><span class="rb-sub">무료 참값</span></div>' + exHtml + '</div>'
     + '</div>';
 }
 
@@ -906,20 +929,20 @@ export function renderRulebook() {
    ========================================================================== */
 export const ONBOARDING_GUIDES = {
   // 14 Inspection Tools (T01~T13 + A01)
-  tool_T01: { cat: '도구', title: 'T01 확대경 (돋보기)', what: '종이 결·미세 인쇄·접힌 가장자리의 숨은 문구를 확대 검사합니다.', how: '트레이에서 클릭하거나 서류 위로 드래그해 비추세요.', caution: '사용당 게임 시간 5분 · 기본 무료 조사 도구' },
-  tool_T02: { cat: '도구', title: 'T02 자외선(UV) 램프', what: '투명 잉크로 숨겨진 저항군 메모나 위조 흔적을 비춥니다.', how: '클릭·드래그로 서류 여백에 UV 빛을 비추세요.', caution: '하루 배터리 3회 제한 · 이미 밝힌 단서는 무료 재열람' },
-  tool_T03: { cat: '도구', title: 'T03 역광 투과판', what: '봉투나 두꺼운 종이 뒤쪽 워터마크·이중지를 투과해 봅니다.', how: '서류에 대고 투과 슬라이더/클릭으로 뒷면을 확인하세요.', caution: '시간 10분 소모 · 위조 관인/숨은 쪽지 탐지에 유효' },
-  tool_T04: { cat: '도구', title: 'T04 필적 대조기', what: '이전 화물의 필적 보관함과 현재 서류의 필적을 비교합니다.', how: '필적 대조기를 켜고 서류와 보관 견본의 일치 여부를 확인하세요.', caution: 'D9+ 감시 규칙 주의 · 일치 시 숨은 발신자 단서 확보' },
-  tool_T05: { cat: '도구', title: 'T05 촛불 (열반응)', what: '레몬즙 등 열반응 비밀 잉크를 달궈 숨은 문장을 드러냅니다.', how: '가열 버튼을 적정 온도까지 유지해 글자를 띄우세요.', caution: '과열 시 서류 소실 위험 · D19 14:00 이후 감찰 지시로 즉시 회수' },
-  tool_T06: { cat: '도구', title: 'T06 암호 보조표', what: '초성 시프트·띄어쓰기 등 암호화된 숨은 문구를 해독합니다.', how: '트레이에서 열어 서류에 적힌 암호 패턴을 대입하세요.', caution: '해독된 문장은 조사 수첩에 자동 기록됩니다' },
-  tool_T07: { cat: '도구', title: 'T07 행렬 정렬 자', what: '줄 끝 글자·특정 간격 낱말을 일직선으로 맞춰 읽습니다.', how: '자 도구를 서류에 올리고 정렬 기준(끝글자 등)을 맞추세요.', caution: '세로 읽기·간격 암호(C04) 탐지에 핵심' },
-  tool_T08: { cat: '도구', title: 'T08 관인 감별기', what: '국가 관인의 미세 각인과 잉크 진위를 정밀 판독합니다.', how: '서류 하단 관인에 감별기를 대어 정상/위조 여부를 확인하세요.', caution: '정상 관인은 면제(R12), 위조 관인은 즉시 압수(R08)' },
-  tool_T09: { cat: '도구', title: 'T09 화학 시약 키트', what: '특수 지워진 잉크를 화학 반응으로 복원합니다.', how: '서류에 시약을 도포해 감춰진 본문을 현상하세요.', caution: '1회 사용 시 크레딧(₵) 소모 · 잔고 부족 시 비상 보급권 활용' },
-  tool_T10: { cat: '도구', title: 'T10 접착 증기 해봉기', what: '봉인된 이중 봉투나 덧붙인 종이를 찢지 않고 열어봅니다.', how: '증기 게이지를 조절해 봉인을 천천히 분리하세요.', caution: '성급하게 열면 서류가 찢어져 손상 페널티 발생' },
-  tool_T11: { cat: '도구', title: 'T11 주파수 청음기', what: '은밀한 문구나 암호 숫자의 리듬·패턴을 분석합니다.', how: '서류에 청음기를 연결해 패턴 신호를 읽어내세요.', caution: '후반부 검열 회피 화물의 은폐 단서 확보에 사용' },
-  tool_T12: { cat: '도구', title: 'T12 정밀 편광 필터', what: '다층 코팅이나 반사 잉크 아래 숨은 문장을 걸러냅니다.', how: '필터 각도를 돌려 숨은 글자가 선명해지는 지점을 찾으세요.', caution: 'D27 감찰 제한 시간대에는 사용이 통제될 수 있습니다' },
-  tool_T13: { cat: '도구', title: 'T13 최종 기록 대조기', what: '30일간 누적된 복원 기록과 최종 서류를 교차 검증합니다.', how: '최종 심사 서류에 대조기를 실행해 숨은 진실을 확인하세요.', caution: 'D28~D30 엔딩 분기 단서에 직결됩니다' },
-  tool_A01: { cat: '도구', title: 'A01 비상 보급권', what: '화학 시약 등 유료 검사 비용이 부족할 때 대신 사용합니다.', how: '잔고가 부족하거나 시약이 필요할 때 보급권을 선택하세요.', caution: '엄격 난이도에서는 비상 보급권이 제공되지 않습니다' },
+  tool_T01: { cat: '도구', title: 'T01 돋보기', what: '미세 글씨와 가장자리 바늘구멍을 2.5배로 확대합니다.', how: '공구함에서 클릭하거나 서류 위로 드래그해 비추세요.', caution: '사용당 게임 시간 10분 · 기본 조사 도구' },
+  tool_T02: { cat: '도구', title: 'T02 자외선 등', what: '형광 잉크 숨은 글과 용지 확인 표시를 비춥니다.', how: '클릭·드래그로 서류 여백에 UV 빛을 비추세요.', caution: '하루 배터리 3회 제한 · 이미 밝힌 단서는 무료 재열람' },
+  tool_T03: { cat: '도구', title: 'T03 구멍 판', what: '별도 첨부 격자에 구멍 판을 맞춰 숨은 문구를 읽습니다.', how: '공구함에서 열어 격자 위에 구멍 판을 정렬하세요.', caution: '시간 10분 소모 · 배열 암호 해독에 사용' },
+  tool_T04: { cat: '도구', title: 'T04 필체 대조판', what: '보관 사본과 필체를 대조하고 발신인 명부를 확인합니다.', how: '필체 대조판을 열어 필체 특성과 사망자 명부를 대조하세요.', caution: 'D9+ 등불 대필 추적에 핵심 · 재열람 무료' },
+  tool_T05: { cat: '도구', title: 'T05 촛불', what: '투명 잉크를 열로 드러냅니다.', how: '불꽃을 적정 단계로 유지해 숨은 문장을 띄우세요.', caution: '오래 대면 종이 소실 위험 · D19 14:00 이후 감찰 회수' },
+  tool_T06: { cat: '도구', title: 'T06 은어 수첩', what: '수상한 낱말의 은어·방언 뜻을 조회합니다.', how: '공구함에서 수첩을 열어 은어·방언 항목을 대조하세요.', caution: '시간 5분 소모 · 동일 화물 재열람 무료' },
+  tool_T07: { cat: '도구', title: 'T07 읽기 자', what: '첨부 글의 첫·끝·대각선 글자를 정렬해 읽습니다.', how: '읽기 자의 정렬 기준을 바꿔 숨은 문장을 확인하세요.', caution: '시간 10분 소모 · 세로 읽기·간격 암호(C04) 탐지' },
+  tool_T08: { cat: '도구', title: 'T08 적외선 램프', what: '먹칠·줄 그은 부분 아래 원래 글씨를 비춥니다.', how: '클릭·드래그로 먹칠된 영역 위로 적외선을 비추세요.', caution: '시간 15분 소모 · D23 감찰 봉인 주의' },
+  tool_T09: { cat: '도구', title: 'T09 역광판', what: '뒷면과 겹쳐 눌린 글을 역광으로 비춰 읽습니다.', how: '공구함에서 역광판을 켜 겹친 문구를 확인하세요.', caution: '시간 12분 소모 · 동일 화물 재열람 무료' },
+  tool_T10: { cat: '도구', title: 'T10 연필 문지르기', what: '종이 뒷면의 눌린 자국을 연필로 문질러 드러냅니다.', how: '구역을 나누어 가볍게 문질러 숨은 흔적을 띄우세요.', caution: '과하게 문지르면 종이가 찢어집니다' },
+  tool_T11: { cat: '도구', title: 'T11 루미놀', what: '분무 후 조명을 끄면 핏자국과 지문이 3초간 빛납니다.', how: '약품 분무 후 소등되는 동안 흔적을 확인하세요.', caution: '회당 ₵6 · 하루 2회 · 잔고 부족 시 비상 보급권 활용' },
+  tool_T12: { cat: '도구', title: 'T12 거울', what: '좌우가 뒤집힌 뒷면 글씨를 바로 비춰 읽습니다.', how: '공구함에서 거울을 열어 반전된 문구를 확인하세요.', caution: '시간 5분 소모 · 동일 화물 재열람 무료' },
+  tool_T13: { cat: '도구', title: 'T13 요오드·저울', what: '요오드 증기로 지문을 검출하고 저울로 무게를 비교합니다.', how: '지문 검출(₵5·5분·2회) 또는 무료 저울(8분)을 선택하세요.', caution: 'D27 감찰 시 요오드 봉인·저울 허용' },
+  tool_A01: { cat: '도구', title: 'A01 증기 개봉기', what: '이중 봉인 봉투를 증기로 열어 안쪽 쪽지를 꺼냅니다.', how: '증기 강도를 조절해 봉인을 천천히 분리하세요.', caution: '오래 대면 종이가 찢어집니다' },
 
   // 7 Ciphers / Hidden Layer Mechanics
   cipher_C01: { cat: '암호', title: '초성 시프트 암호 (C01)', what: '한글 초성을 자음 순서대로 한 칸씩 밀어 숨긴 암호입니다.', how: '다이얼을 지정 방향(예: 왼쪽 -1칸, ㄹ→ㄷ)으로 돌려 해독하세요.', caution: '해독 성공 시 숨은 증거가 수첩에 자동 기록됩니다' },
@@ -1137,6 +1160,19 @@ export function closeTopmostOverlay() {
     const closeBtn = top.querySelector('[id^="btn-close-"], #btn-settings-ok, #btn-ok-guide-index, #btn-confirm-cancel');
     if (closeBtn) closeBtn.click();
     else top.classList.remove('active');
+    return true;
+  }
+  const workEl = $('screen-work');
+  if (workEl && workEl.classList.contains('meter-drawer-open')) {
+    workEl.classList.remove('meter-drawer-open');
+    const sb = document.getElementById('btn-meter-drawer');
+    if (sb) sb.classList.remove('active');
+    const lt = document.getElementById('overhaul-meter-toggle');
+    if (lt) lt.classList.remove('active');
+    return true;
+  }
+  if (runtime.state && runtime.state.rbDetailOpen) {
+    toggleRulebookDetail(false);
     return true;
   }
   return false;

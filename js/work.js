@@ -501,7 +501,8 @@ function renderDeskKeepsakes() {
   const items = [
     {
       id: 'radio',
-      label: '📻 창구 라디오',
+      img: 'assets/ui/keepsake_radio.webp',
+      label: '라디오',
       msg: () => (f['최근복원일'] === s.day && f['최근복원어'])
         ? '라디오 잡음 사이로 아나운서 목소리: "제3구역에서 「' + f['최근복원어'] + '」이라는 말이 다시 들렸습니다…"'
         : driftKeys.length
@@ -512,30 +513,31 @@ function renderDeskKeepsakes() {
     }
   ];
   if (s.day >= 5 && ['PASS', 'SLIPPED', 'EDIT'].includes(f['D5-3'])) {
-    items.push({ id: 'flyer', label: '🎵 노을의 전단', msg: () => '구겨진 골목 공연 전단지. 빗속에서도 가사는 끊어지지 않았다.' });
+    items.push({ id: 'flyer', img: 'assets/ui/paper_postcard.webp', label: '노을 전단', msg: () => '구겨진 골목 공연 전단지. 빗속에서도 가사는 끊어지지 않았다.' });
   }
   if (Number(f['하람옛말']) >= 1) {
-    items.push({ id: 'crayon', label: '🖍 하람의 그림', msg: () => '하람이 크레파스로 그린 밤하늘과 별. 뒤편에 서툰 글씨로 "꿈"이라 적혀 있다.' });
+    items.push({ id: 'crayon', img: 'assets/ui/tool_t10.webp', label: '하람 그림', msg: () => '하람이 크레파스로 그린 밤하늘과 별. 뒤편에 서툰 글씨로 "꿈"이라 적혀 있다.' });
   }
   if (s.day >= 10) {
     const safeSample = s.memos.find(m => m.displayed < 60);
     items.push({
       id: 'note',
-      label: '📖 서연의 수첩',
+      img: 'assets/ui/keepsake_notebook.webp',
+      label: '서연 수첩',
       msg: () => safeSample
         ? '서연의 메모 조각: "「' + safeSample.word + '」처럼 부드러운 말은 검열선을 잘 비켜 간다."'
         : '서연의 수첩 귀퉁이: "말을 지워도 마음까지 지울 수는 없단다."'
     });
   }
   if (s.day >= 19 && ['PASS', 'SLIPPED', 'EDIT'].includes(f['D19.국장'])) {
-    items.push({ id: 'pen', label: '✒ 국장의 만년필', msg: () => '문태오 국장이 창구에 두고 간 낡은 만년필. 잉크가 아직 마르지 않았다.' });
+    items.push({ id: 'pen', img: 'assets/ui/tool_t04.webp', label: '만년필', msg: () => '문태오 국장이 창구에 두고 간 낡은 만년필. 잉크가 아직 마르지 않았다.' });
   }
   if ((s.M + s.E) >= 3) {
-    items.push({ id: 'mug', label: '☕ 따뜻한 보리차', msg: () => '윤희가 챙겨 준 보리차 머그잔. 되찾은 말 ' + (s.M + s.E) + '개만큼 온기가 돈다.' });
+    items.push({ id: 'mug', img: 'assets/ui/keepsake_tea.webp', label: '보리차', msg: () => '윤희가 챙겨 준 보리차 머그잔. 되찾은 말 ' + (s.M + s.E) + '개만큼 온기가 돈다.' });
   }
 
   tray.innerHTML = '<span class="keepsake-label">책상 소품</span>'
-    + items.map(it => '<button class="keepsake-btn" data-ks="' + it.id + '">' + it.label + '</button>').join('');
+    + items.map(it => '<button class="keepsake-btn" type="button" data-ks="' + it.id + '" title="' + escapeHtml(it.label) + '"><img src="' + it.img + '" alt="" class="keepsake-sprite" draggable="false"><span class="keepsake-tag">' + escapeHtml(it.label) + '</span></button>').join('');
   tray.querySelectorAll('[data-ks]').forEach(btn => {
     const item = items.find(i => i.id === btn.dataset.ks);
     btn.addEventListener('click', () => {
@@ -735,6 +737,8 @@ export function callNextVisitor(opts = {}) {
   $('booth-status').textContent = '접수중';
 
   setVisitorPortrait(cargo.charId, 'normal', { cargo });
+  const vpEl = $('visitor-portrait');
+  if (vpEl) { vpEl.classList.remove('visitor-entering'); void vpEl.offsetWidth; vpEl.classList.add('visitor-entering'); }
   $('visitor-name').textContent = cargo.visitor;
   const waitingNow = Math.max(0, d.cargos.length - s.queueIndex - 1);
   if (isD3OverhaulActive(s) && waitingNow >= D3_OVERHAUL_CONFIG.QUEUE_COMPLAINT_MIN_WAITING && (s.queueComplaintsShown || 0) < D3_OVERHAUL_CONFIG.QUEUE_COMPLAINT_MAX_PER_DAY) {
@@ -1187,6 +1191,7 @@ export function renderDeskCargo() {
     : '';
 
   const foldCls = c.fold === 'left-top' ? 'fold-corner-lt' : (c.fold === 'right-top' ? 'fold-corner-rt' : '');
+  const mediaCls = String(c.kind || '').includes('엽서') ? ' media-postcard' : '';
   const revTag = c._phase === 'after' ? '<span class="meta-chip" style="border-color:var(--stamp-deny);color:var(--stamp-deny);">개정 후</span>' : '';
   const sealTag = (s.day >= 18 && c.seal)
     ? '<span class="meta-chip badge-seal" title="정상 관인이 찍힌 공문서는 R12 면제, 위조 관인은 R08 압수">🏛 관인 서류 (R12 확인)</span>'
@@ -1201,7 +1206,7 @@ export function renderDeskCargo() {
     : '';
 
   surf.innerHTML =
-    '<div class="desk-docs-wrap"><div id="cargo-paper" class="cargo-paper ' + foldCls + '">'
+    '<div class="desk-docs-wrap"><div id="cargo-paper" class="cargo-paper ' + foldCls + mediaCls + '">'
     + (s.stamped ? renderStampOverlay(s.stamped) : '')
     + '<div class="cargo-meta-bar">'
     + '<span class="' + mkMetaCls('kind') + '" data-cmp-side="doc" data-cmp-key="kind">종류: <strong>' + escapeHtml(c.kind) + '</strong></span>'

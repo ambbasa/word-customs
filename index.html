@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Nanum+Gothic+Coding:wght@400;700&family=Nanum+Myeongjo:wght@400;700;800&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/game-ui.css">
 </head>
 <body>
 
@@ -103,6 +104,9 @@
 
 <section id="screen-work" class="screen">
   <div id="booth-stage" class="booth-stage-16x9">
+  <div class="stage-exterior-layer" aria-hidden="true"><div class="stage-rain-fx"></div><div id="stage-queue-crowd" class="stage-queue-crowd"></div></div>
+  <div class="stage-window-glass-overlay" aria-hidden="true"></div>
+  <div class="stage-booth-interior-overlay" aria-hidden="true"></div>
   <header class="top-bar">
     <div class="top-group">
       <span id="hud-day" class="plate">11월 1일 (D1)</span>
@@ -203,6 +207,7 @@
     </aside>
   </div>
 
+  <button id="btn-meter-drawer" type="button" class="meter-prop-btn" aria-label="유사도 측정기 열기 (M)" title="유사도 측정기 열기 [M]"><img src="assets/ui/meter_body.webp" alt="" class="meter-mini-sprite" draggable="false"><span>측정기 [M]</span></button>
   <footer class="bottom-dock">
     <div id="meter-row" class="meter-box locked">
       <div id="meter-locked-msg" style="color:var(--ui-text);font-size:0.84rem;padding:8px;">[측정기] D2부터 지급됩니다.</div>

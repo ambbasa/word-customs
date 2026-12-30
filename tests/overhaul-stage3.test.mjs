@@ -3,9 +3,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const root = process.cwd();
+const imp = (rel) => import(pathToFileURL(path.join(root, rel)).href);
 
 const B = require(path.join(root, 'stages/tools/build-data.js'));
 const LEX = require(path.join(root, 'stages/tools/lexicon.js'));
@@ -537,9 +539,9 @@ test('English demo packs (D01~D03) match ko-KR structure 1-to-1 and CI/Desktop w
 });
 
 test('GDD v5 remaining 5 polish gaps: shake/audio UI, D19 14:00 candle cutoff, tool drag-drop, paper push-deliver', async () => {
-  const { SFX } = await import(path.join(root, 'js/sfx.js'));
-  const { createFreshState } = await import(path.join(root, 'js/state.js'));
-  const { abortRestrictedActiveTools, _setActiveToolForTest } = await import(path.join(root, 'js/inspection.js'));
+  const { SFX } = await imp('js/sfx.js');
+  const { createFreshState } = await imp('js/state.js');
+  const { abortRestrictedActiveTools, _setActiveToolForTest } = await imp('js/inspection.js');
 
   // 1 & 2. Settings defaults + SFX.setVolumes() clamping + index.html & main.js bindings
   const fresh = createFreshState();
@@ -591,7 +593,7 @@ test('Phase 1 UX/UI Overhaul: sans-serif UI font, readability floor, contrast, 4
 });
 
 test('Phase 2 First-Time Onboarding Guide System: 33 elements catalog, deduplication, reset & DOM hooks', async () => {
-  const { ONBOARDING_GUIDES, triggerFirstTimeGuide, resetAllGuides } = await import(path.join(root, 'js/ui-hud.js'));
+  const { ONBOARDING_GUIDES, triggerFirstTimeGuide, resetAllGuides } = await imp('js/ui-hud.js');
   const keys = Object.keys(ONBOARDING_GUIDES);
   assert.equal(keys.length, 33, `Expected 33 first-time guides, got ${keys.length}`);
 
@@ -619,7 +621,7 @@ test('Phase 2 First-Time Onboarding Guide System: 33 elements catalog, deduplica
 });
 
 test('Phase 3 UX/UI Polish: step Primary CTA, rulebook NEW/개정 pinning, title hierarchy, modal focus trap & LIFO ESC', async () => {
-  const { initModalFocusAndEsc, closeTopmostOverlay } = await import(path.join(root, 'js/ui-hud.js'));
+  const { initModalFocusAndEsc, closeTopmostOverlay } = await imp('js/ui-hud.js');
   assert.equal(typeof initModalFocusAndEsc, 'function');
   assert.equal(typeof closeTopmostOverlay, 'function');
   // Node-safe execution without browser DOM
@@ -660,8 +662,8 @@ test('Full Asset Diegetic Booth #7 UI overhaul: all 22 WebP assets exist and are
 });
 
 test('Pinboard Today Summary Board default & Leather Rulebook Binder toggle ([R])', async () => {
-  const { toggleRulebookDetail } = await import(path.join(root, 'js/ui-hud.js'));
-  const { runtime } = await import(path.join(root, 'js/state.js'));
+  const { toggleRulebookDetail } = await imp('js/ui-hud.js');
+  const { runtime } = await imp('js/state.js');
   assert.equal(typeof toggleRulebookDetail, 'function');
   runtime.state.rbDetailOpen = false;
   assert.equal(toggleRulebookDetail(true), true);
@@ -690,4 +692,34 @@ test('2087 Booth #7 16:9 Unified Spatial Stage Overhaul', () => {
   assert.ok(css.includes('#screen-work #booth-stage.booth-stage-16x9'), '16:9 stage CSS rule missing');
   assert.ok(css.includes('#screen-work #btn-meter-drawer'), 'NULL analyzer hotspot missing');
   assert.ok(css.includes('#screen-work #rulebook-col.pinboard-mode .rb-mode-bar'), 'leather book shelf hotspot missing');
+});
+
+test('Milestone 1 Diegetic Asset Overhaul: 3-layer stage, 14 tools, keepsakes, frames, seals & zero emoji', () => {
+  const assets = [
+    'stage_exterior_2087.webp', 'stage_booth_interior.webp', 'stage_window_glass.webp',
+    'tool_t01.webp', 'tool_t02.webp', 'tool_t03.webp', 'tool_t04.webp', 'tool_t05.webp',
+    'tool_t06.webp', 'tool_t07.webp', 'tool_t08.webp', 'tool_t09.webp', 'tool_a01.webp',
+    'tool_t10.webp', 'tool_t11.webp', 'tool_t12.webp', 'tool_t13.webp',
+    'keepsake_radio.webp', 'keepsake_notebook.webp', 'keepsake_tea.webp',
+    'terminal_frame.webp', 'stamp_dock_4slot.webp', 'toolbox_drawer.webp',
+    'rulebook_open_spread.webp', 'meter_panel_expanded.webp',
+    'paper_postcard.webp', 'paper_form87.webp', 'speech_slip.webp', 'pin_memo_card.webp',
+    'newspaper_header.webp', 'title_dossier.webp', 'settlement_ledger.webp', 'modal_dossier_frame.webp',
+    'btn_brass_plate.webp', 'btn_green_enamel.webp', 'btn_red_enamel.webp',
+    'stamp_seal_pass.webp', 'stamp_seal_deny.webp', 'stamp_seal_edit.webp', 'stamp_seal_redact.webp'
+  ];
+  for (const fn of assets) {
+    const p = path.join(root, 'assets/ui', fn);
+    assert.ok(fs.existsSync(p), `Missing M1 asset: assets/ui/${fn}`);
+    assert.ok(fs.statSync(p).size > 2000, `M1 asset too small: ${fn}`);
+  }
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.ok(html.split('\n').length < 500, 'index.html must stay under 500 lines');
+  assert.ok(html.includes('css/game-ui.css'), 'index.html must load css/game-ui.css');
+  assert.ok(html.includes('stage-booth-interior-overlay') && html.includes('stage-exterior-layer'), '3-layer stage markup missing');
+  const insp = fs.readFileSync(path.join(root, 'js/inspection.js'), 'utf8');
+  for (const tid of ['t01','t02','t03','t04','t05','t06','t07','t08','t09','a01','t10','t11','t12','t13']) {
+    assert.ok(insp.includes(`assets/ui/tool_${tid}.webp`), `Missing tool sprite mapping for ${tid}`);
+  }
+  assert.ok(!/[🔍✒🕯📖📏♨💡💨✎💧🪞⚖]/u.test(insp), 'Tool emoji fallback must be removed from js/inspection.js');
 });

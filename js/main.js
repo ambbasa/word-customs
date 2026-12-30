@@ -676,6 +676,8 @@ function bindKeyboardShortcuts() {
         $('screen-work').classList.add('meter-drawer-open');
         const mt = document.getElementById('overhaul-meter-toggle');
         if (mt) mt.classList.add('active');
+        const sm = document.getElementById('btn-meter-drawer');
+        if (sm) sm.classList.add('active');
       }
       runMeasurement(e.shiftKey ? 'fine' : 'fast');
     }
