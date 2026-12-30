@@ -4186,3 +4186,154 @@ a:focus-visible,
   font-size: 0.98rem !important;
   font-weight: 800;
 }
+
+/* ==========================================================================
+   Full Asset Diegetic Booth #7 Skin (Hand-Painted WebP Props & Stage)
+   ========================================================================== */
+#screen-work {
+  background:
+    linear-gradient(180deg, rgba(14, 20, 26, 0.68) 0%, rgba(14, 20, 26, 0.36) 45%, rgba(10, 14, 18, 0.74) 100%),
+    url('../assets/ui/booth_stage.webp') center center / cover no-repeat !important;
+}
+
+#screen-work .top-bar {
+  background:
+    linear-gradient(90deg, rgba(20, 26, 32, 0.88) 0%, rgba(16, 22, 28, 0.72) 50%, rgba(20, 26, 32, 0.88) 100%) !important;
+  border-bottom: 2px solid #5B4A36 !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65) !important;
+}
+#screen-work .top-bar::before {
+  background: #D4A44C !important;
+  opacity: 0.45 !important;
+  height: 2px !important;
+}
+
+#screen-work .clock-wrap {
+  background:
+    url('../assets/ui/flip_board.webp') center / cover no-repeat,
+    #1B232C !important;
+  color: #FEF3C7 !important;
+  border: 2px solid #8A7152 !important;
+  border-radius: 5px !important;
+  box-shadow: inset 0 0 0 100px rgba(15, 20, 26, 0.68), 0 3px 10px rgba(0, 0, 0, 0.55) !important;
+}
+#screen-work #hud-day {
+  background: #1C232B !important;
+  border: 2px solid #7C6648 !important;
+  color: #FDE68A !important;
+}
+
+#screen-work .booth-col {
+  background: rgba(18, 24, 30, 0.68) !important;
+  border-right: 3px solid #3C3226 !important;
+  backdrop-filter: blur(2px);
+}
+#screen-work .desk-surface {
+  background:
+    radial-gradient(ellipse at 50% 25%, rgba(244, 185, 66, 0.14) 0%, transparent 62%),
+    transparent !important;
+}
+
+#screen-work .rulebook-col {
+  background:
+    linear-gradient(180deg, rgba(44, 34, 24, 0.84) 0%, rgba(30, 23, 17, 0.9) 100%),
+    url('../assets/ui/pinboard.webp') center / cover no-repeat !important;
+  border-left: 3px solid #5B4A36 !important;
+}
+#screen-work .rb-binder {
+  background: rgba(235, 224, 198, 0.94) !important;
+  border: 2px solid #4A3928 !important;
+  box-shadow: inset 0 0 18px rgba(74, 57, 40, 0.25), 0 6px 18px rgba(0, 0, 0, 0.45) !important;
+}
+#screen-work .rb-card {
+  background: #F6EED9 !important;
+  border: 1.5px solid #8A7659 !important;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22) !important;
+}
+
+#screen-work .meter-box {
+  background:
+    linear-gradient(180deg, rgba(22, 29, 36, 0.86) 0%, rgba(15, 20, 26, 0.92) 100%),
+    url('../assets/ui/meter_body.webp') left center / contain no-repeat !important;
+  border-top: 2px solid #7C6648 !important;
+}
+
+#screen-work .sticky-note-panel {
+  background:
+    url('../assets/ui/sticky_note.webp') center / 100% 100% no-repeat,
+    #F3E8B8 !important;
+  border: none !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.48) !important;
+  padding-top: 24px !important;
+}
+
+.bell-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(180deg, #3A3024 0%, #241D15 100%) !important;
+  border: 2px solid #A68446 !important;
+  color: #FEF3C7 !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55) !important;
+  transition: transform 0.12s ease, box-shadow 0.15s ease;
+}
+.bell-btn:active:not(:disabled) {
+  transform: translateY(2px) scale(0.97);
+}
+.bell-sprite {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.65));
+  pointer-events: none;
+}
+
+.stamp-asset-btn {
+  background: linear-gradient(180deg, #2B241E 0%, #1B1612 100%) !important;
+  border: 1.5px solid #6E5840 !important;
+  border-radius: 6px !important;
+  padding: 4px 6px !important;
+  min-height: 76px !important;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.stamp-asset-btn:hover:not(:disabled) {
+  transform: translateY(-4px);
+  border-color: #F4B942 !important;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.6) !important;
+}
+.stamp-asset-btn:active:not(:disabled) {
+  transform: translateY(2px) scale(0.95);
+}
+.stamp-sprite {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.72));
+  pointer-events: none;
+}
+
+.tool-sprite-img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.65));
+  pointer-events: none;
+}
+
+#screen-title {
+  background:
+    radial-gradient(circle at 50% 45%, rgba(244, 185, 66, 0.14) 0%, rgba(10, 14, 18, 0.84) 72%),
+    url('../assets/ui/booth_stage.webp') center center / cover no-repeat !important;
+}
+#screen-title .title-card {
+  background: rgba(16, 22, 28, 0.86) !important;
+  border: 2px solid #7C6648 !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75) !important;
+  backdrop-filter: blur(4px);
+}

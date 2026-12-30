@@ -424,6 +424,19 @@ function getToolCostLabel(toolId, cargo, s) {
 }
 
 function renderToolIcon(toolId) {
+  const SPRITE_MAP = {
+    T01: 'assets/ui/tool_t01.webp',
+    T02: 'assets/ui/tool_t02.webp',
+    T03: 'assets/ui/tool_t03.webp',
+    T05: 'assets/ui/tool_t05.webp',
+    T06: 'assets/ui/tool_t06.webp',
+    T07: 'assets/ui/tool_t07.webp',
+    T08: 'assets/ui/tool_t08.webp',
+    T09: 'assets/ui/tool_t09.webp'
+  };
+  if (SPRITE_MAP[toolId]) {
+    return '<img src="' + SPRITE_MAP[toolId] + '" alt="" class="tool-sprite-img" draggable="false">';
+  }
   if (toolId === 'T02') {
     return '<svg width="20" height="20" viewBox="0 0 28 28"><rect x="4" y="10" width="14" height="8" rx="2" fill="#3B2563" stroke="#C4B5FD" stroke-width="1.8"/><polygon points="18,11 26,6 26,22 18,17" fill="rgba(167,139,250,0.48)"/></svg>';
   }

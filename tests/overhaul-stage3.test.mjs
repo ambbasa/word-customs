@@ -637,4 +637,26 @@ test('Phase 3 UX/UI Polish: step Primary CTA, rulebook NEW/개정 pinning, title
   assert.ok(cssSrc.includes('data-step="deliver-paper"') && cssSrc.includes('.rb-card-new') && cssSrc.includes('.title-actions #btn-start-new'), 'Phase 3 CSS rules must be present');
 });
 
+test('Full Asset Diegetic Booth #7 UI overhaul: all 22 WebP assets exist and are wired cleanly', () => {
+  const expectedAssets = [
+    'booth_stage.webp','bell.webp','meter_body.webp','pinboard.webp','rulebook_binder.webp',
+    'stamp_pass.webp','stamp_deny.webp','stamp_edit.webp','stamp_redact.webp',
+    'wall_clock.webp','flip_board.webp','inkpad.webp','sticky_note.webp','envelope.webp',
+    'tool_t01.webp','tool_t02.webp','tool_t03.webp','tool_t05.webp',
+    'tool_t06.webp','tool_t07.webp','tool_t08.webp','tool_t09.webp'
+  ];
+  for (const fn of expectedAssets) {
+    const p = path.join(root, 'assets/ui', fn);
+    assert.ok(fs.existsSync(p), `Missing UI WebP asset: assets/ui/${fn}`);
+    assert.ok(fs.statSync(p).size > 2000, `UI asset too small / corrupt: ${fn}`);
+  }
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.ok(html.split('\n').length < 500, 'index.html must remain strictly under 500 lines');
+  assert.ok(html.includes('assets/ui/bell.webp') && html.includes('assets/ui/stamp_pass.webp') && html.includes('assets/ui/stamp_redact.webp'));
+  const insp = fs.readFileSync(path.join(root, 'js/inspection.js'), 'utf8');
+  assert.ok(insp.includes('assets/ui/tool_t01.webp') && insp.includes('assets/ui/tool_t09.webp'));
+  const css = fs.readFileSync(path.join(root, 'css/styles.css'), 'utf8');
+  assert.ok(css.includes('assets/ui/booth_stage.webp') && css.includes('assets/ui/pinboard.webp') && css.includes('assets/ui/meter_body.webp'));
+});
+
 console.log(`\nALL ${passed} STAGE 3 OVERHAUL TESTS PASSED!`);
