@@ -574,4 +574,20 @@ test('GDD v5 remaining 5 polish gaps: shake/audio UI, D19 14:00 candle cutoff, t
   assert.ok(workSrc.includes('dy <= -48') && workSrc.includes('if (s.stamped) bindPaperSwipeDelivery()'), 'Stamped paper upward push delivery must be enabled for all days');
 });
 
+test('Phase 1 UX/UI Overhaul: sans-serif UI font, readability floor, contrast, 4-section settings, ARIA & focus-visible', () => {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.ok(html.split('\n').length < 500, 'index.html must remain strictly under 500 lines');
+  assert.ok(html.includes('role="status" aria-live="polite"'), 'Toast container must expose aria-live');
+  assert.equal((html.match(/role="dialog" aria-modal="true"/g) || []).length, 6, 'All 6 modals must have dialog ARIA attributes');
+  assert.equal((html.match(/class="settings-group"/g) || []).length, 4, 'Settings modal must be organized into 4 sections');
+  assert.ok(!html.includes('color:#4A5A68'), 'Low-contrast #4A5A68 inline clock-end text must be upgraded');
+
+  const css = fs.readFileSync(path.join(root, 'css/styles.css'), 'utf8');
+  assert.ok(css.includes("--font-ui: 'Pretendard'") && css.includes('sans-serif;'), 'UI font must use legible sans-serif');
+  assert.ok(css.includes(':focus-visible'), 'Global :focus-visible keyboard ring must exist');
+  assert.ok(css.includes('safe-area-inset'), 'Mobile safe-area-inset padding must exist');
+  assert.ok(css.includes('font-variant-numeric: tabular-nums'), 'Numeric HUD elements must use tabular-nums');
+  assert.ok(css.includes('.settings-group-title'), 'Settings section styles must exist');
+});
+
 console.log(`\nALL ${passed} STAGE 3 OVERHAUL TESTS PASSED!`);

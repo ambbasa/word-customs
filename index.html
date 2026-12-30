@@ -31,7 +31,7 @@
 <div id="letterbox-top" class="letterbox-bar top"></div>
 <div id="letterbox-bottom" class="letterbox-bar bottom"></div>
 
-<div id="toast-container"></div>
+<div id="toast-container" role="status" aria-live="polite"></div>
 
 <section id="screen-title" class="screen active">
   <div class="title-card">
@@ -108,7 +108,7 @@
       <div class="clock-wrap" title="현재 시각과 퇴근 마감 시각입니다. 남은 시간이 아닙니다.">
         <span id="hud-clock" title="현재 시각">오전 8:00</span>
         <div class="clock-bar"><div id="hud-clock-fill" class="clock-fill"></div></div>
-        <span id="hud-clock-end" class="hide-mobile" style="font-size:0.72rem;color:#4A5A68;" title="퇴근 마감 시각">마감 오후 3:00</span>
+        <span id="hud-clock-end" class="hide-mobile" style="font-size:0.78rem;color:#CBD5E1;" title="퇴근 마감 시각">마감 오후 3:00</span>
       </div>
       <span class="plate plate-warm">대기 <strong id="hud-queue">0</strong>명</span>
       <span class="plate plate-dark hide-mobile">평정 <strong id="hud-rating">60</strong> · <strong id="hud-rank">수습 심사관</strong></span>
@@ -121,12 +121,12 @@
       <span id="hud-quota-pill" class="plate plate-dark" style="display:none;">측정 할당 <strong id="hud-quota">6/6</strong></span>
     </div>
     <div class="top-btns">
-      <button id="btn-mobile-rb">규칙집</button>
-      <button id="btn-hud-sticky">포스트잇</button>
-      <button id="btn-hud-dict">장부 (F2)</button>
-      <button id="btn-hud-mute" class="hide-mobile">소리 ON</button>
-      <button id="btn-hud-settings">설정</button>
-      <button id="btn-hud-pause" class="hide-mobile">Esc</button>
+      <button id="btn-mobile-rb" aria-label="규칙집 열기">규칙집</button>
+      <button id="btn-hud-sticky" aria-label="책상 포스트잇 토글">포스트잇</button>
+      <button id="btn-hud-dict" aria-label="복원 장부 열기 (F2)">장부 (F2)</button>
+      <button id="btn-hud-mute" class="hide-mobile" aria-label="소리 음소거 전환">소리 ON</button>
+      <button id="btn-hud-settings" aria-label="설정 및 접근성 열기">설정</button>
+      <button id="btn-hud-pause" class="hide-mobile" aria-label="일시정지 (Esc)">Esc</button>
     </div>
   </header>
 
@@ -391,19 +391,19 @@
 </div>
 <div id="commute-overlay" class="commute-overlay" aria-hidden="true"><!-- 23차: 퇴근길 전광판 — 오늘 되살린 말을 장면 전환에서 화면 가득 보여준다. --><div class="commute-label">오늘 되살아난 말</div><div id="commute-word" class="commute-word"></div><div class="commute-skip">클릭하면 건너뛰기</div></div>
 
-<div id="modal-confirm" class="modal-backdrop">
+<div id="modal-confirm" class="modal-backdrop" role="dialog" aria-modal="true">
   <div class="modal-box" style="max-width:420px;">
-    <div class="modal-head"><span id="confirm-title">확인</span><button id="btn-close-confirm" style="padding:2px 8px;">✕</button></div>
+    <div class="modal-head"><span id="confirm-title">확인</span><button id="btn-close-confirm" aria-label="닫기" style="padding:4px 10px;">✕</button></div>
     <div id="confirm-body" style="font-size:0.9rem;line-height:1.7;margin-bottom:14px;"></div>
     <div style="display:flex;justify-content:flex-end;gap:8px;"><button id="btn-confirm-cancel" class="btn-secondary">취소</button><button id="btn-confirm-ok" class="btn-primary">계속</button></div>
   </div>
 </div>
 
-<div id="modal-deny" class="modal-backdrop">
+<div id="modal-deny" class="modal-backdrop" role="dialog" aria-modal="true">
   <div class="modal-box" style="max-width:440px;">
     <div class="modal-head">
       <span style="color:var(--stamp-deny);">압수 사유 체크 목록</span>
-      <button id="btn-close-deny" style="padding:2px 8px;">✕</button>
+      <button id="btn-close-deny" aria-label="닫기" style="padding:4px 10px;">✕</button>
     </div>
     <div style="font-size:0.82rem;color:#534D42;margin-bottom:8px;">적용할 규칙을 선택해 압수 도장을 찍으세요.</div>
     <div id="deny-reason-list" class="reason-list"></div>
@@ -411,7 +411,7 @@
   </div>
 </div>
 
-<div id="modal-revision" class="modal-backdrop">
+<div id="modal-revision" class="modal-backdrop" role="dialog" aria-modal="true">
   <div class="modal-box mimeo-box" style="max-width:500px;">
     <div class="modal-head">
       <span id="rev-modal-title" style="color:var(--stamp-deny);">긴급 개정 공문</span>
@@ -424,62 +424,58 @@
   </div>
 </div>
 
-<div id="modal-dict" class="modal-backdrop">
+<div id="modal-dict" class="modal-backdrop" role="dialog" aria-modal="true">
   <div class="modal-box">
     <div class="modal-head">
       <span>복원 사전 · 심사관 현황 (누적 수집)</span>
-      <button id="btn-close-dict" style="padding:2px 8px;">✕</button>
+      <button id="btn-close-dict" aria-label="닫기" style="padding:4px 10px;">✕</button>
     </div>
     <div id="dict-alignment" class="alignment-dash"></div>
     <div id="dict-content"></div>
   </div>
 </div>
 
-<div id="modal-settings" class="modal-backdrop">
+<div id="modal-settings" class="modal-backdrop" role="dialog" aria-modal="true">
   <div class="modal-box" style="max-width:440px;">
     <div class="modal-head">
       <span>설정 · 접근성</span>
-      <button id="btn-close-settings" style="padding:2px 8px;">✕</button>
+      <button id="btn-close-settings" aria-label="닫기" style="padding:4px 10px;">✕</button>
     </div>
-    <div style="display:flex;flex-direction:column;gap:12px;font-size:0.88rem;font-weight:700;">
-      <label style="display:flex;justify-content:space-between;align-items:center;"><span>느긋한 근무 (시간 1.5배 여유)</span><input type="checkbox" id="opt-relaxed"></label>
-      <label style="display:flex;justify-content:space-between;align-items:center;"><span>언어학자 모드 (시간 무제한 · 측정 할당제, D3부터 적용)</span><input type="checkbox" id="opt-linguist"></label>
-      <label style="display:flex;justify-content:space-between;align-items:center;"><span>빠른 작업 흐름 (봉투 자동 펼치기 · 자동 내보내기)</span><input type="checkbox" id="opt-quick-flow"></label>
-      <label style="display:flex;justify-content:space-between;align-items:center;"><span>D3 개편 책상·자외선 조사 (비교 전환)</span><input type="checkbox" id="opt-d3-overhaul"></label>
-      <label style="display:flex;justify-content:space-between;align-items:center;"><span>수동 전달 (벨·봉투·내보내기 직접 조작)</span><input type="checkbox" id="opt-manual-deliver"></label>
-      <label style="display:flex;justify-content:space-between;align-items:center;"><span>손글씨를 정자체로 보기</span><input type="checkbox" id="opt-plain-hand"></label>
-      <label style="display:flex;justify-content:space-between;align-items:center;"><span>색약 모드 (도장 기호 강조)</span><input type="checkbox" id="opt-colorblind"></label>
-      <label style="display:flex;justify-content:space-between;align-items:center;"><span>도장·종이 흔들림 줄이기</span><input type="checkbox" id="opt-reduce-shake"></label>
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span>글자 크기</span>
-        <div style="display:flex;gap:4px;">
-          <button type="button" class="opt-font-btn" data-fsize="sm" style="padding:3px 8px;font-size:0.78rem;">작게</button>
-          <button type="button" class="opt-font-btn" data-fsize="md" style="padding:3px 8px;font-size:0.78rem;">보통</button>
-          <button type="button" class="opt-font-btn" data-fsize="lg" style="padding:3px 8px;font-size:0.78rem;">크게</button>
-        </div>
+    <div class="settings-sections">
+      <div class="settings-group"><div class="settings-group-title">게임플레이</div>
+        <label class="settings-row"><span>느긋한 근무 (시간 1.5배 여유)</span><input type="checkbox" id="opt-relaxed"></label>
+        <label class="settings-row"><span>언어학자 모드 (시간 무제한 · 측정 할당제, D3+)</span><input type="checkbox" id="opt-linguist"></label>
+        <label class="settings-row"><span>빠른 작업 흐름 (봉투 자동 펼치기 · 자동 내보내기)</span><input type="checkbox" id="opt-quick-flow"></label>
+        <label class="settings-row"><span>D3 개편 책상·자외선 조사 (비교 전환)</span><input type="checkbox" id="opt-d3-overhaul"></label>
+        <label class="settings-row"><span>수동 전달 (벨·봉투·내보내기 직접 조작)</span><input type="checkbox" id="opt-manual-deliver"></label>
       </div>
-      <label style="display:flex;justify-content:space-between;align-items:center;"><span>효과음 <small id="opt-sfx-vol-val" style="color:#9CB0C4;">90%</small></span><input type="range" id="opt-sfx-vol" min="0" max="100" value="90" style="width:130px;"></label>
-      <label style="display:flex;justify-content:space-between;align-items:center;"><span>환경음 <small id="opt-amb-vol-val" style="color:#9CB0C4;">65%</small></span><input type="range" id="opt-amb-vol" min="0" max="100" value="65" style="width:130px;"></label>
-      <div style="display:flex;flex-direction:column;gap:4px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;"><span id="lbl-opt-locale">인터페이스 언어</span><select id="opt-locale" style="background:#1C232B;color:#EEF1EC;border:1px solid #475569;padding:3px 8px;border-radius:3px;font-size:0.8rem;"><option value="ko-KR">한국어 (ko-KR)</option><option value="en-US">English UI (en-US · Beta)</option></select></div>
-        <div id="opt-locale-note" style="font-size:0.74rem;color:#9CB0C4;font-weight:400;">※ 영문(Beta)은 UI와 데모 구간(D1~D3)에 적용되며, D4~D30 본문은 한국어로 유지됩니다.</div>
+      <div class="settings-group"><div class="settings-group-title">화면 · 접근성</div>
+        <label class="settings-row"><span>손글씨를 정자체로 보기</span><input type="checkbox" id="opt-plain-hand"></label>
+        <label class="settings-row"><span>색약 모드 (도장 기호 강조)</span><input type="checkbox" id="opt-colorblind"></label>
+        <label class="settings-row"><span>도장·종이 흔들림 줄이기</span><input type="checkbox" id="opt-reduce-shake"></label>
+        <div class="settings-row"><span>글자 크기</span><div class="settings-seg"><button type="button" class="opt-font-btn" data-fsize="sm">작게</button><button type="button" class="opt-font-btn" data-fsize="md">보통</button><button type="button" class="opt-font-btn" data-fsize="lg">크게</button></div></div>
       </div>
-      <div style="border-top:2px solid var(--ink);padding-top:12px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
-        <button id="btn-exit-settings" class="btn-secondary">게임 종료</button>
-        <button id="btn-retry-day" class="btn-secondary">↺ 오늘 다시 시작</button>
-        <button id="btn-back-title" class="btn-secondary">타이틀로</button>
-        <button id="btn-settings-ok" class="btn-primary">닫기</button>
+      <div class="settings-group"><div class="settings-group-title">오디오</div>
+        <label class="settings-row"><span>효과음 <small id="opt-sfx-vol-val" class="settings-val">90%</small></span><input type="range" id="opt-sfx-vol" min="0" max="100" value="90"></label>
+        <label class="settings-row"><span>환경음 <small id="opt-amb-vol-val" class="settings-val">65%</small></span><input type="range" id="opt-amb-vol" min="0" max="100" value="65"></label>
+      </div>
+      <div class="settings-group"><div class="settings-group-title">언어 · 진행</div>
+        <div class="settings-row"><span id="lbl-opt-locale">인터페이스 언어</span><select id="opt-locale" class="settings-select"><option value="ko-KR">한국어 (ko-KR)</option><option value="en-US">English UI (en-US · Beta)</option></select></div>
+        <div id="opt-locale-note" class="settings-note">※ 영문(Beta)은 UI와 데모 구간(D1~D3)에 적용되며, D4~D30 본문은 한국어로 유지됩니다.</div>
+      </div>
+      <div class="settings-actions">
+        <button id="btn-exit-settings" class="btn-secondary">게임 종료</button><button id="btn-retry-day" class="btn-secondary">↺ 오늘 다시 시작</button><button id="btn-back-title" class="btn-secondary">타이틀로</button><button id="btn-settings-ok" class="btn-primary">닫기</button>
       </div>
     </div>
   </div>
 </div>
 
 
-<div id="modal-timeline" class="modal-backdrop">
+<div id="modal-timeline" class="modal-backdrop" role="dialog" aria-modal="true">
   <div class="modal-box" style="max-width:720px;">
     <div class="modal-head">
       <span>분기 타임라인 · 엔딩 앨범 (20종)</span>
-      <button id="btn-close-timeline" style="padding:2px 8px;">✕</button>
+      <button id="btn-close-timeline" aria-label="닫기" style="padding:4px 10px;">✕</button>
     </div>
     <div style="font-size:0.78rem;color:#9CB0C4;margin-bottom:8px;">핵심 스토리 분기점으로 바로 이동해 튜토리얼 반복 없이 다른 루트를 탐색할 수 있습니다.</div>
     <div id="timeline-grid" class="timeline-grid"></div>
