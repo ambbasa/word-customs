@@ -79,7 +79,8 @@ import {
   populateMeterTargets,
   renderMeterDial,
   renderRulebook,
-  confirmModal
+  confirmModal,
+  triggerFirstTimeGuide
 } from './ui-hud.js';
 import { addWarning, openSettlement, showEnding } from './day-cycle.js';
 import { playCutscene, getD30Cutscene } from './cutscene.js';
@@ -232,7 +233,9 @@ export function startWorkShift(opts = {}) {
     initDayTools(s.day, d, s);
     SFX.preloadStage3();
     SFX.rainAmbience();
-    if (INSPECTOR_DAYS_SET.has(s.day)) SFX.inspectorSteps();
+    if (INSPECTOR_DAYS_SET.has(s.day)) { SFX.inspectorSteps(); triggerFirstTimeGuide('ev_inspector', { targetSelector: '#hud-insp-pill' }); }
+    if (SURGE_DAYS.has(s.day)) triggerFirstTimeGuide('ev_surge', { targetSelector: '#hud-surge-pill' });
+    if (s.day === 5) triggerFirstTimeGuide('ux_redact', { targetSelector: '#btn-stamp-redact' });
     SFX.setAmbienceDucked(false);
     initStampInteractions({
       onPass: () => stampPass(),
@@ -588,6 +591,7 @@ export function advanceClock(deltaMins) {
   }
   if (BREAKDOWN_DAYS.has(s.day) && !s.meterBrokenDone && s.clockMins >= GAME_CONFIG.BREAKDOWN_TRIGGER_MINS) {
     s.meterBrokenDone = true;
+    triggerFirstTimeGuide('ev_breakdown', { targetSelector: '#meter-broken-bar' });
     s.meterBrokenUntil = s.clockMins + GAME_CONFIG.BREAKDOWN_DURATION_MINS;
     $('meter-broken-bar').style.display = 'flex';
     SFX.warn();
@@ -1017,6 +1021,7 @@ function bindPaperSwipeDelivery() {
   const paper = $('cargo-paper') || document.querySelector('#desk-surface .doc-paper');
   if (!paper) return;
   paper.classList.add('swipe-ready');
+  triggerFirstTimeGuide('ux_push_deliver', { targetSelector: '#cargo-paper' });
   let px = 0;
   let py = 0;
   let down = false;
@@ -1234,6 +1239,7 @@ export function renderDeskCargo() {
     bindLateCheckCard(surf, c, { onRefresh: () => updateWorkHUD() });
   }
 
+  if (runtime.state.day >= 2) triggerFirstTimeGuide('ux_question', { targetSelector: '#btn-question' });
   bindDeskCargoEvents(surf, c);
 }
 

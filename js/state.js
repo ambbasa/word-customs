@@ -59,6 +59,18 @@ export function getActiveSaveKey(st) {
   return STORAGE_KEYS.SAVE;
 }
 
+
+const SEEN_GUIDES_KEY = 'word_customs_seen_guides_v1';
+
+export function loadSeenGuides() {
+  const data = safeReadJson(SEEN_GUIDES_KEY, {});
+  return (data && typeof data === 'object' && !Array.isArray(data)) ? data : {};
+}
+
+export function saveSeenGuides(map) {
+  safeWriteJson(SEEN_GUIDES_KEY, (map && typeof map === 'object') ? map : {});
+}
+
 export function createFreshState(startDay = 1) {
   return {
     day: startDay,
@@ -188,6 +200,7 @@ export function createFreshState(startDay = 1) {
     dayRestorations: [],
     daySeenWords: [],
     dayReviewLog: [],
+    seenGuides: loadSeenGuides(),
     dayInstantCaught: 0,
     dayNullPsychHits: 0,
     dayAdviceCount: 0,
@@ -341,7 +354,8 @@ export function saveProgress() {
     activeCargoOpened: !!(s.activeCargoOpened || (s.currentCargo && s.envelopeOpened)),
     queueComplaintsShown: s.queueComplaintsShown || 0,
     deadlineBellRung: !!s.deadlineBellRung,
-    _actionMetrics: s._actionMetrics || { procedural: 0, judgment: 0 }
+    _actionMetrics: s._actionMetrics || { procedural: 0, judgment: 0 },
+    seenGuides: s.seenGuides || {}
   };
   safeWriteJson(getActiveSaveKey(s), snap);
 }
@@ -353,6 +367,7 @@ export function loadProgress(modeOverride = null) {
   const loaded = safeReadJson(key, null);
   if (loaded) {
     if (!loaded.investigation) loaded.investigation = createDefaultInvestigation();
+    loaded.seenGuides = Object.assign({}, loadSeenGuides(), loaded.seenGuides || {});
     if (!Array.isArray(loaded.investigation.handwritingArchive)) loaded.investigation.handwritingArchive = [];
     if (!loaded.investigation.cipherAttempts || typeof loaded.investigation.cipherAttempts !== 'object') loaded.investigation.cipherAttempts = {};
     if (!Array.isArray(loaded.investigation.toolsUsedInCampaign)) loaded.investigation.toolsUsedInCampaign = [];

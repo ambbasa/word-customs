@@ -25,7 +25,7 @@ import {
   renderRulebook,
   renderTitleProgress,
   confirmModal
-} from './ui-hud.js';
+, openGuideIndexModal, resetAllGuides, triggerFirstTimeGuide } from './ui-hud.js';
 import { isUvArmed, getActiveTool, disarmActiveTool, disarmUvTool } from './inspection.js';
 import { shouldSuppressStampClick } from './desk-interaction.js';
 import { openAchievementsModal, getUnlockedAchievementCount, setAchievementToast, registerAchievementBackend } from './achievements.js';
@@ -491,6 +491,9 @@ function bindModalAndSettingsEvents() {
   });
   $('btn-close-settings').addEventListener('click', closeSettingsModal);
   $('btn-settings-ok').addEventListener('click', closeSettingsModal);
+  if ($('btn-hud-guide')) $('btn-hud-guide').addEventListener('click', openGuideIndexModal);
+  if ($('btn-reset-guides')) $('btn-reset-guides').addEventListener('click', resetAllGuides);
+  if ($('btn-hud-sticky')) $('btn-hud-sticky').addEventListener('click', () => triggerFirstTimeGuide('ux_sticky', { targetSelector: '#sticky-note-panel' }));
   if ($('btn-retry-day')) $('btn-retry-day').addEventListener('click', retryCurrentDay);
   $('btn-back-title').addEventListener('click', () => { disarmUvTool(); runtime.state.sliceMode = null; returnToTitle(); });
   $('btn-ending-title').addEventListener('click', () => { disarmUvTool(); runtime.state.sliceMode = null; returnToTitle(); });

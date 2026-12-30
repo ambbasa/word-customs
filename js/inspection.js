@@ -11,7 +11,7 @@ import {
 import { SFX } from './sfx.js';
 import { runtime, createDefaultInvestigation, saveProgress } from './state.js';
 import { escapeHtml, isOverhaulActive, getUvDailyUses, applySuspicion } from './logic.js';
-import { $, toast } from './ui-hud.js';
+import { $, toast, triggerFirstTimeGuide } from './ui-hud.js';
 import {
   shiftChosung,
   extractRulerChars,
@@ -71,6 +71,11 @@ export function initDayTools(dayNum, dayObj, s) {
   if (Array.isArray(dayObj && dayObj.toolsUnlocked)) {
     for (const tid of dayObj.toolsUnlocked) {
       if (INSPECTION_TOOLS[tid] && !inv.unlockedTools.includes(tid)) inv.unlockedTools.push(tid);
+      if (INSPECTION_TOOLS[tid]) {
+        triggerFirstTimeGuide('tool_' + tid, { targetSelector: '#overhaul-tray' });
+        triggerFirstTimeGuide('ux_tool_drag', { targetSelector: '#overhaul-tray' });
+        if (tid === 'T09' || tid === 'A01') triggerFirstTimeGuide('ev_chem_economy');
+      }
     }
   }
   // GDD §5.3: D9부터 이전 편지를 놓쳐도 대조가 막히지 않도록 기본 견본 제공
@@ -241,6 +246,7 @@ export function revealHiddenLayer(cargo, layer, s, toolLabel = 'T02') {
   if (!already) cs.revealedLayers.push(layer.id);
   if (!st.flags) st.flags = {};
   st.flags['조사.' + layer.id] = true;
+  triggerFirstTimeGuide('ux_hidden_report');
   if (layer.onRevealFlags && typeof layer.onRevealFlags === 'object') {
     Object.assign(st.flags, layer.onRevealFlags);
   }
@@ -1095,6 +1101,7 @@ function openRulerPanel(cargo, { onJudgmentAction, spendGameMinutes, onRefresh }
     const out = extractRulerChars(lines, mode);
     const matched = !!(layer && layer.cipher && layer.cipher.targetMode === mode && out === layer.cipher.expected);
     if (matched && !hasRevealedLayer(cargo, layer.id, s)) {
+      triggerFirstTimeGuide('cipher_RULER');
       revealHiddenLayer(cargo, layer, s, 'T07');
       const paper = $('cargo-paper');
       if (paper) paper.querySelectorAll('[data-layer-id="' + layer.id + '"]').forEach(el => el.classList.add('revealed'));
@@ -1818,6 +1825,7 @@ export function bindAttachedInserts(containerEl, cargo, { spendGameMinutes, onJu
     const layerId = panel.dataset.layerId;
     const layer = cargo.hiddenLayers.find(l => l.id === layerId);
     if (!layer || !layer.cipher || hasRevealedLayer(cargo, layerId, s)) return;
+    triggerFirstTimeGuide('cipher_' + layer.cipher.type);
     const binder = CIPHER_PANEL_BINDERS[layer.cipher.type];
     if (!binder) return;
     binder(panel, {
@@ -1838,6 +1846,7 @@ export function bindAttachedInserts(containerEl, cargo, { spendGameMinutes, onJu
 }
 
 export function renderLateCheckCardHtml(cargo, s) {
+  if (cargo && cargo.lateCheck) triggerFirstTimeGuide('ev_late_check');
   if (!cargo || !isOverhaulActive(s)) return '';
   const lcMap = runtime.LATE_CHECKS && runtime.LATE_CHECKS.checks;
   const chk = lcMap && lcMap[cargo.id];

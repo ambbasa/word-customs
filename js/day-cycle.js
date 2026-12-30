@@ -59,7 +59,7 @@ import {
   buildThreadSummarySlide,
   buildD30TrackingSummary
 } from './logic.js';
-import { $, showScreen, toast, applySettings, renderAlignmentDashboard, renderTitleProgress, confirmModal, setToastInlineSettlement } from './ui-hud.js';
+import { $, showScreen, toast, applySettings, renderAlignmentDashboard, renderTitleProgress, confirmModal, setToastInlineSettlement, triggerFirstTimeGuide } from './ui-hud.js';
 import { playCutscene, getEveningCutscene, renderTypedDialogue, closeCutscene } from './cutscene.js';
 import { initDayTools, ensureInvestigationState, applyHiddenLayerOutcome, disarmActiveTool } from './inspection.js';
 import { evaluateAchievements } from './achievements.js';
@@ -664,6 +664,7 @@ function renderSettleAuditSection(s, { sampleCount, detectedCount, caughtLogs })
 }
 
 export function openSettlement() {
+  triggerFirstTimeGuide('ev_settlement');
   const s = runtime.state;
   // 14차 P2-8: 정산 화면으로 나가면 사무실 앰비언스를 멈춘다.
   SFX.stopAmbience();

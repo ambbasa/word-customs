@@ -3972,3 +3972,124 @@ a:focus-visible,
     padding-bottom: max(8px, env(safe-area-inset-bottom));
   }
 }
+
+/* ==========================================================================
+   Phase 2: First-Time Onboarding Coach Card & Guide Index Modal
+   ========================================================================== */
+.guide-coach-card {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 9500;
+  width: min(390px, calc(100vw - 24px));
+  background: #131B24;
+  color: #EEF1EC;
+  border: 2px solid #F4B942;
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: var(--font-ui);
+}
+.guide-coach-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid rgba(244, 185, 66, 0.3);
+  padding-bottom: 6px;
+}
+.guide-coach-badge {
+  background: rgba(244, 185, 66, 0.18);
+  color: #F4B942;
+  border: 1px solid rgba(244, 185, 66, 0.55);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.guide-coach-title {
+  flex: 1;
+  font-size: 0.94rem;
+  color: #FEF3C7;
+}
+.guide-coach-head button {
+  padding: 2px 8px;
+  font-size: 0.82rem;
+}
+.guide-coach-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+.guide-coach-row {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 6px;
+}
+.guide-coach-row b {
+  color: #93C5FD;
+  font-weight: 800;
+}
+.guide-coach-row.caution b {
+  color: #FBBF24;
+}
+.guide-coach-row.caution span {
+  color: #FDE68A;
+}
+.guide-coach-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+}
+.guide-pulse-target {
+  box-shadow: 0 0 0 3px #F4B942, 0 0 18px rgba(244, 185, 66, 0.65) !important;
+  transition: box-shadow 0.2s ease;
+}
+.guide-index-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 58vh;
+  overflow-y: auto;
+  margin: 8px 0 12px;
+  padding-right: 4px;
+}
+.guide-index-item {
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+.guide-index-item.seen {
+  border-color: rgba(53, 242, 160, 0.42);
+}
+.guide-index-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 0.88rem;
+}
+.guide-seen-pill {
+  margin-left: auto;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #CBD5E1;
+}
+.guide-index-item.seen .guide-seen-pill {
+  color: #35F2A0;
+}
+.guide-index-desc {
+  font-size: 0.82rem;
+  color: #E2E8F0;
+  line-height: 1.45;
+}
+.guide-index-caution {
+  color: #FDE68A;
+}

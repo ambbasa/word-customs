@@ -2,7 +2,7 @@
 
 import { PORTRAIT_MAP, PORTRAIT_EXPRESSIONS, RULES_META } from './config.js';
 import { SFX } from './sfx.js';
-import { runtime, loadProgress } from './state.js';
+import { runtime, loadProgress , loadSeenGuides, saveSeenGuides } from './state.js';
 import {
   escapeHtml,
   getShiftMaxMins,
@@ -807,4 +807,180 @@ export function renderRulebook() {
   } else {
     box.innerHTML = renderRulebookMemoTab();
   }
+}
+
+
+/* ==========================================================================
+   Phase 2: First-Time Discovery / Onboarding Guide Engine (33 Elements)
+   ========================================================================== */
+export const ONBOARDING_GUIDES = {
+  // 14 Inspection Tools (T01~T13 + A01)
+  tool_T01: { cat: '도구', title: 'T01 확대경 (돋보기)', what: '종이 결·미세 인쇄·접힌 가장자리의 숨은 문구를 확대 검사합니다.', how: '트레이에서 클릭하거나 서류 위로 드래그해 비추세요.', caution: '사용당 게임 시간 5분 · 기본 무료 조사 도구' },
+  tool_T02: { cat: '도구', title: 'T02 자외선(UV) 램프', what: '투명 잉크로 숨겨진 저항군 메모나 위조 흔적을 비춥니다.', how: '클릭·드래그로 서류 여백에 UV 빛을 비추세요.', caution: '하루 배터리 3회 제한 · 이미 밝힌 단서는 무료 재열람' },
+  tool_T03: { cat: '도구', title: 'T03 역광 투과판', what: '봉투나 두꺼운 종이 뒤쪽 워터마크·이중지를 투과해 봅니다.', how: '서류에 대고 투과 슬라이더/클릭으로 뒷면을 확인하세요.', caution: '시간 10분 소모 · 위조 관인/숨은 쪽지 탐지에 유효' },
+  tool_T04: { cat: '도구', title: 'T04 필적 대조기', what: '이전 화물의 필적 보관함과 현재 서류의 필적을 비교합니다.', how: '필적 대조기를 켜고 서류와 보관 견본의 일치 여부를 확인하세요.', caution: 'D9+ 감시 규칙 주의 · 일치 시 숨은 발신자 단서 확보' },
+  tool_T05: { cat: '도구', title: 'T05 촛불 (열반응)', what: '레몬즙 등 열반응 비밀 잉크를 달궈 숨은 문장을 드러냅니다.', how: '가열 버튼을 적정 온도까지 유지해 글자를 띄우세요.', caution: '과열 시 서류 소실 위험 · D19 14:00 이후 감찰 지시로 즉시 회수' },
+  tool_T06: { cat: '도구', title: 'T06 암호 보조표', what: '초성 시프트·띄어쓰기 등 암호화된 숨은 문구를 해독합니다.', how: '트레이에서 열어 서류에 적힌 암호 패턴을 대입하세요.', caution: '해독된 문장은 조사 수첩에 자동 기록됩니다' },
+  tool_T07: { cat: '도구', title: 'T07 행렬 정렬 자', what: '줄 끝 글자·특정 간격 낱말을 일직선으로 맞춰 읽습니다.', how: '자 도구를 서류에 올리고 정렬 기준(끝글자 등)을 맞추세요.', caution: '세로 읽기·간격 암호(C04) 탐지에 핵심' },
+  tool_T08: { cat: '도구', title: 'T08 관인 감별기', what: '국가 관인의 미세 각인과 잉크 진위를 정밀 판독합니다.', how: '서류 하단 관인에 감별기를 대어 정상/위조 여부를 확인하세요.', caution: '정상 관인은 면제(R12), 위조 관인은 즉시 압수(R08)' },
+  tool_T09: { cat: '도구', title: 'T09 화학 시약 키트', what: '특수 지워진 잉크를 화학 반응으로 복원합니다.', how: '서류에 시약을 도포해 감춰진 본문을 현상하세요.', caution: '1회 사용 시 크레딧(₵) 소모 · 잔고 부족 시 비상 보급권 활용' },
+  tool_T10: { cat: '도구', title: 'T10 접착 증기 해봉기', what: '봉인된 이중 봉투나 덧붙인 종이를 찢지 않고 열어봅니다.', how: '증기 게이지를 조절해 봉인을 천천히 분리하세요.', caution: '성급하게 열면 서류가 찢어져 손상 페널티 발생' },
+  tool_T11: { cat: '도구', title: 'T11 주파수 청음기', what: '은밀한 문구나 암호 숫자의 리듬·패턴을 분석합니다.', how: '서류에 청음기를 연결해 패턴 신호를 읽어내세요.', caution: '후반부 검열 회피 화물의 은폐 단서 확보에 사용' },
+  tool_T12: { cat: '도구', title: 'T12 정밀 편광 필터', what: '다층 코팅이나 반사 잉크 아래 숨은 문장을 걸러냅니다.', how: '필터 각도를 돌려 숨은 글자가 선명해지는 지점을 찾으세요.', caution: 'D27 감찰 제한 시간대에는 사용이 통제될 수 있습니다' },
+  tool_T13: { cat: '도구', title: 'T13 최종 기록 대조기', what: '30일간 누적된 복원 기록과 최종 서류를 교차 검증합니다.', how: '최종 심사 서류에 대조기를 실행해 숨은 진실을 확인하세요.', caution: 'D28~D30 엔딩 분기 단서에 직결됩니다' },
+  tool_A01: { cat: '도구', title: 'A01 비상 보급권', what: '화학 시약 등 유료 검사 비용이 부족할 때 대신 사용합니다.', how: '잔고가 부족하거나 시약이 필요할 때 보급권을 선택하세요.', caution: '엄격 난이도에서는 비상 보급권이 제공되지 않습니다' },
+
+  // 7 Ciphers / Hidden Layer Mechanics
+  cipher_C01: { cat: '암호', title: '초성 시프트 암호 (C01)', what: '한글 초성을 자음 순서대로 한 칸씩 밀어 숨긴 암호입니다.', how: '다이얼을 지정 방향(예: 왼쪽 -1칸, ㄹ→ㄷ)으로 돌려 해독하세요.', caution: '해독 성공 시 숨은 증거가 수첩에 자동 기록됩니다' },
+  cipher_C02: { cat: '암호', title: '띄어쓰기·스케치 암호 (C02)', what: '문장의 띄어쓰기 위치를 바꿔 이중 뜻을 숨긴 암호입니다.', how: '쪽지 구석의 스케치 힌트에 맞는 띄어쓰기 선택지를 고르세요.', caution: '오답 선택 전 그림 힌트를 다시 확인하세요' },
+  cipher_RULER: { cat: '암호', title: '행렬·끝글자 정렬 (RULER)', what: '각 줄의 첫/끝 글자를 세로로 이어 읽으면 비밀 단어가 나타납니다.', how: 'T07 자 도구로 지정 위치(예: 각 줄 마지막 글자)를 정렬하세요.', caution: '문장 의미와 무관해 보이는 줄바꿈이 단서입니다' },
+  cipher_C04: { cat: '암호', title: '간격 낱말 암호 (C04)', what: '띄어쓰기 기준으로 N번째 낱말마다 골라 읽는 암호입니다.', how: '힌트에 적힌 간격(예: 3·6번째 낱말)을 차례로 선택하세요.', caution: '보조 단서로, 해독 시 추가 스토리/분기 플래그 획득' },
+  cipher_C05: { cat: '암호', title: '오타 수집 암호 (C05)', what: '각 문장에 의도적으로 섞인 틀린 글자 하나씩을 모으는 암호입니다.', how: '문맥상 어색한 오타 글자를 줄 순서대로 클릭해 조합하세요.', caution: '예: "해산(우산)" → "해" 선택' },
+  cipher_C06: { cat: '암호', title: '책 암호 — 줄·낱말 번호 (C06)', what: '표준 생활 안내서의 (쪽-줄-낱말) 좌표로 단어를 조합합니다.', how: '제시된 숫자 좌표에 해당하는 낱말을 차례로 입력하세요.', caution: '안내서 본문과 좌표를 1:1로 대조하세요' },
+  cipher_C07: { cat: '암호', title: '문장부호 모스 암호 (C07)', what: '쉼표(,)를 점(·), 마침표(.)를 선(−)으로 읽는 숫자 모스입니다.', how: '문장 속 쉼표/마침표 배열을 숫자로 변환해 입력하세요.', caution: '힌트 예시(,,,..=3 등)를 참고해 자리별로 해독하세요' },
+
+  // 12 Core UX & Event Mechanics
+  ux_push_deliver: { cat: '조작', title: '서류 위로 밀어 창구 전달', what: '도장을 찍은 서류는 버튼을 누르지 않고 바로 밀어 보낼 수 있습니다.', how: '도장 찍힌 서류를 잡아서 위쪽 창구 방향으로 쭉 밀어 올리세요.', caution: '전 일차(D1~D30)에서 사용 가능 · 우하단 전달 버튼도 동일' },
+  ux_tool_drag: { cat: '조작', title: '검사 도구 드래그 앤 드롭', what: '트레이의 도구를 클릭뿐 아니라 직접 끌어다 쓸 수 있습니다.', how: '도구 아이콘을 눌러 책상 위 서류 영역으로 드래그해 놓으세요.', caution: '빠른 심사 흐름에 유용하며 클릭 사용도 그대로 지원합니다' },
+  ux_hidden_report: { cat: '판정', title: '숨은 증거 발견 & 신고 분기', what: '서류 이면에서 숨은 단서를 발견했습니다.', how: '그냥 통과(묵인)·압수·당국 신고 중 선택할 수 있으며 조사 수첩에 기록됩니다.', caution: '신고는 의심(S)을 낮추지만 시민·저항군 신뢰와 엔딩이 달라집니다' },
+  ux_redact: { cat: '도장', title: '먹칠 도장 [4] 해금', what: '위반 낱말을 검게 가려 서류를 안전하게 통과시키는 도구입니다.', how: '먹칠(4)을 누른 뒤 본문의 문제 낱말을 클릭해 가리고 확정하세요.', caution: '정확도 보너스에는 미포함되며, 저항군 화물 먹칠 시 신뢰에 영향' },
+  ux_sticky: { cat: '도구', title: '책상 포스트잇 메모', what: '오늘의 핵심 규칙이나 경계선 숫자를 적어둘 수 있는 개인 메모입니다.', how: '상단 [포스트잇] 버튼으로 열고 닫으며 자유롭게 기록하세요.', caution: '감찰관 동석 날에는 포스트잇을 열어두면 주의를 받을 수 있습니다' },
+  ux_question: { cat: '심사', title: '방문객 낱말 추궁 (무료 1회)', what: '본문의 의심 낱말을 클릭한 뒤 방문객에게 의도를 직접 캐묻습니다.', how: '서류 낱말 클릭 → 좌측 [💬 낱말 추궁] 버튼을 누르세요.', caution: '화물당 1회 무료 · 숨은 맥락이나 거짓말 단서를 얻을 수 있습니다' },
+  ev_breakdown: { cat: '돌발', title: '측정기 고장 발생', what: '측정기가 일시 정지되어 60게임분 동안 자동 측정이 불가합니다.', how: '20분을 소모해 [수리]하거나, 규칙집 [공문]의 공개 예시를 활용하세요.', caution: '공문 공개 예시는 측정 없이도 100% 정확한 참값입니다' },
+  ev_inspector: { cat: '경보', title: '감찰관 동석 · 순찰일', what: '오늘은 감찰관이 창구 뒤에서 심사를 지켜보고 있습니다.', how: '애매한 낱말은 반드시 측정하고, 금지 도구나 포스트잇 노출을 피하세요.', caution: '오판 시 감사 확률과 의심(S) 상승폭이 크게 높아집니다' },
+  ev_surge: { cat: '경보', title: '대기열 폭주일', what: '평소보다 훨씬 많은 방문객이 창구에 몰려 시간이 촉박합니다.', how: '공문 공개 예시와 빠른 측정을 적극 활용해 처리 속도를 높이세요.', caution: '마감 시각까지 미처리된 화물은 일괄 마감 처리됩니다' },
+  ev_late_check: { cat: '심사', title: '후기 확인 카드 (D11+)', what: '중반부 이후 단순 통과를 막기 위한 추가 확인 항목이 붙어 옵니다.', how: '서류 하단 확인 카드의 지시 항목을 점검한 뒤 최종 도장을 찍으세요.', caution: '확인 없이 넘기면 감점·경고가 누적될 수 있습니다' },
+  ev_chem_economy: { cat: '경제', title: '화학 시약 비용 & 비상 보급권', what: '후반부 특수 검사 도구는 회당 크레딧(₵)이 소모됩니다.', how: '꼭 필요한 의심 화물에만 쓰고, 잔고가 모자라면 비상 보급권(A01)을 쓰세요.', caution: '저녁 생활비·약값 여유분을 남겨두어야 겨울나기에 성공합니다' },
+  ev_settlement: { cat: '정산', title: '하루 정산 · 겨울나기 목표', what: '매일 수입에서 생활비와 가족 약값을 지출하고 평정·계급을 갱신합니다.', how: '생활비·약값을 우선 납부해 30일 겨울나기 목표를 지키세요.', caution: '평정 70/85/95 달성 시 직급 승진과 무료 측정 특전이 열립니다' }
+};
+
+const _guideQueue = [];
+let _activeGuideId = null;
+
+function _ensureSeenMap() {
+  if (!runtime.state.seenGuides || typeof runtime.state.seenGuides !== 'object') {
+    runtime.state.seenGuides = loadSeenGuides();
+  }
+  return runtime.state.seenGuides;
+}
+
+function _renderNextGuideCard() {
+  if (typeof document === 'undefined') return;
+  if (_activeGuideId || _guideQueue.length === 0) return;
+  const item = _guideQueue.shift();
+  const spec = ONBOARDING_GUIDES[item.id];
+  if (!spec) { _renderNextGuideCard(); return; }
+  _activeGuideId = item.id;
+
+  const existing = document.getElementById('guide-coach-card');
+  if (existing) existing.remove();
+
+  let targetEl = null;
+  if (item.targetSelector) {
+    targetEl = document.querySelector(item.targetSelector);
+    if (targetEl) targetEl.classList.add('guide-pulse-target');
+  }
+
+  const card = document.createElement('aside');
+  card.id = 'guide-coach-card';
+  card.className = 'guide-coach-card';
+  card.setAttribute('role', 'region');
+  card.setAttribute('aria-label', '첫 등장 가이드: ' + spec.title);
+  card.innerHTML =
+    '<div class="guide-coach-head">'
+    + '<span class="guide-coach-badge">NEW · ' + spec.cat + '</span>'
+    + '<strong class="guide-coach-title">' + spec.title + '</strong>'
+    + '<button type="button" id="btn-guide-close" aria-label="가이드 닫기">✕</button>'
+    + '</div>'
+    + '<div class="guide-coach-body">'
+    + '<div class="guide-coach-row"><b>무엇</b><span>' + spec.what + '</span></div>'
+    + '<div class="guide-coach-row"><b>방법</b><span>' + spec.how + '</span></div>'
+    + '<div class="guide-coach-row caution"><b>주의</b><span>' + spec.caution + '</span></div>'
+    + '</div>'
+    + '<div class="guide-coach-foot">'
+    + '<button type="button" id="btn-guide-index" class="btn-secondary">전체 도감 (?)</button>'
+    + '<button type="button" id="btn-guide-ok" class="btn-primary">알겠습니다</button>'
+    + '</div>';
+  document.body.appendChild(card);
+
+  const dismiss = () => {
+    if (targetEl) targetEl.classList.remove('guide-pulse-target');
+    card.remove();
+    _activeGuideId = null;
+    if (_guideQueue.length > 0) setTimeout(_renderNextGuideCard, 120);
+  };
+  card.querySelector('#btn-guide-close').addEventListener('click', dismiss);
+  card.querySelector('#btn-guide-ok').addEventListener('click', dismiss);
+  card.querySelector('#btn-guide-index').addEventListener('click', () => {
+    dismiss();
+    openGuideIndexModal();
+  });
+}
+
+export function triggerFirstTimeGuide(guideId, opts = {}) {
+  const spec = ONBOARDING_GUIDES[guideId];
+  if (!spec) return false;
+  const seen = _ensureSeenMap();
+  if (!opts.force && seen[guideId]) return false;
+  seen[guideId] = true;
+  saveSeenGuides(seen);
+  if (typeof document !== 'undefined') {
+    if (!_guideQueue.some(x => x.id === guideId) && _activeGuideId !== guideId) {
+      _guideQueue.push({ id: guideId, targetSelector: opts.targetSelector || null });
+      _renderNextGuideCard();
+    }
+  }
+  return true;
+}
+
+export function resetAllGuides() {
+  runtime.state.seenGuides = {};
+  saveSeenGuides({});
+  _guideQueue.length = 0;
+  _activeGuideId = null;
+  if (typeof document !== 'undefined') {
+    const existing = document.getElementById('guide-coach-card');
+    if (existing) existing.remove();
+  }
+  toast('모든 첫 등장 가이드가 초기화되었습니다. 다음 등장 시 다시 안내됩니다.', 'ok');
+}
+
+export function openGuideIndexModal() {
+  if (typeof document === 'undefined') return;
+  const old = document.getElementById('modal-guide-index');
+  if (old) old.remove();
+  const seen = _ensureSeenMap();
+  const seenCount = Object.keys(ONBOARDING_GUIDES).filter(k => seen[k]).length;
+  const totalCount = Object.keys(ONBOARDING_GUIDES).length;
+
+  const backdrop = document.createElement('div');
+  backdrop.id = 'modal-guide-index';
+  backdrop.className = 'modal-backdrop active';
+  backdrop.setAttribute('role', 'dialog');
+  backdrop.setAttribute('aria-modal', 'true');
+
+  const rowsHtml = Object.entries(ONBOARDING_GUIDES).map(([id, g]) => {
+    const isSeen = !!seen[id];
+    return '<div class="guide-index-item ' + (isSeen ? 'seen' : 'unseen') + '">'
+      + '<div class="guide-index-top"><span class="guide-coach-badge">' + g.cat + '</span><strong>' + g.title + '</strong><span class="guide-seen-pill">' + (isSeen ? '확인됨' : '미확인') + '</span></div>'
+      + '<div class="guide-index-desc">' + g.what + ' <b>방법:</b> ' + g.how + ' <span class="guide-index-caution">(' + g.caution + ')</span></div>'
+      + '</div>';
+  }).join('');
+
+  backdrop.innerHTML =
+    '<div class="modal-box" style="max-width:660px;">'
+    + '<div class="modal-head"><span>첫 등장 가이드 도감 (' + seenCount + '/' + totalCount + ')</span><button type="button" id="btn-close-guide-index" aria-label="닫기" style="padding:4px 10px;">✕</button></div>'
+    + '<div class="guide-index-list">' + rowsHtml + '</div>'
+    + '<div class="settings-actions"><button type="button" id="btn-reset-guides-modal" class="btn-secondary">↺ 가이드 전체 초기화</button><button type="button" id="btn-ok-guide-index" class="btn-primary">닫기</button></div>'
+    + '</div>';
+  document.body.appendChild(backdrop);
+
+  const close = () => backdrop.remove();
+  backdrop.querySelector('#btn-close-guide-index').addEventListener('click', close);
+  backdrop.querySelector('#btn-ok-guide-index').addEventListener('click', close);
+  backdrop.querySelector('#btn-reset-guides-modal').addEventListener('click', () => {
+    resetAllGuides();
+    close();
+  });
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
 }

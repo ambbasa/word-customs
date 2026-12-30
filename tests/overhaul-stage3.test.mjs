@@ -590,4 +590,32 @@ test('Phase 1 UX/UI Overhaul: sans-serif UI font, readability floor, contrast, 4
   assert.ok(css.includes('.settings-group-title'), 'Settings section styles must exist');
 });
 
+test('Phase 2 First-Time Onboarding Guide System: 33 elements catalog, deduplication, reset & DOM hooks', async () => {
+  const { ONBOARDING_GUIDES, triggerFirstTimeGuide, resetAllGuides } = await import(path.join(root, 'js/ui-hud.js'));
+  const keys = Object.keys(ONBOARDING_GUIDES);
+  assert.equal(keys.length, 33, `Expected 33 first-time guides, got ${keys.length}`);
+
+  const required = [
+    'tool_T01','tool_T02','tool_T03','tool_T04','tool_T05','tool_T06','tool_T07',
+    'tool_T08','tool_T09','tool_T10','tool_T11','tool_T12','tool_T13','tool_A01',
+    'cipher_C01','cipher_C02','cipher_RULER','cipher_C04','cipher_C05','cipher_C06','cipher_C07',
+    'ux_push_deliver','ux_tool_drag','ux_hidden_report','ux_redact','ux_sticky','ux_question',
+    'ev_breakdown','ev_inspector','ev_surge','ev_late_check','ev_chem_economy','ev_settlement'
+  ];
+  for (const k of required) {
+    assert.ok(ONBOARDING_GUIDES[k], `Missing onboarding guide: ${k}`);
+    assert.ok(ONBOARDING_GUIDES[k].title && ONBOARDING_GUIDES[k].what && ONBOARDING_GUIDES[k].how && ONBOARDING_GUIDES[k].caution);
+  }
+
+  resetAllGuides();
+  assert.equal(triggerFirstTimeGuide('tool_T02'), true, 'First trigger must return true');
+  assert.equal(triggerFirstTimeGuide('tool_T02'), false, 'Duplicate trigger must be suppressed');
+  resetAllGuides();
+  assert.equal(triggerFirstTimeGuide('tool_T02'), true, 'After reset, trigger must fire again');
+
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.ok(html.split('\n').length < 500, 'index.html must remain < 500 lines');
+  assert.ok(html.includes('id="btn-hud-guide"') && html.includes('id="btn-reset-guides"'), 'Guide index and reset buttons must exist in index.html');
+});
+
 console.log(`\nALL ${passed} STAGE 3 OVERHAUL TESTS PASSED!`);
