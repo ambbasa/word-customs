@@ -10,11 +10,12 @@ import {
   loadProgress,
   isSaveCorrupted
 } from './state.js';
-import { getShiftMaxMins, isLinguistActive, escapeHtml } from './logic.js';
+import { getShiftMaxMins, isLinguistActive, isD3OverhaulActive, escapeHtml } from './logic.js';
 import {
   $,
   toast,
   applySettings,
+  syncOverhaulWorkChrome,
   updateWorkHUD,
   populateMeterTargets,
   renderMeterDial,
@@ -23,6 +24,8 @@ import {
   renderTitleProgress,
   confirmModal
 } from './ui-hud.js';
+import { isUvArmed, disarmUvTool } from './inspection.js';
+import { shouldSuppressStampClick } from './desk-interaction.js';
 import {
   playIntro,
   stopIntro,
@@ -55,6 +58,7 @@ import {
   openDenyModal,
   questionVisitor,
   finishCurrentCargo,
+  deliverCurrentCargoNow,
   advanceD1Guide,
   finishD1Guide,
   cancelRedactMode
@@ -79,7 +83,7 @@ async function bootStages() {
   // (P2-6) 타이틀은 처음부터 보여 준다. 데이터가 준비되는 동안에는 시작·점프 버튼만 잠그고
   // 카드 아래 작은 점멸 표시로 진행 상태를 알린다.
   const setLoading = (loading) => {
-    ['btn-start-new', 'btn-open-timeline-title'].forEach(id => {
+    ['btn-start-new', 'btn-open-timeline-title', 'btn-d3-slice-overhaul', 'btn-d3-slice-classic'].forEach(id => {
       const b = $(id);
       if (!b) return;
       b.disabled = loading;
@@ -117,6 +121,7 @@ async function bootStages() {
     if (loadProgress()) $('btn-continue').style.display = 'inline-block';
     // 13차 P0-1·P0-2: 버튼 라벨(기록 삭제 표시)·손상 세이브 경고까지 갱신한다.
     refreshTitleState();
+    maybeBootSliceFromUrl();
   } catch (e) {
     statusEl.classList.add('err');
     if (statusText) statusText.textContent = 'stages 데이터를 불러오지 못했습니다 — 새로고침하거나 로컬 서버로 열어 주세요.';
@@ -209,6 +214,41 @@ function exitGame() {
   }, 300);
 }
 
+function startD3Slice(mode, { resumeIfSaved = false } = {}) {
+  const prevSettings = Object.assign({}, runtime.state.settings);
+  if (resumeIfSaved) {
+    const savedSlice = loadProgress(mode);
+    if (savedSlice && savedSlice.day === 3 && savedSlice.inShift) {
+      runtime.state = Object.assign(createFreshState(3), savedSlice);
+      runtime.state.sliceMode = mode;
+      runtime.state.settings = Object.assign(prevSettings, savedSlice.settings || {}, { d3Overhaul: mode === 'd3-overhaul' });
+      applySettings();
+      resumeMidShift();
+      return;
+    }
+  }
+  const st = applyJumpPreset(createFreshState(3), 3);
+  st.sliceMode = mode;
+  st.settings = Object.assign(prevSettings, { d3Overhaul: mode === 'd3-overhaul' });
+  runtime.state = st;
+  applySettings();
+  startDayMorning(3);
+}
+
+function maybeBootSliceFromUrl() {
+  if (typeof window === 'undefined' || !window.location) return;
+  const params = new URLSearchParams(window.location.search);
+  const d3Param = (params.get('d3') || '').toLowerCase();
+  const sliceParam = (params.get('slice') || '').toLowerCase();
+  const modeParam = (params.get('mode') || '').toLowerCase();
+  const fresh = params.get('fresh') === '1';
+  if (d3Param === 'classic' || (sliceParam === 'd3' && modeParam === 'classic')) {
+    startD3Slice('d3-classic', { resumeIfSaved: !fresh });
+  } else if (d3Param === 'overhaul' || sliceParam === 'd3') {
+    startD3Slice('d3-overhaul', { resumeIfSaved: !fresh });
+  }
+}
+
 function bindTitleEvents() {
   $('btn-parent-dad').addEventListener('click', () => {
     runtime.state.flags['부모호칭'] = '아빠';
@@ -268,6 +308,8 @@ function bindTitleEvents() {
   });
   $('btn-intro-next').addEventListener('click', () => { stopIntro(); startDayMorning(1); });
   $('btn-start-shift').addEventListener('click', startWorkShift);
+  if ($('btn-d3-slice-overhaul')) $('btn-d3-slice-overhaul').addEventListener('click', () => startD3Slice('d3-overhaul'));
+  if ($('btn-d3-slice-classic')) $('btn-d3-slice-classic').addEventListener('click', () => startD3Slice('d3-classic'));
 }
 
 function bindWorkEvents() {
@@ -278,10 +320,10 @@ function bindWorkEvents() {
   $('btn-d1-guide-next').addEventListener('click', advanceD1Guide);
   $('btn-d1-guide-skip').addEventListener('click', finishD1Guide);
   $('btn-bell').addEventListener('click', callNextVisitor);
-  $('btn-stamp-pass').addEventListener('click', stampPass);
-  $('btn-stamp-deny').addEventListener('click', openDenyModal);
-  $('btn-stamp-edit').addEventListener('click', toggleEditMode);
-  $('btn-stamp-redact').addEventListener('click', stampRedact);
+  $('btn-stamp-pass').addEventListener('click', () => { if (!shouldSuppressStampClick()) stampPass(); });
+  $('btn-stamp-deny').addEventListener('click', () => { if (!shouldSuppressStampClick()) openDenyModal(); });
+  $('btn-stamp-edit').addEventListener('click', () => { if (!shouldSuppressStampClick()) toggleEditMode(); });
+  $('btn-stamp-redact').addEventListener('click', () => { if (!shouldSuppressStampClick()) stampRedact(); });
   $('btn-question').addEventListener('click', questionVisitor);
   $('btn-compare').addEventListener('click', toggleCompareMode);
 
@@ -380,8 +422,8 @@ function bindModalAndSettingsEvents() {
   $('btn-close-settings').addEventListener('click', closeSettingsModal);
   $('btn-settings-ok').addEventListener('click', closeSettingsModal);
   if ($('btn-retry-day')) $('btn-retry-day').addEventListener('click', retryCurrentDay);
-  $('btn-back-title').addEventListener('click', returnToTitle);
-  $('btn-ending-title').addEventListener('click', returnToTitle);
+  $('btn-back-title').addEventListener('click', () => { disarmUvTool(); runtime.state.sliceMode = null; returnToTitle(); });
+  $('btn-ending-title').addEventListener('click', () => { disarmUvTool(); runtime.state.sliceMode = null; returnToTitle(); });
   // 15차 P3-2: 게임 종료 — 타이틀과 설정에서 모두 닫을 수 있다.
   if ($('btn-exit-title')) $('btn-exit-title').addEventListener('click', exitGame);
   if ($('btn-exit-settings')) $('btn-exit-settings').addEventListener('click', exitGame);
@@ -396,6 +438,17 @@ function bindModalAndSettingsEvents() {
   $('opt-relaxed').addEventListener('change', e => { runtime.state.settings.relaxed = e.target.checked; applySettings(); });
   $('opt-linguist').addEventListener('change', e => { runtime.state.settings.linguist = e.target.checked; applySettings(); updateWorkHUD(); });
   if ($('opt-quick-flow')) $('opt-quick-flow').addEventListener('change', e => { runtime.state.settings.quickFlow = e.target.checked; applySettings(); });
+  if ($('opt-d3-overhaul')) $('opt-d3-overhaul').addEventListener('change', e => {
+    runtime.state.settings.d3Overhaul = e.target.checked;
+    applySettings();
+    syncOverhaulWorkChrome();
+    if (runtime.state.currentCargo && runtime.state.envelopeOpened) renderDeskCargo();
+  });
+  if ($('opt-manual-deliver')) $('opt-manual-deliver').addEventListener('change', e => {
+    runtime.state.settings.manualDeliver = e.target.checked;
+    applySettings();
+    saveProgress();
+  });
   $('opt-plain-hand').addEventListener('change', e => { runtime.state.settings.plainHand = e.target.checked; applySettings(); });
   $('opt-colorblind').addEventListener('change', e => { runtime.state.settings.colorblind = e.target.checked; applySettings(); });
   document.querySelectorAll('.opt-font-btn').forEach(b => {
@@ -412,6 +465,8 @@ function bindKeyboardShortcuts() {
     if (e.key === 'Escape') {
       const s = runtime.state;
       if (s.activeEditWord) { s.activeEditWord = null; renderDeskCargo(); }
+      else if (isUvArmed()) { disarmUvTool(); if (isD3OverhaulActive(s) && s.envelopeOpened) renderDeskCargo(); }
+      else if (document.getElementById('modal-notebook') && document.getElementById('modal-notebook').classList.contains('active')) document.getElementById('modal-notebook').remove();
       else if ($('modal-confirm') && $('modal-confirm').classList.contains('active')) $('modal-confirm').classList.remove('active');
       else if ($('sticky-note-panel') && $('sticky-note-panel').classList.contains('open')) { s.stickyOpen = false; $('sticky-note-panel').classList.remove('open'); }
       else if ($('modal-timeline') && $('modal-timeline').classList.contains('active')) $('modal-timeline').classList.remove('active');
@@ -444,8 +499,18 @@ function bindKeyboardShortcuts() {
     else if (e.key === '2') openDenyModal();
     else if (e.key === '3') toggleEditMode();
     else if (e.key === '4') stampRedact();
-    else if (e.key === ' ') { e.preventDefault(); toggleCompareMode(); }
-    else if (e.key === 'm' || e.key === 'M') runMeasurement(e.shiftKey ? 'fine' : 'fast');
+    else if (e.key === ' ') {
+      e.preventDefault();
+      if (isD3OverhaulActive(s) && s.stamped) deliverCurrentCargoNow();
+      else toggleCompareMode();
+    } else if (e.key === 'm' || e.key === 'M') {
+      if (isD3OverhaulActive(s) && $('screen-work')) {
+        $('screen-work').classList.add('meter-drawer-open');
+        const mt = document.getElementById('overhaul-meter-toggle');
+        if (mt) mt.classList.add('active');
+      }
+      runMeasurement(e.shiftKey ? 'fine' : 'fast');
+    }
     else if (e.key === 'F1') { e.preventDefault(); $('rulebook-col').classList.toggle('mobile-open'); }
     else if (e.key === 'F2') { e.preventDefault(); openDictModal(); }
   });

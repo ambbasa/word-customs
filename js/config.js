@@ -78,7 +78,83 @@ export const STORAGE_KEYS = Object.freeze({
   DICT: 'word_customs_v4_dict',
   ENDINGS: 'word_customs_v4_endings',
   STICKY: 'word_customs_v4_sticky',
-  BRANCH_SNAPS: 'word_customs_v4_branch_snaps'
+  BRANCH_SNAPS: 'word_customs_v4_branch_snaps',
+  SLICE_OVERHAUL: 'word_customs_v5_d3_overhaul_save',
+  SLICE_CLASSIC: 'word_customs_v5_d3_classic_save'
+});
+
+export const INSPECTION_TOOLS = Object.freeze({
+  T02: {
+    id: 'T02',
+    name: '자외선 등',
+    shortName: 'UV',
+    icon: 'UV',
+    unlockDay: 3,
+    timeMins: 15,
+    creditCost: 0,
+    dailyUses: 3,
+    radiusPx: 140,
+    dwellMs: 350,
+    desc: '형광 잉크 숨은 글과 용지 확인 표시를 비춘다.'
+  }
+});
+
+export const D3_OVERHAUL_CONFIG = Object.freeze({
+  SHIFT_END_MINS: 360, // 14:00 (08:00 + 360분)
+  INTAKE_TIME_MINS: 10,
+  MS_PER_MIN_NORMAL: 840,
+  MS_PER_MIN_RELAXED: 1200,
+  ARRIVE_MS: 250,
+  UNFOLD_MS: 450,
+  REACT_BASE_MS: 1400,
+  REACT_MAX_MS: 3000,
+  DELIVER_MS: 350,
+  DEADLINE_WARN_MINS: 60,
+  QUEUE_COMPLAINT_MIN_WAITING: 4,
+  QUEUE_COMPLAINT_MAX_PER_DAY: 2
+});
+
+export const D3_PORTRAIT_OVERRIDES = Object.freeze({
+  'D3-1': 'citizen_1',
+  'D3-2': 'citizen_2',
+  'D3-3': 'citizen_5',
+  'D3-4': 'citizen_4',
+  'D3-5': 'hajun',
+  'D3-6': 'citizen_7',
+  'D3-7': 'citizen_1'
+});
+
+export const PORTRAIT_EXPRESSIONS = Object.freeze({
+  hajun: {
+    normal: 'assets/portraits/hajun_normal.webp',
+    relieved: 'assets/portraits/hajun_relieved.webp',
+    angry: 'assets/portraits/hajun_angry.webp'
+  },
+  citizen_1: {
+    normal: 'assets/portraits/citizen_1_normal.webp',
+    relieved: 'assets/portraits/citizen_1_relieved.webp',
+    angry: 'assets/portraits/citizen_1_angry.webp'
+  },
+  citizen_2: {
+    normal: 'assets/portraits/citizen_2_normal.webp',
+    relieved: 'assets/portraits/citizen_2_relieved.webp',
+    angry: 'assets/portraits/citizen_2_angry.webp'
+  },
+  citizen_4: {
+    normal: 'assets/portraits/citizen_4_normal.webp',
+    relieved: 'assets/portraits/citizen_4_relieved.webp',
+    angry: 'assets/portraits/citizen_4_angry.webp'
+  },
+  citizen_5: {
+    normal: 'assets/portraits/citizen_5_normal.webp',
+    relieved: 'assets/portraits/citizen_5_relieved.webp',
+    angry: 'assets/portraits/citizen_5_angry.webp'
+  },
+  citizen_7: {
+    normal: 'assets/portraits/citizen_7_normal.webp',
+    relieved: 'assets/portraits/citizen_7_relieved.webp',
+    angry: 'assets/portraits/citizen_7_angry.webp'
+  }
 });
 
 export const MEMORY_IMG = Object.freeze({

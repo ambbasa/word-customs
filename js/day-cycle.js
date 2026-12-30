@@ -33,6 +33,8 @@ import {
   calculateDailyCosts,
   buildEndingCallbacks,
   isD30FinalCargo,
+  isD3OverhaulActive,
+  getD3DoorSlipNote,
   computeD30Settlement,
   auditHitSIncrease,
   applySuspicion,
@@ -50,6 +52,7 @@ import {
 } from './logic.js';
 import { $, showScreen, toast, applySettings, renderAlignmentDashboard, renderTitleProgress, confirmModal, setToastInlineSettlement } from './ui-hud.js';
 import { playCutscene, getEveningCutscene, renderTypedDialogue, closeCutscene } from './cutscene.js';
+import { initDayTools, applyHiddenLayerOutcome } from './inspection.js';
 
 export function addWarning(reason) {
   const s = runtime.state;
@@ -255,6 +258,7 @@ export function startDayMorning(dayNum) {
   document.body.classList.remove('cutscene-on');
   resetDayState(dayNum);
   const s = runtime.state;
+  if (isD3OverhaulActive(s)) initDayTools(dayNum, dObj, s);
   s.dayMeasureQuota = calculateDayMeasureQuota(dayNum, s.meterLv, dObj);
 
   const newsEl = $('morning-newspaper');
@@ -279,8 +283,11 @@ export function startDayMorning(dayNum) {
 
   $('notice-title').textContent = '[' + dObj.noticeTitle + ']';
   $('notice-meta').textContent = dObj.noticeMeta;
+  const noticeList = (dObj.noticeItems || []).concat(
+    (isD3OverhaulActive(s) && Array.isArray(dObj.overhaulNoticeItems)) ? dObj.overhaulNoticeItems : []
+  );
   $('notice-body').innerHTML =
-    (dObj.noticeItems || []).map(it => '<div class="notice-section">' + escapeHtml(it) + '</div>').join('') +
+    noticeList.map(it => '<div class="notice-section">' + escapeHtml(it) + '</div>').join('') +
     (dObj.noticeExamples ? '<div class="notice-example">' + escapeHtml(dObj.noticeExamples) + '</div>' : '') +
     '<div style="font-size:0.84rem;color:#534D42;margin-top:8px;">오늘 대기열: ' + dObj.cargos.length + '건 · 근무 시간: 오전 8:00 ~ ' + formatClock12(getShiftMaxMins(dayNum)) + ' (위쪽 시계는 현재 시각입니다. 남은 시간이 아닙니다.)</div>';
 
@@ -483,6 +490,13 @@ export function openSettlement() {
     });
   }
   const d = runtime.DAYS_DATA[s.day];
+  if (d && Array.isArray(d.cargos)) {
+    d.cargos.forEach(c => {
+      if (Array.isArray(c.hiddenLayers) && c.hiddenLayers.length > 0) {
+        applyHiddenLayerOutcome(c, 'unprocessed', s);
+      }
+    });
+  }
 
   const resBonus = (s.T >= GAME_CONFIG.RESISTANCE_TRUST_MIN && s.prevResPassed > 0)
     ? (s.prevResPassed * GAME_CONFIG.RESISTANCE_BONUS_PER_CARGO) : 0;
@@ -1087,8 +1101,79 @@ export function openEvening() {
     playRestorations();
   }
 
-  $('btn-next-day').textContent = s.day >= 30 ? '근무 마침' : ('잠자리에 든다 → D' + (s.day + 1));
+  $('btn-next-day').textContent = s.day >= 30
+    ? '근무 마침'
+    : ((s.day === 3 && s.sliceMode) ? '데모 결과 보기 →' : ('잠자리에 든다 → D' + (s.day + 1)));
+  const oldSlip = document.getElementById('door-slip-card');
+  if (oldSlip) oldSlip.remove();
   showScreen('screen-evening');
+  if (s.day === 3 && isD3OverhaulActive(s)) {
+    scheduleD3DoorSlip();
+  }
+}
+
+function renderD3DoorSlipCard() {
+  const s = runtime.state;
+  if (s.day !== 3 || !isD3OverhaulActive(s) || document.getElementById('door-slip-card')) return;
+  const body = document.querySelector('#screen-evening .evening-body');
+  if (!body) return;
+  const slip = getD3DoorSlipNote(s.flags);
+  const card = document.createElement('div');
+  card.id = 'door-slip-card';
+  card.className = 'door-slip-card ' + (slip.revealed ? 'revealed' : 'blurred');
+  const textHtml = slip.revealed && slip.highlight
+    ? escapeHtml(slip.text).replace(escapeHtml('「' + slip.highlight + '」'), '<strong class="door-slip-hl">「' + escapeHtml(slip.highlight) + '」</strong>')
+    : escapeHtml(slip.text);
+  card.innerHTML =
+    '<div class="door-slip-kicker">' + escapeHtml(slip.title) + '</div>'
+    + '<div class="door-slip-text">' + textHtml + '</div>'
+    + '<div class="door-slip-meta">' + (slip.revealed ? '형광 흔적을 발견한 기록과 맞닿는 문구다.' : '빗물에 번져 뜻을 알 수 없다.') + '</div>';
+  const foot = body.lastElementChild;
+  if (foot) body.insertBefore(card, foot);
+  else body.appendChild(card);
+  SFX.noteSlip();
+}
+
+function scheduleD3DoorSlip() {
+  let tries = 0;
+  const poll = () => {
+    tries++;
+    if (!$('screen-evening').classList.contains('active') || runtime.state.day !== 3) return;
+    const modalBusy = ($('modal-cutscene') && $('modal-cutscene').classList.contains('active'))
+      || ($('modal-restore') && $('modal-restore').classList.contains('active'));
+    const nextBtn = $('btn-next-day');
+    const stillTyping = nextBtn && nextBtn.disabled && (!$('evening-event-box') || $('evening-event-box').style.display === 'none');
+    if ((modalBusy || stillTyping) && tries < 120) {
+      setTimeout(poll, 220);
+      return;
+    }
+    renderD3DoorSlipCard();
+  };
+  setTimeout(poll, 320);
+}
+
+export function showSliceSummary() {
+  const s = runtime.state;
+  SFX.stopAmbience();
+  const isOverhaul = s.sliceMode === 'd3-overhaul';
+  const f = s.flags || {};
+  const m = s._actionMetrics || { procedural: 0, judgment: 0 };
+  const totalActs = (m.procedural || 0) + (m.judgment || 0);
+  const procPct = totalActs > 0 ? Math.round(((m.procedural || 0) / totalActs) * 100) : 0;
+  const fireState = f['방화.D4'] || '미전달';
+  const uvSeen = !!(f['조사.D3-3.uv'] || f['D3-3.숨은글발견']);
+  const complaintCnt = (s.dayComplaints || []).length;
+  const slip = getD3DoorSlipNote(f);
+
+  $('ending-badge').textContent = isOverhaul ? 'D3 개편 슬라이스' : '기존 D3 비교';
+  $('ending-title').textContent = isOverhaul ? '제7창구 D3 데모 종료' : '기존 D3 비교 종료';
+  $('ending-desc').textContent = isOverhaul ? slip.text : '기존 D3 흐름으로 하루를 마쳤습니다. 개편 D3와 직접 비교해 볼 수 있습니다.';
+  $('ending-stats').innerHTML =
+    '<div>처리 건수: <strong>' + (s.dayProcessed || 0) + '/7</strong> · 평정: <strong>' + s.rating + '</strong> · 잔고: <strong>₵' + s.credits + '</strong></div>'
+    + (isOverhaul ? '<div>자외선 숨은 글 발견: <strong>' + (uvSeen ? '발견' : '미발견') + '</strong> · 방화.D4 결과: <strong>' + escapeHtml(fireState) + '</strong> · 부당 압수 민원: <strong>' + complaintCnt + '건</strong></div>' : '')
+    + '<div>하준 편지(D3.하준): <strong>' + escapeHtml(f['D3.하준'] || '미처리') + '</strong> · 절차 행동: <strong>' + (m.procedural || 0) + '/' + totalActs + ' (' + procPct + '%)</strong></div>'
+    + '<div style="margin-top:8px;font-size:0.78rem;color:#9CB0C4;">※ 슬라이스 저장은 캠페인 본편 세이브와 분리되어 있습니다.</div>';
+  showScreen('screen-ending');
 }
 
 // 23차: 퇴근길 전광판 — 오늘 되살린 말을 정산 뒤 저녁으로 가기 전 장면 전환에서 보여준다.
@@ -1195,6 +1280,10 @@ export function proceedFromEvening() {
       showEnding('E-01', '압수된 사람', '저녁이 끝나고 잠자리에 들려는 순간, 현관 초인종이 울렸다. 감찰관의 긴 그림자가 드리운다. 당신의 심사관 증표가 회수된 다음 날, 제7창구 유리 너머에는 처음 보는 심사관이 앉아 있다.');
       return;
     }
+  }
+  if (runtime.state.day === 3 && runtime.state.sliceMode) {
+    showSliceSummary();
+    return;
   }
   if (runtime.state.day >= 30) {
     showEnding('COMPLETE', '되찾은 말들', '30일의 근무를 마쳤습니다.');

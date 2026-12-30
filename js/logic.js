@@ -1,7 +1,70 @@
 'use strict';
 
-import { GAME_CONFIG, REVISION_FALLBACK_TIME, GENERIC_GREETING_ALTS, getMeterSpec } from './config.js';
+import { GAME_CONFIG, D3_OVERHAUL_CONFIG, D3_PORTRAIT_OVERRIDES, REVISION_FALLBACK_TIME, GENERIC_GREETING_ALTS, getMeterSpec } from './config.js';
 import { runtime } from './state.js';
+
+export function isD3OverhaulActive(st) {
+  const s = st || runtime.state;
+  if (!s || s.day !== 3) return false;
+  if (s.sliceMode === 'd3-classic') return false;
+  if (s.settings && s.settings.d3Overhaul === false) return false;
+  return true;
+}
+
+export function getShiftMsPerMin(st) {
+  const s = st || runtime.state;
+  const relaxed = !!(s && s.settings && s.settings.relaxed);
+  if (isD3OverhaulActive(s)) {
+    return relaxed ? D3_OVERHAUL_CONFIG.MS_PER_MIN_RELAXED : D3_OVERHAUL_CONFIG.MS_PER_MIN_NORMAL;
+  }
+  return relaxed ? GAME_CONFIG.MS_PER_MIN_RELAXED : GAME_CONFIG.MS_PER_MIN_NORMAL;
+}
+
+export function getCargoPortraitKey(cargo, st) {
+  const s = st || runtime.state;
+  if (!cargo) return 'citizen';
+  if (cargo.portraitId) return cargo.portraitId;
+  if (isD3OverhaulActive(s) && D3_PORTRAIT_OVERRIDES[cargo.id]) {
+    return D3_PORTRAIT_OVERRIDES[cargo.id];
+  }
+  return cargo.charId || 'citizen';
+}
+
+export function resolveDenyMood(denyLine) {
+  const txt = String(denyLine || '');
+  if (/알겠습니다|어쩔 수 없죠|그렇군요|규칙이라면/.test(txt) && !/\?|!/.test(txt)) {
+    return 'normal';
+  }
+  if (/\?|!|곤란|압수라니|막으시|왜|못하는|다시 한 번/.test(txt)) {
+    return 'angry';
+  }
+  return 'normal';
+}
+
+export function estimateReactionHoldMs(text) {
+  const len = String(text || '').replace(/\s+/g, '').length;
+  const byLen = Math.round((len / 12) * 1000);
+  return Math.max(D3_OVERHAUL_CONFIG.REACT_BASE_MS, Math.min(D3_OVERHAUL_CONFIG.REACT_MAX_MS, byLen));
+}
+
+export function getD3DoorSlipNote(flags) {
+  const f = flags || {};
+  const revealed = !!(f['조사.D3-3.uv'] || f['D3-3.숨은글발견']);
+  if (revealed) {
+    return {
+      revealed: true,
+      title: '현관 문틈의 쪽지',
+      text: '현관 문틈으로 젖은 쪽지 한 장이 미끄러져 들어왔다. 흐릿한 잉크 사이로 「내일 새벽」이라는 네 글자가 또렷하다.',
+      highlight: '내일 새벽'
+    };
+  }
+  return {
+    revealed: false,
+    title: '현관 문틈의 쪽지',
+    text: '현관 문틈으로 젖은 쪽지 한 장이 미끄러져 들어왔다. 빗물에 번져 글자를 도무지 알아볼 수 없다.',
+    highlight: ''
+  };
+}
 
 export function escapeHtml(str) {
   return String(str)
@@ -13,6 +76,14 @@ export function escapeHtml(str) {
 
 export function getShiftMaxMins(dayNum) {
   const d = dayNum || runtime.state.day || 1;
+  if (d === 3 && isD3OverhaulActive()) {
+    const dObj = runtime.DAYS_DATA && runtime.DAYS_DATA[3];
+    if (dObj && typeof dObj.shiftEnd === 'string') {
+      const m = dObj.shiftEnd.match(/(\d{1,2}):(\d{2})/);
+      if (m) return (Number(m[1]) - 8) * 60 + Number(m[2]);
+    }
+    return D3_OVERHAUL_CONFIG.SHIFT_END_MINS;
+  }
   if (d <= 10) return 420; // 15:00
   if (d <= 20) return 510; // 16:30
   return 600;              // 18:00

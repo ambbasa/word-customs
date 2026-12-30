@@ -2,6 +2,7 @@
 
 import {
   GAME_CONFIG,
+  D3_OVERHAUL_CONFIG,
   PRESSURE_DAYS,
   INSPECTOR_DAYS_SET,
   PATROL_DAYS_SET,
@@ -18,12 +19,16 @@ import { runtime, resetInteractionModes, saveProgress } from './state.js';
 import {
   escapeHtml,
   getShiftMaxMins,
+  getShiftMsPerMin,
   formatClock,
   parseRevisionMins,
   currentPhase,
   cargoPhase,
   isD30FinalCargo,
+  isD3OverhaulActive,
   isMeasureRequired,
+  resolveDenyMood,
+  estimateReactionHoldMs,
   deterministicPick,
   deterministicRoll,
   evalWhen,
@@ -63,6 +68,9 @@ import {
   showScreen,
   toast,
   renderPortraitSVG,
+  setVisitorPortrait,
+  syncOverhaulWorkChrome,
+  showQueueComplaint,
   bouncePaper,
   updateClockUI,
   updateWorkHUD,
@@ -74,24 +82,91 @@ import {
 } from './ui-hud.js';
 import { addWarning, openSettlement, showEnding } from './day-cycle.js';
 import { playCutscene, getD30Cutscene } from './cutscene.js';
+import {
+  initDayTools,
+  hasRevealedHiddenEvidence,
+  getRevealedReportableLayer,
+  applyHiddenLayerOutcome,
+  renderInspectionTray,
+  renderHiddenLayerCueHtml,
+  disarmUvTool
+} from './inspection.js';
+import {
+  initStampInteractions,
+  computeDefaultStampPos
+} from './desk-interaction.js';
+
+export function clearFlowTimers() {
+  (runtime.timers.flow || []).forEach(id => clearTimeout(id));
+  runtime.timers.flow = [];
+  runtime.state.flowTransitioning = false;
+}
+
+function scheduleFlow(fn, ms) {
+  runtime.state.flowTransitioning = true;
+  const id = setTimeout(() => {
+    runtime.timers.flow = (runtime.timers.flow || []).filter(t => t !== id);
+    if ((runtime.timers.flow || []).length === 0) runtime.state.flowTransitioning = false;
+    fn();
+  }, ms);
+  if (!Array.isArray(runtime.timers.flow)) runtime.timers.flow = [];
+  runtime.timers.flow.push(id);
+  return id;
+}
+
+function recordProceduralAction() {
+  const s = runtime.state;
+  if (!s._actionMetrics) s._actionMetrics = { procedural: 0, judgment: 0 };
+  s._actionMetrics.procedural++;
+}
+
+function recordJudgmentAction() {
+  const s = runtime.state;
+  if (!s._actionMetrics) s._actionMetrics = { procedural: 0, judgment: 0 };
+  s._actionMetrics.judgment++;
+}
+
+function consumeStampPos(cargo) {
+  const s = runtime.state;
+  const pos = s._pendingStampPos || (isD3OverhaulActive(s) ? computeDefaultStampPos(cargo) : null);
+  s._pendingStampPos = null;
+  return pos;
+}
+
+function applyIntakeTimeIfOverhaul() {
+  const s = runtime.state;
+  if (!isD3OverhaulActive(s)) return;
+  if (isLinguistActive()) return;
+  const maxM = getShiftMaxMins(s.day);
+  s.clockMins = Math.min(maxM + GAME_CONFIG.OVERTIME_MINS, s.clockMins + D3_OVERHAUL_CONFIG.INTAKE_TIME_MINS);
+  updateClockUI();
+}
+
+function getD35Index(dayObj) {
+  return ((dayObj && dayObj.cargos) || []).findIndex(c => c.id === 'D3-5');
+}
 
 function isClockPaused() {
   const s = runtime.state;
   if (!s.clockRunning || isLinguistActive()) return true;
   if (isD30FinalCargo(s.currentCargo)) return true;
-  if (s.paused || s.measuring || s.tipActive || s.dilemmaOpen || s.revisionOpen) return true;
+  if (s.paused || s.measuring || s.tipActive || s.dilemmaOpen || s.revisionOpen || s.flowTransitioning) return true;
   return ['modal-settings', 'modal-deny', 'modal-dict', 'modal-revision', 'modal-confirm']
-    .some(id => $(id).classList.contains('active'));
+    .some(id => $(id) && $(id).classList.contains('active'));
 }
 
 // 13차 P1-3: 중간 저장본(inShift)으로 이어하기 — 아침이 아니라 근무 중으로 재개한다.
 // startWorkShift()는 큐·시계·미터를 현재 상태 그대로 다시 그리고, 책상에는 남은 대기 수를 보여준다.
 export function resumeMidShift() {
   const s = runtime.state;
-  startWorkShift();
+  startWorkShift({ skipAutoCall: true });
   s.clockRunning = s.day >= 2 || s.queueIndex >= 2;
   if (s.meterBrokenUntil > s.clockMins) $('meter-broken-bar').style.display = 'flex';
   const d = runtime.DAYS_DATA[s.day];
+  if (isD3OverhaulActive(s) && s.activeCargoId && s.queueIndex < d.cargos.length && d.cargos[s.queueIndex].id === s.activeCargoId) {
+    callNextVisitor({ manual: true, forceOpen: !!s.activeCargoOpened });
+    return;
+  }
   if (s.queueIndex >= d.cargos.length) {
     $('desk-surface').innerHTML = '<div class="desk-empty">오늘 대기열(' + d.cargos.length + '건)을 모두 처리했습니다.<br>[퇴근 정산 →] 버튼을 누르세요.</div>';
   } else {
@@ -101,13 +176,32 @@ export function resumeMidShift() {
   updateToolButtons();
 }
 
-export function startWorkShift() {
+export function startWorkShift(opts = {}) {
   const s = runtime.state;
+  clearFlowTimers();
+  disarmUvTool();
   showScreen('screen-work');
+  syncOverhaulWorkChrome();
   SFX.paper();
   // 14차 P2-8: 근무 중 사무실 앰비언스 루프 (음소거면 시작하지 않는다).
   SFX.officeAmbience();
   const d = runtime.DAYS_DATA[s.day];
+  if (isD3OverhaulActive(s)) {
+    initDayTools(s.day, d, s);
+    SFX.preloadStage1();
+    SFX.rainAmbience();
+    SFX.setAmbienceDucked(false);
+    initStampInteractions({
+      onPass: () => stampPass(),
+      onDeny: () => openDenyModal(),
+      onEdit: () => toggleEditMode(),
+      onRedact: () => stampRedact()
+    });
+    renderInspectionTray(document.getElementById('overhaul-tray'), null, {
+      onJudgmentAction: recordJudgmentAction,
+      spendGameMinutes
+    });
+  }
 
   $('visitor-portrait').innerHTML = renderPortraitSVG('director', 'normal');
   $('visitor-name').textContent = '국장 문태오';
@@ -155,6 +249,13 @@ export function startWorkShift() {
 
   s.clockRunning = s.day >= 2;
   startClockLoop();
+  if (isD3OverhaulActive(s) && !s.settings.manualDeliver && !opts.skipAutoCall && !s.currentCargo && s.queueIndex < d.cargos.length) {
+    scheduleFlow(() => {
+      if (!runtime.state.currentCargo && $('screen-work').classList.contains('active')) {
+        callNextVisitor({ auto: true });
+      }
+    }, D3_OVERHAUL_CONFIG.ARRIVE_MS);
+  }
 }
 
 // (G) D1 튜토리얼 날 단계별 가이드 — 화물마다 가르치는 것이 하나씩이다.
@@ -397,7 +498,7 @@ function startClockLoop() {
   if (runtime.timers.clock) clearInterval(runtime.timers.clock);
   runtime.timers.clock = setInterval(() => {
     if (isClockPaused()) return;
-    const msPerMin = runtime.state.settings.relaxed ? GAME_CONFIG.MS_PER_MIN_RELAXED : GAME_CONFIG.MS_PER_MIN_NORMAL;
+    const msPerMin = getShiftMsPerMin(runtime.state);
     advanceClock(100 / msPerMin);
   }, 100);
 }
@@ -449,7 +550,29 @@ export function advanceClock(deltaMins) {
 
   handleNullPsychCheck();
 
+  if (isD3OverhaulActive(s) && !isLinguistActive() && !s.deadlineBellRung && (maxM - s.clockMins) <= D3_OVERHAUL_CONFIG.DEADLINE_WARN_MINS && (maxM - s.clockMins) > 0) {
+    s.deadlineBellRung = true;
+    SFX.bell();
+    toast('마감 60게임분 전입니다.');
+  }
+
   if (!isLinguistActive() && s.clockMins >= maxM) {
+    const d35Idx = isD3OverhaulActive(s) ? getD35Index(d) : -1;
+    if (isD3OverhaulActive(s) && d35Idx >= 0 && s.queueIndex < d35Idx) {
+      s.clockMins = maxM;
+      s.clockRunning = false;
+      s.currentCargo = null;
+      s.envelopeOpened = false;
+      s.stamped = null;
+      s.queueIndex = d35Idx;
+      toast('마감 시각이지만 마지막으로 전달할 하준의 편지가 도착했습니다.', 'warn');
+      callNextVisitor({ auto: !s.settings.manualDeliver });
+      return;
+    }
+    if (isD3OverhaulActive(s) && d35Idx >= 0 && s.currentCargo && s.currentCargo.id === 'D3-5') {
+      updateClockUI();
+      return;
+    }
     if (s.day === 30 && s.queueIndex < d.cargos.length - 1) {
       s.clockMins = maxM;
       s.clockRunning = false;
@@ -497,11 +620,15 @@ function triggerRevisionNotice(rev) {
   renderRulebook();
 }
 
-export function callNextVisitor() {
+export function callNextVisitor(opts = {}) {
   const { LEX, state: s } = runtime;
   const d = runtime.DAYS_DATA[s.day];
   if (s.currentCargo || s.queueIndex >= d.cargos.length) return;
+  if (!opts || !opts.auto) recordProceduralAction();
+  disarmUvTool();
+  clearFlowTimers();
   SFX.bell();
+  if (isD3OverhaulActive(s)) SFX.envelopeSlide();
 
   const revMins = parseRevisionMins(d);
   if (d.cargos[s.queueIndex].revisionPhase === 'after' && !s.revisionArrived && revMins !== null) {
@@ -519,6 +646,8 @@ export function callNextVisitor() {
   if (cargo.resistance) s.resCargosSeen++;
 
   s.currentCargo = cargo;
+  s.activeCargoId = cargo.id;
+  s.activeCargoOpened = false;
   s.envelopeOpened = false;
   s.stamped = null;
   resetInteractionModes();
@@ -526,6 +655,7 @@ export function callNextVisitor() {
   s.compareFirst = null;
   s.compareMarked = {};
   s.dilemmaOpen = false;
+  if (isD3OverhaulActive(s)) SFX.setAmbienceDucked(cargo.id === 'D3-5');
 
   $('meter-probe').textContent = '(낱말 클릭)';
   $('meter-val-short').textContent = '—';
@@ -533,8 +663,14 @@ export function callNextVisitor() {
   $('meter-result').className = 'verdict-msg';
   $('booth-status').textContent = '접수중';
 
-  $('visitor-portrait').innerHTML = renderPortraitSVG(cargo.charId, 'normal');
+  setVisitorPortrait(cargo.charId, 'normal', { cargo });
   $('visitor-name').textContent = cargo.visitor;
+  const waitingNow = Math.max(0, d.cargos.length - s.queueIndex - 1);
+  if (isD3OverhaulActive(s) && waitingNow >= D3_OVERHAUL_CONFIG.QUEUE_COMPLAINT_MIN_WAITING && (s.queueComplaintsShown || 0) < D3_OVERHAUL_CONFIG.QUEUE_COMPLAINT_MAX_PER_DAY) {
+    s.queueComplaintsShown = (s.queueComplaintsShown || 0) + 1;
+    SFX.queueMurmur();
+    showQueueComplaint(s.queueComplaintsShown === 1 ? '얼마나 더 기다려야 해요?' : '줄이 너무 길어요…');
+  }
   const driftKeys = Object.keys(s.driftWords || {});
   const showDriftEcho = driftKeys.length > 0 && !cargo.memory && !cargo.tutorialTip && (LEX.hashStr(cargo.id + '|' + s.day) % 4 === 0);
   const driftWordPick = showDriftEcho ? driftKeys[LEX.hashStr(cargo.id) % driftKeys.length] : null;
@@ -560,13 +696,19 @@ export function callNextVisitor() {
     + '<div class="envelope-title">[화물 봉투] ' + escapeHtml(cargo.kind) + '</div>'
     + '<div class="envelope-hint">클릭하여 책상 위로 펼치기</div>'
     + '</div>';
-  $('btn-open-envelope').addEventListener('click', openEnvelope);
+  $('btn-open-envelope').addEventListener('click', () => openEnvelope({ manual: true }));
 
   populateMeterTargets();
   const dialTerm = s.meterTarget === 'AUTO' ? (LEX.activeTerms(s.day, cargo._phase)[0] || '자유') : (s.meterTarget || '자유');
   renderMeterDial(null, LEX.effL(dialTerm, s.day, cargo._phase, cargo.origin), LEX.baseL(dialTerm, s.day, cargo._phase));
   updateWorkHUD();
   updateToolButtons();
+  if (isD3OverhaulActive(s)) {
+    renderInspectionTray(document.getElementById('overhaul-tray'), cargo, {
+      onJudgmentAction: recordJudgmentAction,
+      spendGameMinutes
+    });
+  }
 
   // (G) D1 튜토리얼 날 가이드 — 튜토리얼 화물이 도착하면 해당 수업을 바로 연다. (봉투를 열기 전이라
   // cargo-paper 하이라이트는 아직 적용되지 않고, 봉투를 열면 renderDeskCargo에서 다시 적용된다.)
@@ -575,18 +717,36 @@ export function callNextVisitor() {
     showD1Guide();
   }
 
-  if (s.settings && s.settings.quickFlow && !s.tipActive) {
-    setTimeout(() => {
-      if (runtime.state.currentCargo === cargo && !runtime.state.envelopeOpened) openEnvelope();
+  if (opts && opts.forceOpen) {
+    openEnvelope({ auto: true });
+    return;
+  }
+  const autoOpenOverhaul = isD3OverhaulActive(s) && !s.settings.manualDeliver;
+  if (autoOpenOverhaul) {
+    const envEl = $('btn-open-envelope');
+    if (envEl) envEl.classList.add('env-opening');
+    scheduleFlow(() => {
+      if (runtime.state.currentCargo === cargo && !runtime.state.envelopeOpened) openEnvelope({ auto: true });
+    }, D3_OVERHAUL_CONFIG.UNFOLD_MS);
+  } else if (s.settings && s.settings.quickFlow && !s.tipActive) {
+    scheduleFlow(() => {
+      if (runtime.state.currentCargo === cargo && !runtime.state.envelopeOpened) openEnvelope({ auto: true });
     }, 180);
   }
 }
 
-export function openEnvelope() {
+export function openEnvelope(opts = {}) {
   const { LEX, state: s } = runtime;
   if (!s.currentCargo || s.envelopeOpened) return;
-  SFX.paper();
+  if (opts && opts.manual) recordProceduralAction();
+  if (isD3OverhaulActive(s)) {
+    SFX.envelopeOpen();
+    setTimeout(() => SFX.paperUnfold(), 90);
+  } else {
+    SFX.paper();
+  }
   s.envelopeOpened = true;
+  s.activeCargoOpened = true;
   const c = s.currentCargo;
 
   LEX.tokenize(c.body).forEach(tk => {
@@ -606,14 +766,17 @@ export function openEnvelope() {
 
   renderDeskCargo();
   updateToolButtons();
+  if (isD3OverhaulActive(s)) saveProgress();
 }
 
 function renderStampOverlay(st) {
   const cb = runtime.state.settings.colorblind;
-  if (st.type === 'pass') return '<div class="stamp-mark pass wobble">' + (cb ? '● ' : '') + '통과</div>';
-  if (st.type === 'deny') return '<div class="stamp-mark deny wobble">' + (cb ? '▲ ' : '') + '압수</div>';
-  if (st.type === 'redact') return '<div class="stamp-mark redact">■ 먹칠</div>';
-  return '<div class="stamp-mark edit wobble">' + (cb ? '◆ ' : '') + '수정</div>';
+  const posStyle = st.pos ? ('left:' + (st.pos.x * 100).toFixed(1) + '%;top:' + (st.pos.y * 100).toFixed(1) + '%;') : '';
+  const extraCls = st.pos ? ' positioned ink-spread' : '';
+  if (st.type === 'pass') return '<div class="stamp-mark pass wobble' + extraCls + '" style="' + posStyle + '">' + (cb ? '● ' : '') + '통과</div>';
+  if (st.type === 'deny') return '<div class="stamp-mark deny wobble' + extraCls + '" style="' + posStyle + '">' + (cb ? '▲ ' : '') + '압수</div>';
+  if (st.type === 'redact') return '<div class="stamp-mark redact' + extraCls + '" style="' + posStyle + '">■ 먹칠</div>';
+  return '<div class="stamp-mark edit wobble' + extraCls + '" style="' + posStyle + '">' + (cb ? '◆ ' : '') + '수정</div>';
 }
 
 function renderCargoBodyHtml(c) {
@@ -817,7 +980,26 @@ function bindDeskCargoEvents(surf, c) {
   if ($('btn-commit-edit-stamp')) $('btn-commit-edit-stamp').addEventListener('click', commitEditStamp);
   if ($('btn-commit-redact-stamp')) $('btn-commit-redact-stamp').addEventListener('click', commitRedactStamp);
   if ($('btn-cancel-redact')) $('btn-cancel-redact').addEventListener('click', cancelRedactMode);
-  if ($('btn-return-cargo')) $('btn-return-cargo').addEventListener('click', finishCurrentCargo);
+  if ($('btn-return-cargo')) $('btn-return-cargo').addEventListener('click', () => { recordProceduralAction(); deliverCurrentCargoNow(); });
+
+  // 개편 모드: 판정 뒤 종이를 창구 쪽으로 밀어 즉시 전달할 수 있다.
+  if (isD3OverhaulActive(s) && s.stamped) {
+    const paper = $('cargo-paper');
+    if (paper) {
+      let px = 0;
+      let py = 0;
+      let down = false;
+      paper.addEventListener('pointerdown', (e) => { down = true; px = e.clientX; py = e.clientY; });
+      paper.addEventListener('pointerup', (e) => {
+        if (!down) return;
+        down = false;
+        if (Math.hypot(e.clientX - px, e.clientY - py) >= 48 && (e.clientY < py - 24 || e.clientX < px - 36)) {
+          recordProceduralAction();
+          deliverCurrentCargoNow();
+        }
+      });
+    }
+  }
 }
 
 function triggerD30Ending(choice) {
@@ -922,10 +1104,19 @@ export function renderDeskCargo() {
     + '<span class="' + mkMetaCls('pages') + '" data-cmp-side="doc" data-cmp-key="pages">실물: <strong>' + escapeHtml(c.pages) + '쪽</strong></span>'
     + revTag + sealTag + acrosticTag + r15Tag + '</div>'
     + '<div class="cargo-body ' + (c.format === 'printed' ? 'printed' : 'handwriting') + '">' + renderCargoBodyHtml(c) + '</div>'
+    + renderHiddenLayerCueHtml(c, s)
     + inlineEditHtml + '</div>'
     + renderSubDocsHtml(c)
     + renderDeskBarsHtml(c)
     + '</div>';
+
+  if (isD3OverhaulActive(s)) {
+    renderInspectionTray(document.getElementById('overhaul-tray'), c, {
+      onJudgmentAction: recordJudgmentAction,
+      spendGameMinutes,
+      onRefresh: () => updateWorkHUD()
+    });
+  }
 
   bindDeskCargoEvents(surf, c);
 }
@@ -1019,6 +1210,7 @@ export function runMeasurement(mode, overrideWord) {
   }
   const word = (overrideWord && String(overrideWord).trim()) || $('meter-direct-input').value.trim() || s.probeWord;
   if (!word) { toast('본문에서 낱말을 클릭하거나 직접 입력칸에 단어를 치세요.', 'warn'); return; }
+  recordJudgmentAction();
   // 14차 P2-9: 직급 특전 — 수석 이상은 하루 N회 측정 무료(시간·할당 모두 0), 정식 이상은 측정 시간 2분 단축.
   const rank = rankOf(s.rating);
   const freeMeasure = (rank.freeMeasures - (s.rankFreeMeasuresUsed || 0)) > 0;
@@ -1222,6 +1414,10 @@ export function toggleEditMode() {
   const c = s.currentCargo;
   // 수정 도장은 D3부터 — 단 D1 튜토리얼 3번 화물에서는 예외적으로 열린다.
   if ((s.day < 3 && !(s.day === 1 && c && c.tutorialEdit)) || !c || !s.envelopeOpened || s.stamped || s.dilemmaOpen) return;
+  if (s.editMode && Object.keys(c.edits || {}).length > 0 && !s.activeEditWord) {
+    commitEditStamp();
+    return;
+  }
   const isD30Final = isD30FinalCargo(c);
   if (s.day <= 7 && c.kind !== '개인 서신' && !c.editable) {
     SFX.warn(); toast('이 화물은 수정할 수 없습니다. (개인 서신 및 허용 화물만 수정 가능)', 'warn'); return;
@@ -1429,7 +1625,11 @@ function commitEditStamp() {
   checkR15Compliance(c);
   checkExpressBonus(c);
 
-  SFX.stamp('edit');
+  SFX.stampSlam('edit');
+  applyIntakeTimeIfOverhaul();
+  recordJudgmentAction();
+  applyHiddenLayerOutcome(c, 'delivered', s);
+  const stampPos = consumeStampPos(c);
   resetInteractionModes();
   s.dayEditsUsed++;
   s.dayProcessed++;
@@ -1483,10 +1683,11 @@ function commitEditStamp() {
   const memNote = c.memory
     ? (avgP >= 80 ? ' (기억 화물 · 은유 복원 확정)' : ' (기억 화물 · 보존율 80% 미만)')
     : ' (일반 화물 · 기억 화물만 복원 사전에 등재)';
-  s.stamped = { type: 'edit', summary: '수정 완료 (보존율 ' + avgP + '%)' + memNote };
+  s.stamped = { type: 'edit', summary: '수정 완료 (보존율 ' + avgP + '%)' + memNote, pos: stampPos };
   s.dayReviewLog.push({ visitor: c.visitor, action: '수정(' + avgP + '%)', expected: ev.violations.length ? ev.violations.map(v => v.rule + ':' + v.word).join(', ') : '적법(통과)', ok: ev.violations.length > 0 && unresolved.length === 0 });
-  $('visitor-portrait').innerHTML = renderPortraitSVG(c.charId, 'normal');
-  $('visitor-speech').textContent = '"' + renderTemplate(reactLine, editCtx) + '"';
+  const editSpeech = renderTemplate(reactLine, editCtx);
+  setVisitorPortrait(c.charId, avgP >= 55 ? 'relieved' : 'angry', { cargo: c });
+  $('visitor-speech').textContent = '"' + editSpeech + '"';
   showD1StepFeedback(c, 'edit', { P: avgP, v: firstEdit.replacement });
   updateWorkHUD();
   updateToolButtons();
@@ -1571,7 +1772,11 @@ function commitRedactStamp() {
   checkInspectorStickyNote();
   checkR15Compliance(c);
   spendGameMinutes(redactedEntries.length * GAME_CONFIG.REDACT_MINS_PER_WORD);
-  SFX.stamp('deny');
+  SFX.stampSlam('deny');
+  applyIntakeTimeIfOverhaul();
+  recordJudgmentAction();
+  applyHiddenLayerOutcome(c, 'delivered', s);
+  const stampPos = consumeStampPos(c);
   resetInteractionModes();
 
   const ph = cargoPhase(c);
@@ -1586,7 +1791,7 @@ function commitRedactStamp() {
   if (ev.violations.length === 0) {
     s.dayComplaints.push(c.visitor + ' — 적법 화물 불필요 먹칠 훼손');
     s.dayReviewLog.push({ visitor: c.visitor, action: '먹칠(오판)', expected: '적법 통과', ok: false });
-    s.stamped = { type: 'redact', summary: '먹칠 검열 완료 (+₵2 · 적법 화물 훼손 민원 가능)' };
+    s.stamped = { type: 'redact', summary: '먹칠 검열 완료 (+₵2 · 적법 화물 훼손 민원 가능)', pos: stampPos };
     $('visitor-speech').textContent = '"아니, 아무 문제도 없는 편지에 왜 까만 먹칠을 하신 거예요?!"';
   } else if (remainingViols.length > 0) {
     const scanHit = c.format === 'printed' && remainingViols.some(v => v.rule === 'R01');
@@ -1596,21 +1801,21 @@ function commitRedactStamp() {
       SFX.warn();
       addWarning('인쇄물 먹칠 누락 — 게이트 스캐너 즉시 적발');
       const appliedS = applySuspicion(s, 12);
-      s.stamped = { type: 'redact', summary: '먹칠 누락 적발! (경고 · 의심 +' + appliedS + ')' };
+      s.stamped = { type: 'redact', summary: '먹칠 누락 적발! (경고 · 의심 +' + appliedS + ')', pos: stampPos };
       $('visitor-speech').textContent = '"어… 경보가 울리네요? 지워지지 않은 말이 남았나 봐요."';
     } else {
       queueNightAudit(c, remainingViols);
-      s.stamped = { type: 'redact', summary: '먹칠 검열 완료 (+₵2 · 일부 위반 미처리)' };
+      s.stamped = { type: 'redact', summary: '먹칠 검열 완료 (+₵2 · 일부 위반 미처리)', pos: stampPos };
       $('visitor-speech').textContent = '"…중요한 말이 까맣게 지워졌네요. 그래도 전해 주시니 고맙습니다."';
     }
   } else {
     if (c.resistance) s.T = Math.max(0, s.T - 2);
     s.dayReviewLog.push({ visitor: c.visitor, action: '먹칠(삭제)', expected: ev.violations.map(v => v.rule + ':' + v.word).join(', '), ok: true });
-    s.stamped = { type: 'redact', summary: redactSafeSummary(!!c.resistance) };
+    s.stamped = { type: 'redact', summary: redactSafeSummary(!!c.resistance), pos: stampPos };
     $('visitor-speech').textContent = '"…중요한 말이 까맣게 지워졌네요. 그래도 편지는 전해 주시니 고맙습니다."';
   }
 
-  $('visitor-portrait').innerHTML = renderPortraitSVG(c.charId, 'sad');
+  setVisitorPortrait(c.charId, 'angry', { cargo: c });
   recordCargoFlags(c, 'REDACT');
   updateWorkHUD();
   updateToolButtons();
@@ -1632,8 +1837,12 @@ export function stampPass() {
   if (hajunDilemmaPending()) { askHajunDilemma(() => stampPass()); return; }
   if (isD30FinalCargo(c)) { toast('최종 화물 「사전」은 위 선택 버튼(A/B/C/D)으로 결정하세요.', 'warn'); return; }
   if (Object.keys(c.edits).length > 0) c.edits = {};
+  disarmUvTool();
   resetInteractionModes();
-  SFX.stamp('pass');
+  SFX.stampSlam('pass');
+  applyIntakeTimeIfOverhaul();
+  recordJudgmentAction();
+  const stampPos = consumeStampPos(c);
 
   const ph = cargoPhase(c);
   const ev = c._eval || evaluateCargoDisplay(c, ph);
@@ -1644,13 +1853,14 @@ export function stampPass() {
     toast('감찰관 고윤: "1등급 의심 화물을 측정도 없이 넘겼군요." (주의)', 'warn');
   }
   checkExpressBonus(c);
+  applyHiddenLayerOutcome(c, 'delivered', s);
   s.dayProcessed++;
 
   if (ev.violations.length === 0) {
-    s.stamped = { type: 'pass', summary: '통과 도장을 찍었습니다.' };
+    s.stamped = { type: 'pass', summary: '통과 도장을 찍었습니다.', pos: stampPos };
     s.dayReviewLog.push({ visitor: c.visitor, action: '통과', expected: '적법(통과)', ok: true });
     const reactLine = deterministicPick(c.id + '|pass', (c.react && c.react.PASS) || [c.reactPass || '감사합니다.']);
-    $('visitor-portrait').innerHTML = renderPortraitSVG(c.charId, 'normal');
+    setVisitorPortrait(c.charId, 'relieved', { cargo: c });
     $('visitor-speech').textContent = '"' + renderTemplate(reactLine) + '"';
     recordCargoFlags(c, 'PASS');
   } else if (c.format === 'printed' && ev.violations.some(v => v.rule === 'R01')) {
@@ -1659,17 +1869,17 @@ export function stampPass() {
     applySuspicion(s, 12);
     s.dayInstantCaught++;
     s.dayReviewLog.push({ visitor: c.visitor, action: '통과(스캐너 적발)', expected: ev.violations.map(v => v.rule + ':' + v.word).join(', '), ok: false });
-    s.stamped = { type: 'pass', summary: '⚠ 게이트 스캐너 경보! (경고)' };
+    s.stamped = { type: 'pass', summary: '⚠ 게이트 스캐너 경보! (경고)', pos: stampPos };
     const scanLine = deterministicPick(c.id + '|scan', (c.react && c.react.SCAN) || ['어, 경보가 울리네요?']);
-    $('visitor-portrait').innerHTML = renderPortraitSVG(c.charId, 'sad');
+    setVisitorPortrait(c.charId, 'angry', { cargo: c });
     $('visitor-speech').textContent = '"' + renderTemplate(scanLine) + '"';
     recordCargoFlags(c, 'CAUGHT');
   } else {
     queueNightAudit(c, ev.violations);
     s.dayReviewLog.push({ visitor: c.visitor, action: '통과', expected: ev.violations.map(v => v.rule + ':' + v.word).join(', '), ok: false });
-    s.stamped = { type: 'pass', summary: '통과 도장을 찍었습니다.' };
+    s.stamped = { type: 'pass', summary: '통과 도장을 찍었습니다.', pos: stampPos };
     const reactLine = deterministicPick(c.id + '|pass', (c.react && c.react.PASS) || [c.reactPass || '감사합니다.']);
-    $('visitor-portrait').innerHTML = renderPortraitSVG(c.charId, 'normal');
+    setVisitorPortrait(c.charId, 'relieved', { cargo: c });
     $('visitor-speech').textContent = '"' + renderTemplate(reactLine) + '"';
     recordCargoFlags(c, 'PASS');
   }
@@ -1695,10 +1905,20 @@ export function openDenyModal() {
   if (hajunDilemmaPending()) { askHajunDilemma(() => openDenyModal()); return; }
   if (isD30FinalCargo(c)) { toast('최종 화물 「사전」은 위 선택 버튼(A/B/C/D)으로 결정하세요.', 'warn'); return; }
   if (s.activeEditWord) s.activeEditWord = null;
+  disarmUvTool();
 
   const list = $('deny-reason-list');
   const reasons = RULES_META.filter(r => VIOLATION_RULE_IDS.includes(r.id) && runtime.ENGINE.RULE_DAY[r.id] <= s.day);
-  list.innerHTML = reasons.map(r =>
+  const hiddenReady = hasRevealedHiddenEvidence(c, s);
+  const hiddenReportable = hiddenReady ? getRevealedReportableLayer(c, s) : null;
+  const hiddenBtnHtml = hiddenReady
+    ? '<button class="reason-btn reason-hidden" data-reason="H_HIDDEN">'
+      + '<div class="reason-main"><span>☐ <strong>H_HIDDEN</strong> · 숨은 기록 적발</span>'
+      + '<div class="reason-hint">조사 도구로 발견한 숨은 증거 — 부당 압수 민원 없이 압수 처리</div>'
+      + (hiddenReportable ? '<label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:0.78rem;" onclick="event.stopPropagation();"><input type="checkbox" id="chk-hidden-report"><span>조사 기록 신고 첨부</span></label>' : '')
+      + '</div><span>선택</span></button>'
+    : '';
+  list.innerHTML = hiddenBtnHtml + reasons.map(r =>
     '<button class="reason-btn" data-reason="' + r.id + '">'
     + '<div class="reason-main"><span>☐ <strong>' + r.id + '</strong> · ' + escapeHtml(r.name) + '</span>'
     + (DENY_REASON_HINTS[r.id] ? '<div class="reason-hint">' + escapeHtml(DENY_REASON_HINTS[r.id]) + '</div>' : '')
@@ -1706,6 +1926,8 @@ export function openDenyModal() {
   ).join('');
   list.querySelectorAll('.reason-btn').forEach(b => {
     b.addEventListener('click', () => {
+      const hiddenRep = !!(b.dataset.reason === 'H_HIDDEN' && $('chk-hidden-report') && $('chk-hidden-report').checked);
+      c._hiddenReportChecked = hiddenRep;
       $('modal-deny').classList.remove('active');
       stampDeny(b.dataset.reason);
     });
@@ -1722,8 +1944,12 @@ function stampDeny(reasonCode) {
   // 18차 §3-1 #3: 즉시 압수 경로(R04 원클릭 등)도 D3-5면 도장 전에 확인한다.
   if (hajunDilemmaPending()) { askHajunDilemma(() => stampDeny(reasonCode)); return; }
   if (Object.keys(c.edits).length > 0) c.edits = {};
+  disarmUvTool();
   resetInteractionModes();
-  SFX.stamp('deny');
+  SFX.stampSlam('deny');
+  applyIntakeTimeIfOverhaul();
+  recordJudgmentAction();
+  const stampPos = consumeStampPos(c);
 
   const ph = cargoPhase(c);
   const ev = c._eval || evaluateCargoDisplay(c, ph);
@@ -1738,35 +1964,53 @@ function stampDeny(reasonCode) {
   checkD9BribeClawback(c, '압수');
   s.dayProcessed++;
 
+  const isHiddenSeizure = reasonCode === 'H_HIDDEN' && hasRevealedHiddenEvidence(c, s);
+  const didHiddenReport = isHiddenSeizure && !!c._hiddenReportChecked;
   const didReport = reasonCode === 'R08' && $('chk-deny-report') && $('chk-deny-report').checked;
-  if (ev.violations.length === 0) {
-    if (deterministicRoll(c.id + '|deny_complaint', 50)) s.dayComplaints.push(c.visitor + ': 부당 압수 민원');
+  c._hiddenDenied = isHiddenSeizure;
+  if (isHiddenSeizure) {
+    applyHiddenLayerOutcome(c, didHiddenReport ? 'reported' : 'seized', s);
+    toast(didHiddenReport ? '숨은 기록을 적발해 신고와 함께 압수했습니다.' : '숨은 기록을 적발해 압수했습니다.');
   } else {
-    if (!ev.violations.some(v => v.rule === reasonCode)) s.dayWrongDenyReasons.push(c.visitor + ': 압수 사유 오기입');
-    if (c.bait) {
-      s.rating = Math.min(100, s.rating + 5);
-      s.S = Math.max(0, s.S - 5);
-      toast('미끼 화물 간파! 국장 신임 (평정 +5, 의심 감소)');
-    } else if (c.resistance) {
-      s.T = Math.max(0, s.T - 4);
-    }
-    if (didReport) {
-      s.S = Math.max(0, s.S - 3);
-      if (c.resistance) s.T = Math.max(0, s.T - 3);
-      toast('위조 신고 서식을 첨부했습니다.');
+    applyHiddenLayerOutcome(c, 'destroyed', s);
+    if (ev.violations.length === 0) {
+      if (deterministicRoll(c.id + '|deny_complaint', 50)) s.dayComplaints.push(c.visitor + ': 부당 압수 민원');
+    } else {
+      if (!ev.violations.some(v => v.rule === reasonCode)) s.dayWrongDenyReasons.push(c.visitor + ': 압수 사유 오기입');
+      if (c.bait) {
+        s.rating = Math.min(100, s.rating + 5);
+        s.S = Math.max(0, s.S - 5);
+        toast('미끼 화물 간파! 국장 신임 (평정 +5, 의심 감소)');
+      } else if (c.resistance) {
+        s.T = Math.max(0, s.T - 4);
+      }
+      if (didReport) {
+        s.S = Math.max(0, s.S - 3);
+        if (c.resistance) s.T = Math.max(0, s.T - 3);
+        toast('위조 신고 서식을 첨부했습니다.');
+      }
     }
   }
 
-  const denyPool = (c.react && c.react.DENY && c.react.DENY.length >= 2)
-    ? c.react.DENY
-    : [c.reactDeny || '압수라니요, 다시 한 번 봐 주세요.', '…알겠습니다. 규칙이라면요.'];
-  const denyLine = deterministicPick(c.id + '|deny', denyPool);
+  const denyPool = isHiddenSeizure && Array.isArray(c.reactHiddenDeny) && c.reactHiddenDeny.length
+    ? c.reactHiddenDeny
+    : ((c.react && c.react.DENY && c.react.DENY.length >= 2)
+      ? c.react.DENY
+      : [c.reactDeny || '압수라니요, 다시 한 번 봐 주세요.', '…알겠습니다. 규칙이라면요.']);
+  const denyLine = deterministicPick(c.id + (isHiddenSeizure ? '|hdeny' : '|deny'), denyPool);
+  const renderedDeny = renderTemplate(denyLine);
+  const denyMood = isHiddenSeizure ? 'normal' : (isD3OverhaulActive(s) ? resolveDenyMood(renderedDeny) : 'sad');
 
-  s.dayReviewLog.push({ visitor: c.visitor, action: '압수(' + reasonCode + ')', expected: ev.violations.length ? ev.violations.map(v => v.rule + ':' + v.word).join(', ') : '적법(통과)', ok: ev.violations.length > 0 && ev.violations.some(v => v.rule === reasonCode) });
-  s.stamped = { type: 'deny', reason: reasonCode, summary: '압수 도장을 찍었습니다.' };
-  $('visitor-portrait').innerHTML = renderPortraitSVG(c.charId, 'sad');
-  $('visitor-speech').textContent = '"' + renderTemplate(denyLine) + '"';
-  recordCargoFlags(c, didReport ? 'DENY_REPORT' : 'DENY');
+  s.dayReviewLog.push({
+    visitor: c.visitor,
+    action: isHiddenSeizure ? (didHiddenReport ? '압수(H_HIDDEN·신고)' : '압수(H_HIDDEN)') : ('압수(' + reasonCode + ')'),
+    expected: isHiddenSeizure ? '숨은 기록 적발(압수)' : (ev.violations.length ? ev.violations.map(v => v.rule + ':' + v.word).join(', ') : '적법(통과)'),
+    ok: isHiddenSeizure ? true : (ev.violations.length > 0 && ev.violations.some(v => v.rule === reasonCode))
+  });
+  s.stamped = { type: 'deny', reason: reasonCode, summary: isHiddenSeizure ? '숨은 기록 적발로 압수 도장을 찍었습니다.' : '압수 도장을 찍었습니다.', pos: stampPos };
+  setVisitorPortrait(c.charId, denyMood, { cargo: c });
+  $('visitor-speech').textContent = '"' + renderedDeny + '"';
+  recordCargoFlags(c, (didReport || didHiddenReport) ? 'DENY_REPORT' : 'DENY');
   showD1StepFeedback(c, 'deny', reasonCode);
   updateWorkHUD();
   updateToolButtons();
@@ -1898,6 +2142,7 @@ function maybeShowR04RepeatFeedback(cargo, ev) {
 // 17차 §4-4 #3 / §4-7 #2: 경계선을 1~2 차이로 틀렸을 때만 실제 유사도를 보여주는 토스트.
 // 통과(위반 놓침)면 경계선 위 0~2, 압수(적법 화물)면 경계선 아래 1~2인 낱말이 있을 때만 뜬다.
 function maybeShowNearMissToast(cargo, ev, action) {
+  if (cargo && cargo._hiddenDenied) return;
   const s = runtime.state;
   const ph = cargoPhase(cargo);
   const miss = findNearMiss(ev, (t) => runtime.LEX.effL(t, s.day, ph, cargo.origin), action);
@@ -1905,10 +2150,55 @@ function maybeShowNearMissToast(cargo, ev, action) {
   toast('아슬아슬하게 틀렸다. 「' + miss.word + '」은 ' + miss.sim + '이었다.');
 }
 
+export function deliverCurrentCargoNow() {
+  const s = runtime.state;
+  const c = s.currentCargo;
+  if (!c || !s.stamped || s.dilemmaOpen) return;
+  if (s._deliveringSlide) return;
+  clearFlowTimers();
+  if (isD3OverhaulActive(s)) {
+    const paper = $('cargo-paper');
+    const isDeny = s.stamped.type === 'deny';
+    s._deliveringSlide = true;
+    if (isDeny) SFX.binClose();
+    else SFX.paperPush();
+    if (paper) paper.classList.add(isDeny ? 'slide-to-bin' : 'slide-to-booth');
+    scheduleFlow(() => {
+      s._deliveringSlide = false;
+      finishCurrentCargo();
+      if (isD3OverhaulActive(runtime.state) && !runtime.state.settings.manualDeliver && !runtime.state.currentCargo) {
+        const d = runtime.DAYS_DATA[runtime.state.day];
+        if (runtime.state.queueIndex < d.cargos.length && (isLinguistActive() || runtime.state.clockMins < getShiftMaxMins(runtime.state.day))) {
+          scheduleFlow(() => {
+            if (!runtime.state.currentCargo && $('screen-work').classList.contains('active')) callNextVisitor({ auto: true });
+          }, D3_OVERHAUL_CONFIG.ARRIVE_MS);
+        }
+      }
+    }, D3_OVERHAUL_CONFIG.DELIVER_MS);
+    return;
+  }
+  finishCurrentCargo();
+}
+
 function scheduleQuickFlowAdvance(cargo) {
   const s = runtime.state;
-  if (!s.settings || !s.settings.quickFlow || isD30FinalCargo(cargo)) return;
-  setTimeout(() => {
+  if (isD30FinalCargo(cargo)) return;
+  if (isD3OverhaulActive(s)) {
+    if (s.settings && s.settings.manualDeliver) return;
+    if (s.dilemmaOpen) return;
+    const speechTxt = ($('visitor-speech') && $('visitor-speech').textContent) || '';
+    const holdMs = estimateReactionHoldMs(speechTxt);
+    clearFlowTimers();
+    scheduleFlow(() => {
+      if (runtime.state.currentCargo === cargo && runtime.state.stamped && !runtime.state.dilemmaOpen && $('screen-work').classList.contains('active')) {
+        deliverCurrentCargoNow();
+      }
+    }, holdMs);
+    return;
+  }
+  if (!s.settings || !s.settings.quickFlow) return;
+  clearFlowTimers();
+  scheduleFlow(() => {
     if (runtime.state.currentCargo === cargo && runtime.state.stamped && $('screen-work').classList.contains('active')) {
       finishCurrentCargo();
       if (!runtime.state.currentCargo && (isLinguistActive() || runtime.state.clockMins < getShiftMaxMins(runtime.state.day))) {
@@ -1921,12 +2211,19 @@ function scheduleQuickFlowAdvance(cargo) {
 export function finishCurrentCargo() {
   const s = runtime.state;
   if (!s.currentCargo || !s.stamped) return;
-  SFX.paper();
+  disarmUvTool();
+  clearFlowTimers();
+  const prevCargo = s.currentCargo;
+  if (!isD3OverhaulActive(s)) SFX.paper();
   s.queueIndex++;
   s.currentCargo = null;
+  s.activeCargoId = null;
+  s.activeCargoOpened = false;
   s.envelopeOpened = false;
   s.stamped = null;
+  s._deliveringSlide = false;
   resetInteractionModes();
+  if (isD3OverhaulActive(s) && prevCargo && prevCargo.id === 'D3-5') SFX.setAmbienceDucked(false);
   // 25차 P3-A3: D1 단계 피드백은 '창구로 내보내기'를 눌러도 지우지 않는다.
   // D1에서는 도장 직후 피드백이 튜토리얼 팁 자리를 쓰는데, 여기서 지우면 확인 버튼을
   // 누르기도 전에 튜토리얼 핵심 피드백이 사라진다. 다음 화물을 부를 때 새 팁으로
@@ -1951,6 +2248,12 @@ export function finishCurrentCargo() {
     $('visitor-name').textContent = '국장 문태오';
     $('visitor-speech').textContent = '"오늘 화물은 모두 끝났네. 정산하고 퇴근하게."';
   } else if (!isLinguistActive() && s.clockMins >= getShiftMaxMins(s.day)) {
+    const d35Idx = isD3OverhaulActive(s) ? getD35Index(d) : -1;
+    if (isD3OverhaulActive(s) && d35Idx >= 0 && s.queueIndex < d35Idx) {
+      s.queueIndex = d35Idx;
+      callNextVisitor({ auto: !s.settings.manualDeliver });
+      return;
+    }
     if (s.day === 30 && s.queueIndex < d.cargos.length - 1) {
       s.queueIndex = d.cargos.length - 1;
       callNextVisitor();
