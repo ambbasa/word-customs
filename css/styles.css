@@ -3726,3 +3726,28 @@ body.diff-story .hidden-cue-hint {
     display: none;
   }
 }
+
+/* GDD v5 §2.2 & §2.5: Tool Tray Drag Ghost & Stamped Paper Push-to-Window */
+.tool-drag-ghost {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid #F4B942;
+  color: #FEF3C7;
+  font-size: 0.78rem;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+.doc-paper.swipe-ready {
+  cursor: grab;
+  touch-action: pan-x;
+  transition: transform 0.16s ease;
+}
+.doc-paper.swipe-ready:active {
+  cursor: grabbing;
+}

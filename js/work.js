@@ -1014,18 +1014,49 @@ function bindD30FinalChoiceEvents(s, c) {
 }
 
 function bindPaperSwipeDelivery() {
-  const paper = $('cargo-paper');
+  const paper = $('cargo-paper') || document.querySelector('#desk-surface .doc-paper');
   if (!paper) return;
+  paper.classList.add('swipe-ready');
   let px = 0;
   let py = 0;
   let down = false;
-  paper.addEventListener('pointerdown', (e) => { down = true; px = e.clientX; py = e.clientY; });
+  paper.addEventListener('pointerdown', (e) => {
+    if (e.target && e.target.closest && e.target.closest('button, input, textarea, a')) return;
+    down = true;
+    px = e.clientX;
+    py = e.clientY;
+    paper.style.transition = 'none';
+  });
+  paper.addEventListener('pointermove', (e) => {
+    if (!down) return;
+    const dy = e.clientY - py;
+    if (dy < 0) {
+      paper.style.transform = `translateY(${Math.max(-68, dy * 0.7)}px)`;
+    }
+  });
+  const resetTransform = () => {
+    paper.style.transition = 'transform 0.16s ease';
+    paper.style.transform = '';
+  };
+  paper.addEventListener('pointercancel', () => {
+    if (!down) return;
+    down = false;
+    resetTransform();
+  });
   paper.addEventListener('pointerup', (e) => {
     if (!down) return;
     down = false;
-    if (Math.hypot(e.clientX - px, e.clientY - py) >= 48 && (e.clientY < py - 24 || e.clientX < px - 36)) {
+    const dy = e.clientY - py;
+    const dx = e.clientX - px;
+    const pushedUp = dy <= -48;
+    const swipedWindow = Math.hypot(dx, dy) >= 48 && (dy < -24 || dx < -36);
+    if (pushedUp || swipedWindow) {
+      paper.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
+      paper.style.transform = 'translateY(-96px)';
       recordProceduralAction();
       deliverCurrentCargoNow();
+    } else {
+      resetTransform();
     }
   });
 }
@@ -1067,8 +1098,8 @@ function bindDeskCargoEvents(surf, c) {
   if ($('btn-cancel-redact')) $('btn-cancel-redact').addEventListener('click', cancelRedactMode);
   if ($('btn-return-cargo')) $('btn-return-cargo').addEventListener('click', () => { recordProceduralAction(); deliverCurrentCargoNow(); });
 
-  // 개편 모드: 판정 뒤 종이를 창구 쪽으로 밀어 즉시 전달할 수 있다.
-  if (isD3OverhaulActive(s) && s.stamped) bindPaperSwipeDelivery();
+  // GDD v5 §2.5: 판정(도장) 뒤 종이를 위로 밀어 창구에 즉시 전달할 수 있다.
+  if (s.stamped) bindPaperSwipeDelivery();
 }
 
 function triggerD30Ending(choice) {

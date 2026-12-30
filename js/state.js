@@ -126,7 +126,7 @@ export function createFreshState(startDay = 1) {
     familyMemos: [],
     seoyeonQueue: [],
     seoyeonNotes: [],
-    settings: { relaxed: false, linguist: false, quickFlow: false, plainHand: false, colorblind: false, fontSize: 'md', muted: false, d3Overhaul: true, manualDeliver: false, reduceShake: false, steppedHazard: false, locale: 'ko-KR' },
+    settings: { relaxed: false, linguist: false, quickFlow: false, plainHand: false, colorblind: false, fontSize: 'md', muted: false, d3Overhaul: true, manualDeliver: false, reduceShake: false, steppedHazard: false, sfxVolume: 0.9, ambienceVolume: 0.65, locale: 'ko-KR' },
     difficulty: 'normal',
     winterGoalDays: 0,
     medEverMissed: false,
@@ -369,6 +369,8 @@ export function loadProgress(modeOverride = null) {
     if (typeof loaded.d30ToolUsed !== 'boolean') loaded.d30ToolUsed = false;
     if (loaded.settings && loaded.settings.steppedHazard === undefined) loaded.settings.steppedHazard = false;
     if (loaded.settings && !loaded.settings.locale) loaded.settings.locale = 'ko-KR';
+    if (loaded.settings && typeof loaded.settings.sfxVolume !== 'number') loaded.settings.sfxVolume = 0.9;
+    if (loaded.settings && typeof loaded.settings.ambienceVolume !== 'number') loaded.settings.ambienceVolume = 0.65;
   }
   return loaded;
 }

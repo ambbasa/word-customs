@@ -577,6 +577,27 @@ function bindModalAndSettingsEvents() {
   }
   $('opt-plain-hand').addEventListener('change', e => { runtime.state.settings.plainHand = e.target.checked; applySettings(); });
   $('opt-colorblind').addEventListener('change', e => { runtime.state.settings.colorblind = e.target.checked; applySettings(); });
+  if ($('opt-reduce-shake')) {
+    $('opt-reduce-shake').addEventListener('change', e => {
+      runtime.state.settings.reduceShake = e.target.checked;
+      applySettings();
+      saveProgress();
+    });
+  }
+  if ($('opt-sfx-vol')) {
+    $('opt-sfx-vol').addEventListener('input', e => {
+      runtime.state.settings.sfxVolume = Math.max(0, Math.min(1, Number(e.target.value) / 100));
+      applySettings();
+    });
+    $('opt-sfx-vol').addEventListener('change', () => saveProgress());
+  }
+  if ($('opt-amb-vol')) {
+    $('opt-amb-vol').addEventListener('input', e => {
+      runtime.state.settings.ambienceVolume = Math.max(0, Math.min(1, Number(e.target.value) / 100));
+      applySettings();
+    });
+    $('opt-amb-vol').addEventListener('change', () => saveProgress());
+  }
   document.querySelectorAll('.opt-font-btn').forEach(b => {
     b.addEventListener('click', () => { runtime.state.settings.fontSize = b.dataset.fsize; applySettings(); });
   });

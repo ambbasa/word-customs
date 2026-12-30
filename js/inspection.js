@@ -358,12 +358,17 @@ export function abortRestrictedActiveTools(dayObj, clockMins) {
   if (!_activeTool) return false;
   const rest = isToolRestricted(_activeTool, dayObj, clockMins);
   if (rest && rest.mode === 'ban') {
+    if (typeof document !== 'undefined') {
+      document.querySelectorAll('.candle-panel').forEach(el => el.remove());
+    }
     disarmActiveTool();
-    toast(rest.reason || '감찰 지시로 도구를 즉시 회수했습니다. (손상 없음)', 'warn');
+    toast(rest.reason || '감찰 지시로 도구를 즉시 회수했습니다. (손상 없음 · 발견 단서 유지)', 'warn');
     return true;
   }
   return false;
 }
+
+export function _setActiveToolForTest(toolId) { _activeTool = toolId || null; }
 
 export function openNotebookModal() {
   if (typeof document === 'undefined') return;
@@ -506,7 +511,51 @@ export function renderInspectionTray(containerEl, cargo, handlers = {}) {
   shownTools.forEach(tid => {
     const btn = containerEl.querySelector('#btn-tool-' + tid);
     if (!btn) return;
+    let suppressNextClick = false;
+    btn.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || btn.classList.contains('sealed')) return;
+      const sx = e.clientX, sy = e.clientY;
+      let dragging = false;
+      let ghost = null;
+      const cleanup = () => {
+        if (ghost) { ghost.remove(); ghost = null; }
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onCancel);
+      };
+      const onMove = (ev) => {
+        if (!dragging && Math.hypot(ev.clientX - sx, ev.clientY - sy) >= 8) {
+          dragging = true;
+          ghost = document.createElement('div');
+          ghost.className = 'tool-drag-ghost';
+          ghost.textContent = (INSPECTION_TOOLS[tid] && INSPECTION_TOOLS[tid].name) || tid;
+          document.body.appendChild(ghost);
+        }
+        if (ghost) {
+          ghost.style.left = ev.clientX + 'px';
+          ghost.style.top = ev.clientY + 'px';
+        }
+      };
+      const onUp = (ev) => {
+        const wasDrag = dragging;
+        cleanup();
+        if (!wasDrag) return;
+        suppressNextClick = true;
+        setTimeout(() => { suppressNextClick = false; }, 120);
+        const paper = document.querySelector('#desk-surface .doc-paper');
+        if (!paper) return;
+        const r = paper.getBoundingClientRect();
+        if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) {
+          if (_activeTool !== tid) btn.click();
+        }
+      };
+      const onCancel = () => cleanup();
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onCancel);
+    });
     btn.addEventListener('click', () => {
+      if (suppressNextClick) return;
       if (_activeTool === tid) {
         disarmActiveTool();
         refresh();

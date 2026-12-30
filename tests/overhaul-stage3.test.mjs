@@ -536,4 +536,42 @@ test('English demo packs (D01~D03) match ko-KR structure 1-to-1 and CI/Desktop w
   assert.ok(relYml.includes('dist:linux') && relYml.includes('dist:win') && relYml.includes('dist:mac'), 'Desktop release workflow must target linux/win/mac');
 });
 
+test('GDD v5 remaining 5 polish gaps: shake/audio UI, D19 14:00 candle cutoff, tool drag-drop, paper push-deliver', async () => {
+  const { SFX } = await import(path.join(root, 'js/sfx.js'));
+  const { createFreshState } = await import(path.join(root, 'js/state.js'));
+  const { abortRestrictedActiveTools, _setActiveToolForTest } = await import(path.join(root, 'js/inspection.js'));
+
+  // 1 & 2. Settings defaults + SFX.setVolumes() clamping + index.html & main.js bindings
+  const fresh = createFreshState();
+  assert.equal(fresh.settings.reduceShake, false);
+  assert.equal(fresh.settings.sfxVolume, 0.9);
+  assert.equal(fresh.settings.ambienceVolume, 0.65);
+  assert.equal(typeof SFX.setVolumes, 'function');
+  SFX.setVolumes(1.5, -0.2);
+  SFX.setVolumes(0.75, 0.4);
+
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.ok(html.includes('id="opt-reduce-shake"'), 'Missing #opt-reduce-shake in index.html');
+  assert.ok(html.includes('id="opt-sfx-vol"'), 'Missing #opt-sfx-vol in index.html');
+  assert.ok(html.includes('id="opt-amb-vol"'), 'Missing #opt-amb-vol in index.html');
+  assert.ok(html.split('\n').length < 500, 'index.html must stay under 500 lines');
+
+  const mainSrc = fs.readFileSync(path.join(root, 'js/main.js'), 'utf8');
+  assert.ok(mainSrc.includes('opt-reduce-shake') && mainSrc.includes('opt-sfx-vol') && mainSrc.includes('opt-amb-vol'), 'main.js must bind shake & audio controls');
+
+  // 3. D19 14:00 (clockMins=360) immediate no-damage T05 candle cutoff
+  const d19 = JSON.parse(fs.readFileSync(path.join(root, 'stages/days/D19.json'), 'utf8'));
+  _setActiveToolForTest('T05');
+  assert.equal(abortRestrictedActiveTools(d19, 300), false, 'Before 14:00 T05 must remain active');
+  assert.equal(abortRestrictedActiveTools(d19, 360), true, 'At 14:00 (360m) T05 must immediately abort');
+  assert.equal(abortRestrictedActiveTools(d19, 365), false, 'After aborting, no tool remains active');
+
+  // 4 & 5. Tool drag-and-drop ghost & stamped paper push-to-window delivery
+  const inspSrc = fs.readFileSync(path.join(root, 'js/inspection.js'), 'utf8');
+  const cssSrc = fs.readFileSync(path.join(root, 'css/styles.css'), 'utf8');
+  const workSrc = fs.readFileSync(path.join(root, 'js/work.js'), 'utf8');
+  assert.ok(inspSrc.includes('tool-drag-ghost') && cssSrc.includes('.tool-drag-ghost'), 'Tool tray drag ghost must be implemented');
+  assert.ok(workSrc.includes('dy <= -48') && workSrc.includes('if (s.stamped) bindPaperSwipeDelivery()'), 'Stamped paper upward push delivery must be enabled for all days');
+});
+
 console.log(`\nALL ${passed} STAGE 3 OVERHAUL TESTS PASSED!`);

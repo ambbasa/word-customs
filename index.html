@@ -449,6 +449,7 @@
       <label style="display:flex;justify-content:space-between;align-items:center;"><span>수동 전달 (벨·봉투·내보내기 직접 조작)</span><input type="checkbox" id="opt-manual-deliver"></label>
       <label style="display:flex;justify-content:space-between;align-items:center;"><span>손글씨를 정자체로 보기</span><input type="checkbox" id="opt-plain-hand"></label>
       <label style="display:flex;justify-content:space-between;align-items:center;"><span>색약 모드 (도장 기호 강조)</span><input type="checkbox" id="opt-colorblind"></label>
+      <label style="display:flex;justify-content:space-between;align-items:center;"><span>도장·종이 흔들림 줄이기</span><input type="checkbox" id="opt-reduce-shake"></label>
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <span>글자 크기</span>
         <div style="display:flex;gap:4px;">
@@ -457,15 +458,11 @@
           <button type="button" class="opt-font-btn" data-fsize="lg" style="padding:3px 8px;font-size:0.78rem;">크게</button>
         </div>
       </div>
+      <label style="display:flex;justify-content:space-between;align-items:center;"><span>효과음 <small id="opt-sfx-vol-val" style="color:#9CB0C4;">90%</small></span><input type="range" id="opt-sfx-vol" min="0" max="100" value="90" style="width:130px;"></label>
+      <label style="display:flex;justify-content:space-between;align-items:center;"><span>환경음 <small id="opt-amb-vol-val" style="color:#9CB0C4;">65%</small></span><input type="range" id="opt-amb-vol" min="0" max="100" value="65" style="width:130px;"></label>
       <div style="display:flex;flex-direction:column;gap:4px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <span id="lbl-opt-locale">인터페이스 언어</span>
-          <select id="opt-locale" style="background:#1C232B;color:#EEF1EC;border:1px solid #475569;padding:3px 8px;border-radius:3px;font-size:0.8rem;">
-            <option value="ko-KR">한국어 (ko-KR)</option>
-            <option value="en-US">English UI (en-US · Beta)</option>
-          </select>
-        </div>
-        <div id="opt-locale-note" style="font-size:0.74rem;color:#9CB0C4;font-weight:400;">※ 영문 UI(Beta)는 인터페이스에 우선 적용되며, 캠페인 본문은 한국어로 유지됩니다.</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;"><span id="lbl-opt-locale">인터페이스 언어</span><select id="opt-locale" style="background:#1C232B;color:#EEF1EC;border:1px solid #475569;padding:3px 8px;border-radius:3px;font-size:0.8rem;"><option value="ko-KR">한국어 (ko-KR)</option><option value="en-US">English UI (en-US · Beta)</option></select></div>
+        <div id="opt-locale-note" style="font-size:0.74rem;color:#9CB0C4;font-weight:400;">※ 영문(Beta)은 UI와 데모 구간(D1~D3)에 적용되며, D4~D30 본문은 한국어로 유지됩니다.</div>
       </div>
       <div style="border-top:2px solid var(--ink);padding-top:12px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
         <button id="btn-exit-settings" class="btn-secondary">게임 종료</button>

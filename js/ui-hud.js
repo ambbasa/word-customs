@@ -108,8 +108,16 @@ export function applySettings() {
     });
   }
   document.body.classList.toggle('reduce-shake', !!s.settings.reduceShake);
+  if ($('opt-reduce-shake')) $('opt-reduce-shake').checked = !!s.settings.reduceShake;
   $('opt-plain-hand').checked = !!s.settings.plainHand;
   $('opt-colorblind').checked = !!s.settings.colorblind;
+  const sfxVol = typeof s.settings.sfxVolume === 'number' ? s.settings.sfxVolume : 0.9;
+  const ambVol = typeof s.settings.ambienceVolume === 'number' ? s.settings.ambienceVolume : 0.65;
+  SFX.setVolumes(sfxVol, ambVol);
+  if ($('opt-sfx-vol')) $('opt-sfx-vol').value = String(Math.round(sfxVol * 100));
+  if ($('opt-sfx-vol-val')) $('opt-sfx-vol-val').textContent = Math.round(sfxVol * 100) + '%';
+  if ($('opt-amb-vol')) $('opt-amb-vol').value = String(Math.round(ambVol * 100));
+  if ($('opt-amb-vol-val')) $('opt-amb-vol-val').textContent = Math.round(ambVol * 100) + '%';
 
   document.querySelectorAll('.opt-font-btn').forEach(b => {
     const active = b.dataset.fsize === (s.settings.fontSize || 'md');

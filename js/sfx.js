@@ -146,6 +146,20 @@ export const SFX = {
     } catch {}
   },
 
+  setVolumes(sfxVol, ambVol) {
+    const clamp = v => Math.max(0, Math.min(1, Number.isFinite(Number(v)) ? Number(v) : 0));
+    if (sfxVol !== undefined && sfxVol !== null) this.sfxVolume = clamp(sfxVol);
+    if (ambVol !== undefined && ambVol !== null) this.ambienceVolume = clamp(ambVol);
+    if (!this.ctx) return;
+    try {
+      if (this.sfxGain) this.sfxGain.gain.setValueAtTime(this.sfxVolume, this.ctx.currentTime);
+      if (this.ambienceGain) {
+        const target = this._ambDucked ? this.ambienceVolume * 0.42 : this.ambienceVolume;
+        this.ambienceGain.gain.setValueAtTime(target, this.ctx.currentTime);
+      }
+    } catch {}
+  },
+
   setAmbienceDucked(on) {
     this._ambDucked = !!on;
     if (!this.ambienceGain || !this.ctx) return;
