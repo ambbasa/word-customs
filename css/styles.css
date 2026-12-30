@@ -4456,21 +4456,20 @@ a:focus-visible,
   margin-top: 4px;
   line-height: 1.35;
 }
-
 /* ==========================================================================
-   2087 BOOTH #7 — 16:9 UNIFIED SPATIAL STAGE ARCHITECTURE
-   Matches the approved 2087 cassette-futurist key-art 1:1 on desktop (>=900px)
-   while keeping mobile (<=899px) clean and responsive.
+   2087 BOOTH #7 — 16:9 UNIFIED SPATIAL STAGE ARCHITECTURE (v2 Precision Polish)
+   - Zero giant meter_body overlap (#btn-mobile-meter strictly hidden on desktop)
+   - 84 transparent RGBA portraits seamlessly behind rainy 2087 window glass
+   - 4 stamps individually aligned 1:1 on the diagonal 4-color ink pads
+   - Landscape-gated (>=900px & min-aspect-ratio: 11/10) so portrait phones never letterbox
    ========================================================================== */
 
-/* Title screen uses the 2087 booth backdrop too */
 #screen-title {
   background:
     radial-gradient(circle at 50% 45%, rgba(62, 180, 210, 0.14) 0%, rgba(8, 12, 16, 0.86) 74%),
     url('../assets/ui/booth_2087_empty.webp') center center / cover no-repeat !important;
 }
 
-/* Mobile fallback keeps stage transparent */
 .booth-stage-16x9 {
   width: 100%;
   height: 100%;
@@ -4478,7 +4477,17 @@ a:focus-visible,
   flex-direction: column;
 }
 
-/* Crisp dark ink on Pinboard paper cards everywhere */
+/* Global safety cap so meter thumbnail NEVER explodes to 460x364 anywhere */
+.meter-mini-sprite {
+  width: 24px !important;
+  height: 20px !important;
+  max-width: 26px !important;
+  max-height: 22px !important;
+  object-fit: contain !important;
+  flex-shrink: 0;
+}
+
+/* Crisp dark ink & high-contrast NEW/개정 badges on Pinboard paper cards everywhere */
 #screen-work .rulebook-col.pinboard-mode .pin-card {
   background: linear-gradient(168deg, #F3EAD6 0%, #E7D9BC 100%) !important;
   color: #1A1510 !important;
@@ -4486,7 +4495,7 @@ a:focus-visible,
   border-top: 3px solid #6E583D !important;
   border-radius: 2px !important;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55), inset 0 0 14px rgba(130, 108, 76, 0.18) !important;
-  padding: 6px 8px !important;
+  padding: 5px 7px !important;
 }
 #screen-work .rulebook-col.pinboard-mode .pin-card .rb-card-head,
 #screen-work .rulebook-col.pinboard-mode .pin-card .rb-card-title,
@@ -4495,16 +4504,33 @@ a:focus-visible,
 #screen-work .rulebook-col.pinboard-mode .pin-example-text {
   color: #1A1510 !important;
 }
+#screen-work .rulebook-col.pinboard-mode .pin-card .rb-card-meta,
 #screen-work .rulebook-col.pinboard-mode .pin-sub {
-  color: #463A2B !important;
+  color: #4A3824 !important;
+  font-weight: 700 !important;
+  opacity: 1 !important;
+}
+#screen-work .rulebook-col.pinboard-mode .rb-new-tag {
+  background: #8B2E12 !important;
+  color: #FEF3C7 !important;
+  border: none !important;
+  padding: 1px 5px !important;
+  font-weight: 800 !important;
+}
+#screen-work .rulebook-col.pinboard-mode .rb-rev-tag {
+  background: #991B1B !important;
+  color: #FEE2E2 !important;
+  border: none !important;
+  padding: 1px 5px !important;
+  font-weight: 800 !important;
 }
 
 /* ==========================================================================
-   DESKTOP 16:9 SPATIAL STAGE (>= 900px)
-   Every interactive element is mapped in exact % coordinates onto
-   assets/ui/booth_2087_empty.webp with ZERO web-admin chrome.
+   DESKTOP / LANDSCAPE 16:9 SPATIAL STAGE (>= 900px & landscape aspect)
+   Portrait mobile devices (even in Desktop Site mode) skip this and use
+   full-height vertical layout without 70% black letterbox bars!
    ========================================================================== */
-@media (min-width: 900px) {
+@media (min-width: 900px) and (min-aspect-ratio: 11/10) {
   #screen-work.active,
   #screen-work.d3-overhaul.active {
     display: flex !important;
@@ -4525,7 +4551,7 @@ a:focus-visible,
     display: block !important;
   }
 
-  /* Flatten legacy HTML layout wrappers so every physical prop positions directly on the 16:9 stage */
+  /* Flatten legacy HTML layout wrappers */
   #screen-work .top-bar,
   #screen-work.d3-overhaul .top-bar,
   #screen-work .work-grid,
@@ -4565,23 +4591,21 @@ a:focus-visible,
     display: none !important;
   }
 
-  /* ------------------------------------------------------------------------
-     1. WALL-MOUNTED 2087 DIGITAL STATUS TERMINAL (left: 53.6%, top: 10.7%)
-     ------------------------------------------------------------------------ */
+  /* 1. WALL-MOUNTED 2087 DIGITAL STATUS TERMINAL */
   #screen-work .top-group,
   #screen-work.d3-overhaul .top-group {
     position: absolute !important;
-    left: 53.6% !important;
-    top: 10.8% !important;
-    width: 20.1% !important;
-    height: 9.8% !important;
+    left: 53.5% !important;
+    top: 10.7% !important;
+    width: 20.3% !important;
+    height: 10.0% !important;
     display: flex !important;
     flex-wrap: wrap !important;
     align-items: center !important;
     align-content: center !important;
     justify-content: space-between !important;
-    gap: 2px 5px !important;
-    padding: 4px 8px !important;
+    gap: 1px 4px !important;
+    padding: 3px 7px !important;
     pointer-events: auto !important;
     z-index: 30 !important;
     overflow: hidden !important;
@@ -4595,32 +4619,26 @@ a:focus-visible,
     padding: 0 2px !important;
     margin: 0 !important;
     font-family: var(--font-mono) !important;
-    font-size: clamp(9px, 0.72vw, 12.5px) !important;
-    line-height: 1.2 !important;
+    font-size: clamp(8.5px, 0.68vw, 11.5px) !important;
+    line-height: 1.18 !important;
     color: #F4D37B !important;
-    text-shadow: 0 0 6px rgba(244, 211, 123, 0.42);
+    text-shadow: 0 0 5px rgba(244, 211, 123, 0.42);
     white-space: nowrap;
   }
   #screen-work .top-group #hud-day {
     color: #7EE8FA !important;
     font-weight: 800 !important;
-    text-shadow: 0 0 7px rgba(126, 232, 250, 0.5);
+    text-shadow: 0 0 6px rgba(126, 232, 250, 0.5);
   }
   #screen-work .top-group .clock-bar {
-    width: 34px !important;
+    width: 28px !important;
     height: 4px !important;
     background: rgba(126, 232, 250, 0.16) !important;
     border: 1px solid rgba(126, 232, 250, 0.35) !important;
   }
-  #screen-work .top-group .clock-fill {
-    background: #7EE8FA !important;
-  }
-  #screen-work .top-group #hud-clock-end {
-    display: none !important;
-  }
-  #screen-work .top-group .plate strong {
-    color: #FFF4D4 !important;
-  }
+  #screen-work .top-group .clock-fill { background: #7EE8FA !important; }
+  #screen-work .top-group #hud-clock-end { display: none !important; }
+  #screen-work .top-group .plate strong { color: #FFF4D4 !important; }
   #screen-work .top-group .plate-alert {
     background: rgba(168, 34, 26, 0.88) !important;
     border: 1px solid #F87171 !important;
@@ -4629,7 +4647,7 @@ a:focus-visible,
     color: #FEE2E2 !important;
   }
 
-  /* Top-Right Corner Compact Brass Controls (matching concept top-right icons) */
+  /* Top-Right Corner Compact Brass Controls */
   #screen-work .top-btns,
   #screen-work.d3-overhaul .top-btns {
     position: absolute !important;
@@ -4641,12 +4659,10 @@ a:focus-visible,
     z-index: 60 !important;
     pointer-events: auto !important;
   }
-  #screen-work .top-btns #btn-mobile-rb {
-    display: none !important;
-  }
+  #screen-work .top-btns #btn-mobile-rb { display: none !important; }
   #screen-work .top-btns button,
   #screen-work.d3-overhaul .top-btns button {
-    background: rgba(24, 28, 32, 0.82) !important;
+    background: rgba(24, 28, 32, 0.84) !important;
     border: 1.5px solid #8A714B !important;
     border-radius: 4px !important;
     color: #EED9AC !important;
@@ -4663,16 +4679,14 @@ a:focus-visible,
     transform: translateY(-1px);
   }
 
-  /* ------------------------------------------------------------------------
-     2. BOOTH WINDOW CENTER PANE: VISITOR PORTRAIT (left: 16.9%, top: 10.6%)
-     ------------------------------------------------------------------------ */
+  /* 2. TRANSPARENT VISITOR SILHOUETTE SEAMLESSLY BEHIND RAINY 2087 WINDOW */
   #screen-work .booth-glass,
   #screen-work.d3-overhaul .booth-glass {
     position: absolute !important;
-    left: 16.9% !important;
-    top: 10.6% !important;
-    width: 19.3% !important;
-    height: 37.8% !important;
+    left: 15.8% !important;
+    top: 11.2% !important;
+    width: 21.4% !important;
+    height: 37.5% !important;
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
@@ -4688,32 +4702,37 @@ a:focus-visible,
     inset: 0 !important;
     width: 100% !important;
     height: 100% !important;
+    background: transparent !important;
   }
   #screen-work #visitor-portrait .portrait-frame {
     width: 100% !important;
     height: 100% !important;
     border: none !important;
     background: transparent !important;
-    box-shadow: inset 0 0 22px rgba(8, 16, 22, 0.72) !important;
+    box-shadow: none !important;
   }
   #screen-work #visitor-portrait .portrait-img,
   #screen-work #visitor-portrait img {
     width: 100% !important;
     height: 100% !important;
-    object-fit: cover !important;
-    object-position: center top !important;
-    filter: contrast(1.03) saturate(0.92);
-    opacity: 0.94;
+    object-fit: contain !important;
+    object-position: center bottom !important;
+    background: transparent !important;
+    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.62)) contrast(1.04) saturate(0.95);
+    opacity: 0.97;
   }
   #screen-work .visitor-name,
   #screen-work.d3-overhaul .visitor-name {
     position: relative !important;
     z-index: 4 !important;
-    background: rgba(16, 20, 24, 0.84) !important;
+    align-self: center !important;
+    margin-bottom: 2px !important;
+    background: rgba(14, 18, 22, 0.86) !important;
     color: #EBDAB8 !important;
-    border-top: 1px solid rgba(154, 130, 92, 0.55) !important;
-    font-size: clamp(10px, 0.78vw, 13px) !important;
-    padding: 2px 8px !important;
+    border: 1px solid rgba(154, 130, 92, 0.6) !important;
+    border-radius: 2px !important;
+    font-size: clamp(9.5px, 0.72vw, 12px) !important;
+    padding: 1px 8px !important;
     text-align: center !important;
   }
 
@@ -4722,10 +4741,10 @@ a:focus-visible,
   #screen-work.d3-overhaul #visitor-speech {
     position: absolute !important;
     left: 17.5% !important;
-    top: 52.0% !important;
+    top: 51.8% !important;
     width: 24.5% !important;
     min-width: 0 !important;
-    max-height: 9.8% !important;
+    max-height: 9.6% !important;
     overflow-y: auto !important;
     background: linear-gradient(172deg, #F3E9D2 0%, #E6D8B8 100%) !important;
     color: #1A1510 !important;
@@ -4733,10 +4752,10 @@ a:focus-visible,
     border-radius: 2px !important;
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.72), inset 0 0 12px rgba(128, 102, 66, 0.2) !important;
     transform: rotate(-0.7deg) !important;
-    padding: 8px 14px !important;
+    padding: 7px 13px !important;
     font-family: var(--font-serif) !important;
-    font-size: clamp(11px, 0.92vw, 15.5px) !important;
-    line-height: 1.38 !important;
+    font-size: clamp(11px, 0.9vw, 15px) !important;
+    line-height: 1.36 !important;
     font-weight: 700 !important;
     z-index: 28 !important;
     pointer-events: auto !important;
@@ -4748,39 +4767,39 @@ a:focus-visible,
     top: -6px;
     left: 50%;
     transform: translateX(-50%);
-    width: 24px;
-    height: 10px;
+    width: 22px;
+    height: 9px;
     background: #2C3136;
     border: 1.5px solid #7C8791;
     border-radius: 2px;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
   }
 
-  /* D1 Guide & Tutorial Tip tucked cleanly in empty wall area below terminal */
+  /* D1 Guide & Tutorial Tip tucked cleanly in wall space without covering terminal or lamp */
   #screen-work .tutorial-tip,
   #screen-work .d1-guide,
   #screen-work.d3-overhaul .tutorial-tip,
   #screen-work.d3-overhaul .d1-guide {
     position: absolute !important;
-    left: 48.2% !important;
-    top: 23.6% !important;
-    width: 26.8% !important;
+    left: 43.2% !important;
+    top: 24.8% !important;
+    width: 22.8% !important;
     max-width: none !important;
     background: linear-gradient(168deg, #F6E9B8 0%, #E7D28E 100%) !important;
     color: #20170C !important;
     border: 1.5px solid #4A3B22 !important;
     border-radius: 2px !important;
     box-shadow: 0 8px 18px rgba(0, 0, 0, 0.68) !important;
-    padding: 9px 12px !important;
-    font-size: clamp(10.5px, 0.8vw, 13.5px) !important;
-    line-height: 1.4 !important;
-    transform: rotate(-0.6deg) !important;
+    padding: 7px 10px !important;
+    font-size: clamp(10px, 0.74vw, 12.5px) !important;
+    line-height: 1.38 !important;
+    transform: rotate(-0.5deg) !important;
     z-index: 45 !important;
     pointer-events: auto !important;
     filter: none !important;
   }
 
-  /* Physical Call Bell Hotspot (over painted metal bell on windowsill) */
+  /* Physical Call Bell & Intercom Hotspots */
   #screen-work #btn-bell,
   #screen-work.d3-overhaul #btn-bell {
     position: absolute !important;
@@ -4801,9 +4820,7 @@ a:focus-visible,
     cursor: pointer;
   }
   #screen-work #btn-bell .bell-sprite,
-  #screen-work #btn-question .intercom-sprite {
-    display: none !important;
-  }
+  #screen-work #btn-question .intercom-sprite { display: none !important; }
   #screen-work #btn-bell.pulse::before {
     content: '';
     position: absolute;
@@ -4817,8 +4834,6 @@ a:focus-visible,
     transform: translateY(-2px) !important;
     filter: drop-shadow(0 0 10px rgba(244, 196, 86, 0.75));
   }
-
-  /* Physical Intercom Hotspot (over painted armored intercom on left desk) */
   #screen-work #btn-question,
   #screen-work.d3-overhaul #btn-question {
     position: absolute !important;
@@ -4858,9 +4873,7 @@ a:focus-visible,
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
   }
 
-  /* ------------------------------------------------------------------------
-     3. DARK ETCHED METRIC DESK MAT: PHYSICAL PAPERS (left: 8.5%, top: 62.2%)
-     ------------------------------------------------------------------------ */
+  /* 3. DARK ETCHED METRIC DESK MAT: PHYSICAL PAPERS */
   #screen-work .desk-surface,
   #screen-work.d3-overhaul .desk-surface {
     position: absolute !important;
@@ -4957,9 +4970,7 @@ a:focus-visible,
     padding: 2px 8px !important;
   }
 
-  /* ------------------------------------------------------------------------
-     4. STEEL MAGNETIC NOTICE BOARD + LEATHER RULEBOOK SHELF
-     ------------------------------------------------------------------------ */
+  /* 4. STEEL MAGNETIC NOTICE BOARD + LEATHER RULEBOOK SHELF */
   #screen-work #rulebook-col,
   #screen-work.d3-overhaul #rulebook-col {
     display: flex !important;
@@ -4972,7 +4983,7 @@ a:focus-visible,
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
-    padding: 6px !important;
+    padding: 4px 6px !important;
     z-index: 30 !important;
     pointer-events: auto !important;
     overflow: visible !important;
@@ -4980,25 +4991,23 @@ a:focus-visible,
   #screen-work #rulebook-col.pinboard-mode .rb-content {
     overflow-y: auto !important;
     max-height: 100% !important;
-    padding: 2px !important;
+    padding: 1px !important;
   }
-  #screen-work #rulebook-col.pinboard-mode .pinboard-cards {
-    gap: 5px !important;
-  }
+  #screen-work #rulebook-col.pinboard-mode .pinboard-cards { gap: 3px !important; }
   #screen-work #rulebook-col.pinboard-mode .pin-card {
-    padding: 5px 7px !important;
-    font-size: clamp(9.5px, 0.72vw, 11.5px) !important;
+    padding: 3px 6px !important;
+    font-size: clamp(9px, 0.68vw, 11px) !important;
+    line-height: 1.25 !important;
   }
   #screen-work #rulebook-col.pinboard-mode .pin-chip {
-    font-size: clamp(9px, 0.68vw, 11px) !important;
-    padding: 1px 5px !important;
+    font-size: clamp(8.5px, 0.64vw, 10.5px) !important;
+    padding: 1px 4px !important;
   }
   #screen-work #rulebook-col.pinboard-mode .pin-rule-row,
   #screen-work #rulebook-col.pinboard-mode .pin-example-text {
-    font-size: clamp(9.5px, 0.7vw, 11.5px) !important;
+    font-size: clamp(9px, 0.66vw, 11px) !important;
+    line-height: 1.25 !important;
   }
-
-  /* Leather Rulebook Binder Button sits right over the painted book on the steel shelf! */
   #screen-work #rulebook-col.pinboard-mode .rb-mode-bar {
     position: absolute !important;
     left: -16% !important;
@@ -5020,11 +5029,9 @@ a:focus-visible,
     padding-bottom: 4px !important;
     cursor: pointer;
   }
-  #screen-work #rulebook-col.pinboard-mode .rb-binder-sprite {
-    display: none !important;
-  }
+  #screen-work #rulebook-col.pinboard-mode .rb-binder-sprite { display: none !important; }
   #screen-work #rulebook-col.pinboard-mode #rb-binder-btn-label {
-    background: rgba(18, 14, 10, 0.88);
+    background: rgba(18, 14, 10, 0.9);
     color: #F4D89A;
     border: 1px solid #9B7844;
     border-radius: 2px;
@@ -5037,7 +5044,7 @@ a:focus-visible,
     color: #FFF4D4;
   }
 
-  /* Expanded Full 4-Tab Rulebook Overlay when leather book is clicked ([R]) */
+  /* Expanded Full 4-Tab Rulebook Overlay ([R]) */
   #screen-work #rulebook-col:not(.pinboard-mode),
   #screen-work.d3-overhaul #rulebook-col:not(.pinboard-mode) {
     left: 59.5% !important;
@@ -5066,13 +5073,25 @@ a:focus-visible,
     padding: 6px 12px !important;
   }
 
-  /* ------------------------------------------------------------------------
-     5. NULL LINGUISTIC ANALYZER (SIMILARITY METER) HOTSPOT + DRAWER
-     ------------------------------------------------------------------------ */
-  #screen-work #btn-mobile-meter {
+  /* 5. NULL LINGUISTIC ANALYZER HOTSPOT + DRAWER (STRICTLY HIDE #btn-mobile-meter!) */
+  #screen-work #btn-mobile-meter,
+  #screen-work.d3-overhaul #btn-mobile-meter,
+  #screen-work .rack-actions #btn-mobile-meter,
+  #screen-work.d3-overhaul .rack-actions #btn-mobile-meter {
     display: none !important;
   }
-  #screen-work #btn-meter-drawer {
+  #screen-work .rack-actions,
+  #screen-work.d3-overhaul .rack-actions {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    display: block !important;
+    pointer-events: none !important;
+    z-index: 35 !important;
+  }
+  #screen-work #btn-meter-drawer,
+  #screen-work.d3-overhaul #btn-meter-drawer {
     position: absolute !important;
     left: 53.4% !important;
     top: 52.4% !important;
@@ -5090,9 +5109,7 @@ a:focus-visible,
     pointer-events: auto !important;
     cursor: pointer;
   }
-  #screen-work #btn-meter-drawer .meter-mini-sprite {
-    display: none !important;
-  }
+  #screen-work #btn-meter-drawer .meter-mini-sprite { display: none !important; }
   #screen-work #btn-meter-drawer span {
     background: rgba(12, 18, 22, 0.9);
     color: #7EE8FA;
@@ -5111,7 +5128,6 @@ a:focus-visible,
     box-shadow: 0 0 14px rgba(126, 232, 250, 0.75);
   }
 
-  /* Live Similarity Meter CRT Drawer opens cleanly above the analyzer */
   #screen-work #meter-row,
   #screen-work.d3-overhaul #meter-row {
     display: none !important;
@@ -5137,41 +5153,46 @@ a:focus-visible,
     flex-direction: column !important;
   }
 
-  /* ------------------------------------------------------------------------
-     6. BRUSHED-STEEL TOOL TRAY (left: 60.2%, top: 75.8%, width: 22.8%, height: 19.8%)
-     ------------------------------------------------------------------------ */
+  /* 6. BRUSHED-STEEL TOOL TRAY (neatly inside painted steel tray, zero stamp overlap) */
   #screen-work #overhaul-tray,
   #screen-work.d3-overhaul #overhaul-tray {
     position: absolute !important;
-    left: 60.2% !important;
-    top: 75.5% !important;
-    width: 22.6% !important;
-    height: 19.8% !important;
+    left: 61.5% !important;
+    top: 76.2% !important;
+    width: 16.4% !important;
+    height: 17.8% !important;
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
-    padding: 4px 8px !important;
+    padding: 4px 6px !important;
     display: flex !important;
     flex-direction: column !important;
-    justify-content: center !important;
+    justify-content: flex-start !important;
     gap: 2px !important;
     z-index: 30 !important;
     pointer-events: auto !important;
     overflow: hidden !important;
   }
   #screen-work #overhaul-tray .tray-section-head {
-    font-size: clamp(9px, 0.68vw, 11px) !important;
+    font-size: clamp(8.5px, 0.64vw, 10.5px) !important;
     color: #B8CDD8 !important;
+    gap: 4px !important;
   }
-  #screen-work #overhaul-tray .tray-hint {
-    display: none !important;
+  #screen-work #overhaul-tray .tray-notebook-btn {
+    padding: 1px 6px !important;
+    font-size: clamp(8.5px, 0.62vw, 10px) !important;
+    background: #E8DEC6 !important;
+    color: #1A1510 !important;
+    border: 1px solid #3A3024 !important;
+    border-radius: 2px !important;
   }
+  #screen-work #overhaul-tray .tray-hint { display: none !important; }
   #screen-work #overhaul-tray .tray-tools-grid {
     display: flex !important;
     flex-wrap: wrap !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 6px !important;
+    gap: 4px !important;
     max-height: 100% !important;
     overflow-y: auto !important;
   }
@@ -5183,7 +5204,7 @@ a:focus-visible,
     flex-direction: column !important;
     align-items: center !important;
     justify-content: center !important;
-    padding: 2px 4px !important;
+    padding: 2px !important;
     gap: 1px !important;
     cursor: pointer;
     transition: transform 0.14s ease, filter 0.16s ease !important;
@@ -5197,8 +5218,8 @@ a:focus-visible,
     filter: drop-shadow(0 0 12px rgba(196, 181, 253, 0.95));
   }
   #screen-work #overhaul-tray .tool-sprite-img {
-    width: clamp(36px, 3.2vw, 56px) !important;
-    height: clamp(36px, 3.2vw, 56px) !important;
+    width: clamp(34px, 3.0vw, 52px) !important;
+    height: clamp(34px, 3.0vw, 52px) !important;
     object-fit: contain;
     filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.9));
   }
@@ -5208,32 +5229,25 @@ a:focus-visible,
     border: 1px solid #5B6E7A;
     border-radius: 2px;
     padding: 0 5px;
-    font-size: clamp(9px, 0.66vw, 11px) !important;
+    font-size: clamp(8.5px, 0.64vw, 10.5px) !important;
   }
   #screen-work #overhaul-tray .tool-cost {
     margin-left: 0 !important;
-    font-size: clamp(8.5px, 0.62vw, 10px) !important;
+    font-size: clamp(8px, 0.6vw, 9.5px) !important;
     color: #94B4C6 !important;
   }
 
-  /* ------------------------------------------------------------------------
-     7. ANGLED 4-SLOT STAMP DOCK (left: 74.2%, top: 61.5%, width: 23.6%, height: 32.0%)
-     ------------------------------------------------------------------------ */
+  /* 7. ANGLED 4-SLOT STAMP DOCK — INDIVIDUAL 1:1 DIAGONAL INK-PAD ALIGNMENT */
   #screen-work .rack-plates,
   #screen-work.d3-overhaul .rack-plates {
     position: absolute !important;
-    left: 74.2% !important;
-    top: 61.5% !important;
-    width: 23.6% !important;
-    height: 31.8% !important;
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    align-items: center !important;
-    justify-items: center !important;
-    gap: 2px 6px !important;
-    padding: 4px !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    display: block !important;
+    padding: 0 !important;
+    pointer-events: none !important;
     z-index: 34 !important;
-    pointer-events: auto !important;
   }
   #screen-work .stamp-plate,
   #screen-work .stamp-plate.pass,
@@ -5245,47 +5259,56 @@ a:focus-visible,
   #screen-work.d3-overhaul .stamp-plate.deny,
   #screen-work.d3-overhaul .stamp-plate.edit,
   #screen-work.d3-overhaul .stamp-plate.redact {
+    position: absolute !important;
+    width: 7.4% !important;
+    height: 15.2% !important;
+    min-height: 0 !important;
     background: transparent !important;
     border: none !important;
     border-radius: 0 !important;
     box-shadow: none !important;
     outline: none !important;
-    min-height: 0 !important;
-    height: 100% !important;
-    width: 100% !important;
     padding: 0 !important;
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 2px !important;
-    position: relative !important;
+    gap: 1px !important;
+    pointer-events: auto !important;
     cursor: pointer;
     transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease !important;
   }
+  /* Exact diagonal ink-pad seats on booth_2087_empty.webp */
+  #screen-work #btn-stamp-pass   { left: 74.6% !important; top: 61.5% !important; z-index: 34 !important; }
+  #screen-work #btn-stamp-deny   { left: 79.0% !important; top: 65.8% !important; z-index: 35 !important; }
+  #screen-work #btn-stamp-edit   { left: 83.4% !important; top: 70.2% !important; z-index: 36 !important; }
+  #screen-work #btn-stamp-redact { left: 87.8% !important; top: 74.8% !important; z-index: 37 !important; }
+
   #screen-work .stamp-plate:hover:not(:disabled) {
-    transform: translateY(-7px) scale(1.08) !important;
+    transform: translateY(-7px) scale(1.1) !important;
     filter: drop-shadow(0 12px 10px rgba(0, 0, 0, 0.92));
+    z-index: 42 !important;
   }
   #screen-work .stamp-plate:active:not(:disabled) {
     transform: translateY(3px) scale(0.94) !important;
   }
   #screen-work .stamp-plate.active-tool {
     filter: drop-shadow(0 0 14px rgba(244, 196, 86, 0.95)) !important;
-    transform: translateY(-5px) scale(1.08) !important;
+    transform: translateY(-6px) scale(1.09) !important;
+    z-index: 42 !important;
   }
   #screen-work .stamp-sprite {
-    width: clamp(50px, 4.4vw, 76px) !important;
-    height: clamp(50px, 4.4vw, 76px) !important;
+    width: clamp(46px, 4.1vw, 72px) !important;
+    height: clamp(46px, 4.1vw, 72px) !important;
     object-fit: contain;
-    filter: drop-shadow(0 7px 8px rgba(0, 0, 0, 0.92));
+    filter: drop-shadow(0 6px 7px rgba(0, 0, 0, 0.92));
   }
   #screen-work .stamp-key {
     position: absolute !important;
     top: 2px !important;
-    left: 10% !important;
-    width: 18px;
-    height: 18px;
+    left: 6% !important;
+    width: 17px;
+    height: 17px;
     border-radius: 50%;
     background: rgba(14, 18, 22, 0.92) !important;
     color: #F4C465 !important;
@@ -5293,14 +5316,14 @@ a:focus-visible,
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.66rem !important;
+    font-size: 0.62rem !important;
     font-weight: 800;
   }
   #screen-work .stamp-name {
-    padding: 1px 10px !important;
+    padding: 1px 8px !important;
     border-radius: 2px !important;
     font-family: var(--font-stamp) !important;
-    font-size: clamp(10.5px, 0.85vw, 14px) !important;
+    font-size: clamp(9.5px, 0.78vw, 13px) !important;
     color: #FAF3E3 !important;
     border: 1px solid rgba(244, 214, 154, 0.5) !important;
     box-shadow: 0 3px 6px rgba(0, 0, 0, 0.78);
@@ -5310,17 +5333,7 @@ a:focus-visible,
   #screen-work .stamp-name.edit { background: #22466C !important; }
   #screen-work .stamp-plate.redact .stamp-name { background: #1F2226 !important; }
 
-  /* Full-stage transparent .rack-actions so #btn-meter-drawer positions directly onto the 16:9 analyzer */
-  #screen-work .rack-actions,
-  #screen-work.d3-overhaul .rack-actions {
-    position: absolute !important;
-    inset: 0 !important;
-    width: 100% !important;
-    height: 100% !important;
-    display: block !important;
-    pointer-events: none !important;
-    z-index: 35 !important;
-  }
+  /* Secondary Utility Actions tucked at bottom right edge */
   #screen-work .rack-actions button:not(#btn-meter-drawer):not(#btn-mobile-meter) {
     position: absolute !important;
     bottom: 1.0% !important;
@@ -5345,7 +5358,6 @@ a:focus-visible,
     color: #FEF3C7 !important;
   }
 
-  /* Sticky note overlay floats naturally over desk corner when toggled */
   #screen-work .sticky-note-panel {
     position: absolute !important;
     left: 10% !important;
