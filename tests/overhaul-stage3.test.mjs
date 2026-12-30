@@ -502,8 +502,8 @@ test('en-US LocaleAdapter exposes working NLP & masking methods alongside ko-KR'
   assert.ok(Array.isArray(en.senseTerms.free) && en.senseTerms.free.includes('no-cost'));
 });
 
-test('English pilot packs (D01~D02) match ko-KR structure 1-to-1 and CI/Desktop workflows are configured', () => {
-  for (const fn of ['D01.json', 'D02.json']) {
+test('English demo packs (D01~D03) match ko-KR structure 1-to-1 and CI/Desktop workflows are configured', () => {
+  for (const fn of ['D01.json', 'D02.json', 'D03.json']) {
     const koDay = JSON.parse(fs.readFileSync(path.join(root, 'stages/days', fn), 'utf8'));
     const enDay = JSON.parse(fs.readFileSync(path.join(root, 'stages/days-en', fn), 'utf8'));
     assert.equal(enDay.day, koDay.day, `${fn} day mismatch`);

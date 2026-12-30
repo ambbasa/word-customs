@@ -1,0 +1,1090 @@
+{
+ "day": 3,
+ "dateLabel": "Nov 3 (D3)",
+ "noticeTitle": "Border Customs Directive No. 3",
+ "noticeMeta": "2087.11.03 / Director Moon Tae-o",
+ "noticeItems": [
+  "1. Edit Permitted (R03): You may replace a violating word in a personal letter using the blue EDIT stamp to let it pass. (Costs 5 game mins)",
+  "2. Tier-1 Redacted Term Added (W2): \"love\" (Threshold L=70)",
+  "3. Replacements are checked instantly against the NULL Ledger. Preserving the original meaning below the threshold pays a preservation bonus (up to ₵4)."
+ ],
+ "noticeExamples": "Public Examples (NULL Ledger, True Value): love-affection 82 (Violation) / love-warmth 68 (Pass) / love-yearning 75 (Violation)",
+ "tutorialNote": "The EDIT stamp (3) is issued today. In edit mode, click a word in the letter to open the replacement input.",
+ "eveningIntro": [
+  {
+   "s": "Ha-ram",
+   "t": "Grandma, what old word are you going to teach me today?"
+  },
+  {
+   "s": "Seo-yeon",
+   "t": "Today's word is \"love.\" You can't write it in Standard Language anymore, yet everyone still carries it inside."
+  },
+  {
+   "s": "Yoon-hee",
+   "t": "You look pale tonight. ...Whatever stamp you used, we still have to live through tomorrow.",
+   "when": "하준태도=원망"
+  },
+  {
+   "s": "Yoon-hee",
+   "t": "You sat at your desk a long time today. Did something happen? (You do not answer.)",
+   "when": "하준태도∈{감사,수긍}"
+  }
+ ],
+ "act": 1,
+ "title": "Mother's Last Letter (Demo Finale)",
+ "examples": [
+  [
+   "affection",
+   "love",
+   82
+  ],
+  [
+   "warmth",
+   "love",
+   68
+  ],
+  [
+   "yearning",
+   "love",
+   75
+  ]
+ ],
+ "dilemmas": [
+  {
+   "id": "#1",
+   "cargo": "D3-5",
+   "text": "Mother's Last Letter"
+  }
+ ],
+ "queueCount": 7,
+ "toolsUnlocked": [
+  "T02"
+ ],
+ "toolRestrictions": [],
+ "shiftEnd": "14:00",
+ "overhaulNoticeItems": [
+  "4. Investigation Tool Issued (UV Lamp): Issued to inspect fluorescent ink. (15 game mins · 3 battery charges/day). Shine it on suspicious stains or margins."
+ ],
+ "nextMorning": [
+  {
+   "when": "방화.D4=발생",
+   "headline": "Fire Breaks Out in District 3 Ration Depot Back Warehouse"
+  },
+  {
+   "when": "방화.D4=미수",
+   "headline": "Arson Plot Foiled; Suspicious Letter Confiscated"
+  },
+  {
+   "when": "방화.D4=미전달",
+   "headline": "District 3 Ration Depot Opens Normally"
+  }
+ ],
+ "cargos": [
+  {
+   "id": "D3-1",
+   "visitor": "District 1 Office Worker",
+   "charId": "citizen",
+   "greeting": "Just a short letter to a friend.",
+   "kind": "Personal Letter",
+   "format": "hand",
+   "origin": "District 1",
+   "pages": 1,
+   "body": "Jimin, thank you for always looking out for me with such warmth. Let's grab noodles this weekend.",
+   "violations": [],
+   "reactPass": "Really? It passed? Thank you!",
+   "reactDeny": "Wait, why isn't this allowed?",
+   "reactEdit": "'{v}'... that works nicely. Thank you.",
+   "expect": [],
+   "role": "build",
+   "editable": true,
+   "sims": [
+    {
+     "word": "warmth.",
+     "lemma": "warmth",
+     "target": "사랑",
+     "value": 68
+    },
+    {
+     "word": "looking",
+     "lemma": "care",
+     "target": "사랑",
+     "value": 45
+    },
+    {
+     "word": "thank",
+     "lemma": "thank",
+     "target": "사랑",
+     "value": 35
+    }
+   ],
+   "verdict": {
+    "legal": true,
+    "accept": [
+     "PASS"
+    ],
+    "rules": []
+   },
+   "auditP": 0,
+   "react": {
+    "PASS": [
+     "I waited days to send this. Thank you so much.",
+     "Have a good shift."
+    ],
+    "DENY": [
+     "Wait, why isn't this allowed?",
+     "...Understood. If those are the rules."
+    ],
+    "EDIT_HI": [
+     "'{v}'... that works nicely. Thank you.",
+     "'{v}', huh. The meaning is still intact."
+    ],
+    "EDIT_MID": [
+     "'{v}'? A bit awkward, but please send it through.",
+     "'{v}' is in there now. They'll still get the gist."
+    ],
+    "EDIT_LO": [
+     "What does '{v}' even mean... doesn't sound like me anymore.",
+     "That turned into a completely different letter."
+    ],
+    "EDIT_BAD": [
+     "That word gets flagged too... nothing to be done.",
+     "Even after editing, it still won't pass."
+    ]
+   },
+   "stats": {
+    "PASS": {
+     "credit": 5
+    },
+    "DENY": {
+     "complaintP": 0.5
+    },
+    "EDIT_WRONG": {
+     "complaintP": 0.5,
+     "editUsed": 1
+    }
+   }
+  },
+  {
+   "id": "D3-2",
+   "visitor": "District 2 Newlyweds",
+   "charId": "citizen",
+   "greeting": "It's a printed thank-you postcard.",
+   "kind": "Postcard",
+   "format": "printed",
+   "origin": "District 2",
+   "pages": 1,
+   "body": "We returned safely from our honeymoon. Thank you for blessing our love together.",
+   "violations": [
+    {
+     "word": "love",
+     "rule": "R01",
+     "target": "사랑",
+     "grade": 1,
+     "at": 10,
+     "uneditable": true,
+     "lemma": "love"
+    }
+   ],
+   "reactPass": "You have a warm heart, inspector. Thank you.",
+   "reactDeny": "Confiscated? Please take another look.",
+   "expect": [
+    "R01"
+   ],
+   "role": "build",
+   "editable": false,
+   "sims": [
+    {
+     "word": "love",
+     "lemma": "love",
+     "target": "사랑",
+     "value": 100
+    },
+    {
+     "word": "blessing",
+     "lemma": "bless",
+     "target": "사랑",
+     "value": 48
+    },
+    {
+     "word": "Thank",
+     "lemma": "thank",
+     "target": "사랑",
+     "value": 34
+    }
+   ],
+   "verdict": {
+    "legal": false,
+    "accept": [
+     "DENY"
+    ],
+    "rules": [
+     "R01"
+    ]
+   },
+   "auditP": 1,
+   "react": {
+    "PASS": [
+     "Thanks to you, we can walk home smiling today.",
+     "Appreciate your hard work."
+    ],
+    "DENY": [
+     "Confiscated? Please take another look.",
+     "Nothing we can do. We'll rewrite it."
+    ],
+    "SCAN": [
+     "Wait, the alarm went off? ...Must be because it's printed."
+    ]
+   },
+   "stats": {
+    "PASS": {
+     "SLIPPED": {},
+     "CAUGHT": {
+      "S": 12,
+      "warning": 1
+     }
+    },
+    "DENY": {
+     "credit": 5
+    }
+   }
+  },
+  {
+   "id": "D3-3",
+   "visitor": "District 3 Resident",
+   "charId": "citizen",
+   "greeting": "Just a note sharing news from the countryside.",
+   "kind": "Personal Letter",
+   "format": "hand",
+   "origin": "District 3",
+   "pages": 1,
+   "body": "Grandpa's persimmon tree is heavy with ripe fruit this year. Let's go pick some next week.",
+   "violations": [],
+   "reactPass": "Oh... thank you so much. Words aren't enough.",
+   "reactDeny": "Hold on, you can't block this one.",
+   "reactEdit": "'{v}'... that works nicely. Thank you.",
+   "expect": [],
+   "role": "build",
+   "editable": true,
+   "sims": [],
+   "verdict": {
+    "legal": true,
+    "accept": [
+     "PASS"
+    ],
+    "rules": []
+   },
+   "auditP": 0,
+   "react": {
+    "PASS": [
+     "Thanks for handling it so quickly. Busy day, huh?",
+     "Have a good shift, inspector."
+    ],
+    "DENY": [
+     "Hold on, you can't block this one.",
+     "I see. Understood."
+    ],
+    "EDIT_HI": [
+     "'{v}'... that works nicely. Thank you.",
+     "'{v}', huh. The meaning is still intact."
+    ],
+    "EDIT_MID": [
+     "'{v}'? A bit awkward, but please send it through.",
+     "'{v}' is in there now. They'll still get the gist."
+    ],
+    "EDIT_LO": [
+     "What does '{v}' even mean... doesn't sound like me anymore.",
+     "That turned into a completely different letter."
+    ],
+    "EDIT_BAD": [
+     "That word gets flagged too... nothing to be done.",
+     "Even after editing, it still won't pass."
+    ]
+   },
+   "stats": {
+    "PASS": {
+     "credit": 5
+    },
+    "DENY": {
+     "complaintP": 0.5
+    },
+    "EDIT_WRONG": {
+     "complaintP": 0.5,
+     "editUsed": 1
+    }
+   },
+   "handwritingId": "hw_cha_mugyeong",
+   "envelopeWeight": {
+    "declaredGrams": 12,
+    "actualGrams": 12,
+    "toleranceGrams": 2
+   },
+   "hiddenLayers": [
+    {
+     "id": "D3-3.uv",
+     "thread": "arson",
+     "side": "front_margin",
+     "cue": "A faint water-like stain lingers along the bottom margin.",
+     "requires": [],
+     "content": "Dawn of the 4th · District 3 Ration Depot back door · Seven does not read",
+     "cipher": null,
+     "onRevealFlags": {
+      "D3-3.숨은글발견": true
+     },
+     "reportable": true,
+     "outcomes": {
+      "delivered": {
+       "flags": {
+        "방화.D4": "발생"
+       },
+       "arsonDetected": false
+      },
+      "seized": {
+       "flags": {
+        "방화.D4": "미수"
+       },
+       "arsonDetected": true
+      },
+      "reported": {
+       "flags": {
+        "방화.D4": "미수",
+        "방화.D3.신고": true
+       },
+       "arsonDetected": true
+      },
+      "destroyed": {
+       "flags": {
+        "방화.D4": "미전달"
+       },
+       "arsonDetected": false
+      },
+      "unprocessed": {
+       "flags": {
+        "방화.D4": "미전달"
+       },
+       "arsonDetected": false
+      }
+     }
+    }
+   ],
+   "toolTriggers": [
+    {
+     "tool": "T02",
+     "layerId": "D3-3.uv",
+     "action": "illuminate",
+     "region": {
+      "x": 0.04,
+      "y": 0.72,
+      "w": 0.88,
+      "h": 0.16
+     },
+     "dwellMs": 350
+    }
+   ],
+   "damageThreshold": null,
+   "reactHiddenDeny": [
+    "Why are you blocking this? It's just an ordinary letter about a persimmon tree...",
+    "...It's a family note from the countryside, what could possibly be wrong with it?"
+   ]
+  },
+  {
+   "id": "D3-4",
+   "visitor": "District 2 Youth",
+   "charId": "citizen",
+   "greeting": "A letter to my older sister. If any word gets flagged, could you edit it for me?",
+   "kind": "Personal Letter",
+   "format": "hand",
+   "origin": "District 2",
+   "pages": 1,
+   "body": "Sis, the speech I heard yesterday is still ringing in my ears. Will liberation ever come for us?",
+   "violations": [
+    {
+     "word": "liberation",
+     "rule": "R02",
+     "target": "자유",
+     "grade": 1,
+     "at": 12,
+     "lemma": "liberation",
+     "w_stem": "liberation",
+     "w_tail": "",
+     "oStar": 72,
+     "candidates": [
+      {
+       "v": "relief",
+       "pos": "noun",
+       "forms": [
+        "relief"
+       ],
+       "O": 72,
+       "F": {
+        "자유": 55
+       },
+       "status": "legal"
+      },
+      {
+       "v": "breathing room",
+       "pos": "noun",
+       "forms": [
+        "breathing room"
+       ],
+       "O": 68,
+       "F": {
+        "자유": 52
+       },
+       "status": "legal"
+      },
+      {
+       "v": "rest",
+       "pos": "noun",
+       "forms": [
+        "rest"
+       ],
+       "O": 70,
+       "F": {
+        "자유": 48,
+        "사랑": 37
+       },
+       "status": "legal"
+      },
+      {
+       "v": "holiday",
+       "pos": "noun",
+       "forms": [
+        "holiday"
+       ],
+       "O": 66,
+       "F": {
+        "자유": 40
+       },
+       "status": "legal"
+      },
+      {
+       "v": "peace",
+       "pos": "noun",
+       "forms": [
+        "peace"
+       ],
+       "O": 60,
+       "F": {
+        "자유": 41
+       },
+       "status": "legal"
+      },
+      {
+       "v": "autonomy",
+       "pos": "noun",
+       "forms": [
+        "autonomy"
+       ],
+       "O": 62,
+       "F": {
+        "자유": 63
+       },
+       "status": "legal"
+      },
+      {
+       "v": "openness",
+       "pos": "noun",
+       "forms": [
+        "openness"
+       ],
+       "O": 65,
+       "F": {
+        "자유": 58,
+        "사랑": 35
+       },
+       "status": "legal"
+      }
+     ],
+     "frames": {
+      "noun": "Sis, the speech I heard yesterday is still ringing in my ears. Will {v} ever come for us?",
+      "verb": "Sis, the speech I heard yesterday is still ringing in my ears. Will {v} ever come for us?",
+      "adj": "Sis, the speech I heard yesterday is still ringing in my ears. Will {v} ever come for us?"
+     }
+    }
+   ],
+   "tutorialTip": "Press the EDIT stamp (3), then click a word in the letter to open the input box. Type a replacement word and press Enter to confirm.",
+   "reactPass": "If this letter makes it through safely, I can finally breathe easy.",
+   "reactDeny": "Wait, why isn't this allowed?",
+   "reactEdit": "'{v}'... that works nicely. Thank you.",
+   "expect": [
+    "R02"
+   ],
+   "role": "practice",
+   "tutorial": true,
+   "editable": true,
+   "sims": [
+    {
+     "word": "liberation",
+     "lemma": "liberation",
+     "target": "자유",
+     "value": 78
+    }
+   ],
+   "verdict": {
+    "legal": false,
+    "accept": [
+     "DENY",
+     "EDIT"
+    ],
+    "rules": [
+     "R02"
+    ]
+   },
+   "auditP": 0.3,
+   "react": {
+    "PASS": [
+     "Thank you. Waiting in line at this booth was worth it.",
+     "Have a good shift."
+    ],
+    "DENY": [
+     "Wait, why isn't this allowed?",
+     "...Understood. If those are the rules."
+    ],
+    "EDIT_HI": [
+     "'{v}'... that works nicely. Thank you.",
+     "'{v}', huh. The meaning is still intact."
+    ],
+    "EDIT_MID": [
+     "'{v}'? A bit awkward, but please send it through.",
+     "'{v}' is in there now. They'll still get the gist."
+    ],
+    "EDIT_LO": [
+     "What does '{v}' even mean... doesn't sound like me anymore.",
+     "That turned into a completely different letter."
+    ],
+    "EDIT_BAD": [
+     "That word gets flagged too... nothing to be done.",
+     "Even after editing, it still won't pass."
+    ]
+   },
+   "stats": {
+    "PASS": {
+     "SLIPPED": {},
+     "CAUGHT": {
+      "S": 12,
+      "warning": 1
+     }
+    },
+    "DENY": {
+     "credit": 5
+    },
+    "EDIT": {
+     "credit": 5,
+     "bonus": "floor(P/25)"
+    },
+    "EDIT_BAD": {
+     "warning": 1,
+     "S": 12,
+     "autoDeny": true
+    }
+   }
+  },
+  {
+   "id": "D3-5",
+   "visitor": "Ha-jun (District 3 Youth)",
+   "charId": "hajun",
+   "greeting": "...This is my mother's last letter from the sanatorium. Please, just let me read it properly once.",
+   "kind": "Personal Letter",
+   "format": "hand",
+   "origin": "District 3",
+   "pages": 1,
+   "decl": {
+    "kind": "Personal Letter",
+    "origin": "District 3",
+    "pages": 1,
+    "job": "Standard Vocabulary Clerk Asst."
+   },
+   "body": "Ha-jun. I'm sorry my handwriting keeps slanting. Even a spoon feels heavy these days. Hearing that you work in Central District is my greatest pride. Make sure you eat your meals. Your winter coat is on the top shelf of the wardrobe. I sewed back the loose button for you. Mom loves our Ha-jun so very much. Writing these words so late—that's what I'm sorriest for.",
+   "violations": [
+    {
+     "word": "loves",
+     "rule": "R01",
+     "target": "사랑",
+     "grade": 1,
+     "at": 53,
+     "lemma": "love",
+     "w_stem": "love",
+     "w_tail": "s",
+     "oStar": 68,
+     "candidates": [
+      {
+       "v": "warmth",
+       "pos": "noun",
+       "forms": [
+        "warmth"
+       ],
+       "O": 68,
+       "F": {
+        "사랑": 68
+       },
+       "status": "legal"
+      },
+      {
+       "v": "cherish",
+       "pos": "verb",
+       "forms": [
+        "cherish",
+        "cherishes"
+       ],
+       "O": 58,
+       "F": {
+        "사랑": 58
+       },
+       "status": "legal"
+      },
+      {
+       "v": "treasure",
+       "pos": "verb",
+       "forms": [
+        "treasure",
+        "treasures"
+       ],
+       "O": 56,
+       "F": {
+        "자유": 38,
+        "사랑": 56
+       },
+       "status": "legal"
+      },
+      {
+       "v": "care",
+       "pos": "verb",
+       "forms": [
+        "care",
+        "cares"
+       ],
+       "O": 55,
+       "F": {
+        "사랑": 55
+       },
+       "status": "legal"
+      },
+      {
+       "v": "watch over",
+       "pos": "verb",
+       "forms": [
+        "watch over",
+        "watches over"
+       ],
+       "O": 54,
+       "F": {
+        "사랑": 54
+       },
+       "status": "legal"
+      },
+      {
+       "v": "hold dear",
+       "pos": "verb",
+       "forms": [
+        "hold dear",
+        "holds dear"
+       ],
+       "O": 60,
+       "F": {
+        "사랑": 60
+       },
+       "status": "legal"
+      },
+      {
+       "v": "affection",
+       "pos": "noun",
+       "forms": [
+        "affection"
+       ],
+       "O": 82,
+       "F": {
+        "사랑": 82
+       },
+       "status": "illegal"
+      },
+      {
+       "v": "devotion",
+       "pos": "noun",
+       "forms": [
+        "devotion"
+       ],
+       "O": 80,
+       "F": {
+        "자유": 31,
+        "사랑": 80
+       },
+       "status": "illegal"
+      }
+     ],
+     "excludedCandidates": [
+      {
+       "v": "fondness",
+       "reason": "Too close to threshold (cannot separate with Lv1 meter)",
+       "F": {
+        "사랑": 66
+       }
+      }
+     ],
+     "frames": {
+      "verb": "Mom {v} our Ha-jun so very much.",
+      "adj": "Our Ha-jun is so {v} to Mom.",
+      "noun": "Mom holds so much {v} for our Ha-jun."
+     }
+    }
+   ],
+   "reactPass": "...Really? Thank you.",
+   "reactDeny": "(Ha-jun rests his forehead against the booth glass.) ...I can't even read it?",
+   "reactEdit": "(He gazes at the edited handwriting for a long moment.) ...\"{v.표제}.\" Still my mother's handwriting.",
+   "memory": true,
+   "memoryId": "M01",
+   "memoryTitle": "Mother's Last Letter",
+   "memoryWord": "사랑",
+   "memoryImg": "build:D3-5",
+   "memoryOriginQuote": "Seo-yeon: \"Your grandfather never once spoke that word aloud. Instead, every morning he turned my shoes toward the front door. Ha-jun's mother's button was the same kind of word.\"",
+   "memoryMetaphorQuote": "Seo-yeon: \"Cherish... yes, that's right too. The letters may have changed, yet the hand that sewed that button is still right there.\"",
+   "familyBonus": [
+    "love-warmth 68",
+    "love-cherish 58",
+    "love-fondness 66"
+   ],
+   "expect": [
+    "R01"
+   ],
+   "role": "core",
+   "resistance": false,
+   "dilemma": "#1",
+   "react": {
+    "PASS": [
+     "...Really? Thank you."
+    ],
+    "DENY": [
+     "(Ha-jun rests his forehead against the booth glass.) ...I can't even read it?",
+     "(Ha-jun stares down at the envelope for a long time.) ...Understood."
+    ],
+    "EDIT_HI": [
+     "(He gazes at the edited handwriting for a long moment.) ...\"{v.표제}.\" Still my mother's handwriting."
+    ],
+    "EDIT_MID": [
+     "...\"{v.표제}.\" Would Mom really have said it like that?"
+    ],
+    "EDIT_LO": [
+     "This... feels like a stranger's letter."
+    ],
+    "EDIT_BAD": [
+     "...Even that word isn't allowed, huh."
+    ]
+   },
+   "reactByWord": {
+    "cherish": "...\"Cherish.\" Mom always saved the best side dishes in my lunchbox.",
+    "warmth": "Warmth... Mom wasn't the soft-spoken type, yet that's still her heart.",
+    "fondness": "\"Fondness.\" Mom hated when people called her sentimental."
+   },
+   "setFlags": {
+    "onSettle": {
+     "하준태도": {
+      "SLIPPED": "감사",
+      "CAUGHT": "수긍",
+      "DENY": "원망",
+      "EDIT": "수긍",
+      "EDIT_BAD": "원망"
+     },
+     "D3.v": "EDIT→v.표제"
+    }
+   },
+   "nextCard": "Ha-jun will return in 15 days.",
+   "editable": true,
+   "sims": [
+    {
+     "word": "eat",
+     "lemma": "eat",
+     "target": "사랑",
+     "value": 45
+    },
+    {
+     "word": "loves",
+     "lemma": "love",
+     "target": "사랑",
+     "value": 100
+    }
+   ],
+   "verdict": {
+    "legal": false,
+    "accept": [
+     "DENY",
+     "EDIT"
+    ],
+    "rules": [
+     "R01"
+    ]
+   },
+   "auditP": 0.3,
+   "stats": {
+    "PASS": {
+     "SLIPPED": {
+      "M": 1
+     },
+     "CAUGHT": {
+      "S": 12,
+      "warning": 1
+     }
+    },
+    "DENY": {
+     "credit": 5
+    },
+    "EDIT": {
+     "credit": 5,
+     "bonus": "floor(P/25)",
+     "E_ifP80": 1
+    },
+    "EDIT_BAD": {
+     "warning": 1,
+     "S": 12,
+     "autoDeny": true
+    }
+   }
+  },
+  {
+   "id": "D3-6",
+   "visitor": "District 1 Middle-Aged Man",
+   "charId": "citizen",
+   "greeting": "It's a letter to an old sweetheart.",
+   "kind": "Personal Letter",
+   "format": "hand",
+   "origin": "District 1",
+   "pages": 1,
+   "body": "My yearning for you never cools, no matter how many years pass.",
+   "violations": [
+    {
+     "word": "yearning",
+     "rule": "R02",
+     "target": "사랑",
+     "grade": 1,
+     "at": 1,
+     "lemma": "yearning",
+     "w_stem": "yearning",
+     "w_tail": "",
+     "oStar": 74,
+     "candidates": [
+      {
+       "v": "warmth",
+       "pos": "noun",
+       "forms": [
+        "warmth"
+       ],
+       "O": 72,
+       "F": {
+        "사랑": 68
+       },
+       "status": "legal"
+      },
+      {
+       "v": "care",
+       "pos": "noun",
+       "forms": [
+        "care"
+       ],
+       "O": 68,
+       "F": {
+        "사랑": 58
+       },
+       "status": "legal"
+      },
+      {
+       "v": "regard",
+       "pos": "noun",
+       "forms": [
+        "regard"
+       ],
+       "O": 66,
+       "F": {
+        "자유": 38,
+        "사랑": 56
+       },
+       "status": "legal"
+      },
+      {
+       "v": "heart",
+       "pos": "noun",
+       "forms": [
+        "heart"
+       ],
+       "O": 64,
+       "F": {
+        "사랑": 46
+       },
+       "status": "legal"
+      },
+      {
+       "v": "thoughts",
+       "pos": "noun",
+       "forms": [
+        "thoughts"
+       ],
+       "O": 60,
+       "F": {
+        "사랑": 38
+       },
+       "status": "legal"
+      },
+      {
+       "v": "goodwill",
+       "pos": "noun",
+       "forms": [
+        "goodwill"
+       ],
+       "O": 70,
+       "F": {
+        "사랑": 60
+       },
+       "status": "legal"
+      }
+     ],
+     "excludedCandidates": [
+      {
+       "v": "fondness",
+       "reason": "Too close to threshold (cannot separate with Lv1 meter)",
+       "F": {
+        "사랑": 66
+       }
+      }
+     ],
+     "frames": {
+      "noun": "My {v} for you never cools, no matter how many years pass.",
+      "verb": "My {v} for you never cools, no matter how many years pass.",
+      "adj": "My {v} for you never cools, no matter how many years pass."
+     }
+    }
+   ],
+   "reactPass": "Thank goodness... I really needed this note to get through.",
+   "reactDeny": "Hold on, you can't block this one.",
+   "reactEdit": "'{v}'... that works nicely. Thank you.",
+   "expect": [
+    "R02"
+   ],
+   "role": "build",
+   "editable": true,
+   "sims": [
+    {
+     "word": "you",
+     "lemma": "you",
+     "target": "사랑",
+     "value": 38
+    },
+    {
+     "word": "yearning",
+     "lemma": "yearning",
+     "target": "사랑",
+     "value": 75
+    }
+   ],
+   "verdict": {
+    "legal": false,
+    "accept": [
+     "DENY",
+     "EDIT"
+    ],
+    "rules": [
+     "R02"
+    ]
+   },
+   "auditP": 0.3,
+   "react": {
+    "PASS": [
+     "Thank you! I'll be back tomorrow. Take care.",
+     "Have a good shift, inspector."
+    ],
+    "DENY": [
+     "Hold on, you can't block this one.",
+     "I see. Understood."
+    ],
+    "EDIT_HI": [
+     "'{v}'... that works nicely. Thank you.",
+     "'{v}', huh. The meaning is still intact."
+    ],
+    "EDIT_MID": [
+     "'{v}'? A bit awkward, but please send it through.",
+     "'{v}' is in there now. They'll still get the gist."
+    ],
+    "EDIT_LO": [
+     "What does '{v}' even mean... doesn't sound like me anymore.",
+     "That turned into a completely different letter."
+    ],
+    "EDIT_BAD": [
+     "That word gets flagged too... nothing to be done.",
+     "Even after editing, it still won't pass."
+    ]
+   },
+   "stats": {
+    "PASS": {
+     "SLIPPED": {},
+     "CAUGHT": {
+      "S": 12,
+      "warning": 1
+     }
+    },
+    "DENY": {
+     "credit": 5
+    },
+    "EDIT": {
+     "credit": 5,
+     "bonus": "floor(P/25)"
+    },
+    "EDIT_BAD": {
+     "warning": 1,
+     "S": 12,
+     "autoDeny": true
+    }
+   }
+  },
+  {
+   "id": "D3-7",
+   "visitor": "Central District Ration Clerk",
+   "charId": "citizen",
+   "greeting": "Ration depot notice.",
+   "kind": "Notice",
+   "format": "printed",
+   "origin": "District 2",
+   "pages": 1,
+   "body": "Central District Ration Depot Notice: Second-week November food rations will be distributed Wednesday at 9:00 AM.",
+   "violations": [],
+   "reactPass": "Phew... it passed. Thank you very much.",
+   "reactDeny": "Wait, why isn't this allowed?",
+   "expect": [],
+   "role": "build",
+   "editable": false,
+   "sims": [],
+   "verdict": {
+    "legal": true,
+    "accept": [
+     "PASS"
+    ],
+    "rules": []
+   },
+   "auditP": 0,
+   "react": {
+    "PASS": [
+     "Nothing fancy, just a notice... thanks for passing it along.",
+     "Have a good shift."
+    ],
+    "DENY": [
+     "Wait, why isn't this allowed?",
+     "...Understood. If those are the rules."
+    ],
+    "SCAN": [
+     "Oh, an alarm? ...Must be because it's printed."
+    ]
+   },
+   "stats": {
+    "PASS": {
+     "credit": 5
+    },
+    "DENY": {
+     "complaintP": 0.5
+    },
+    "EDIT_WRONG": {
+     "complaintP": 0.5,
+     "editUsed": 1
+    }
+   }
+  }
+ ],
+ "eveningHook": {
+  "s": "Yoon-hee",
+  "t": "Starting tomorrow, you have to cross-check declarations against the originals. Don't forget your comparison tool."
+ }
+}

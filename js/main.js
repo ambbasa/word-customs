@@ -97,7 +97,7 @@ async function bootStages() {
   };
   setLoading(true);
   try {
-    const EN_PILOT_DAYS = [1, 2];
+    const EN_PILOT_DAYS = [1, 2, 3];
     const [buildSrc, lexSrc, engSrc, adpSrc, koSrc, enSrc, uiStringsSrc, enPilotList, lateChecksObj, ...dayResponses] = await Promise.all([
       fetch('stages/tools/build-data.js').then(r => { if (!r.ok) throw new Error('build-data'); return r.text(); }),
       fetch('stages/tools/lexicon.js').then(r => { if (!r.ok) throw new Error('lexicon.js'); return r.text(); }),
