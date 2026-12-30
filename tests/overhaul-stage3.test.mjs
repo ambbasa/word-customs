@@ -678,3 +678,19 @@ test('Pinboard Today Summary Board default & Leather Rulebook Binder toggle ([R]
 });
 
 console.log(`\nALL ${passed} STAGE 3 OVERHAUL TESTS PASSED!`);
+
+test('Zero-Flat-Box Diegetic Booth #7 Overhaul: 4 new textures + frameless props in d3-overhaul', () => {
+  for (const name of ['paper_sheet.webp', 'wood_tray.webp', 'metal_bar.webp', 'intercom_btn.webp']) {
+    const p = path.join(root, 'assets', 'ui', name);
+    assert.ok(fs.existsSync(p) && fs.statSync(p).size > 2000, 'missing new UI asset ' + name);
+  }
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(root, 'css', 'styles.css'), 'utf8');
+  assert.ok(html.includes('assets/ui/intercom_btn.webp'), 'intercom prop missing in index.html');
+  assert.ok(html.includes('assets/ui/meter_body.webp'), 'meter prop missing in index.html');
+  assert.ok(!html.includes('viewBox="0 0 74 52"'), 'duplicate inline bell SVG should be removed');
+  assert.ok(css.includes('assets/ui/paper_sheet.webp') && css.includes('assets/ui/wood_tray.webp') && css.includes('assets/ui/metal_bar.webp'));
+  assert.ok(css.includes('#screen-work.d3-overhaul .stamp-plate.pass'), 'd3-overhaul frameless stamp override missing');
+  assert.ok(css.includes('#screen-work.d3-overhaul .tool-card'), 'd3-overhaul frameless tool override missing');
+  assert.ok(css.includes('grid-template-areas:') && css.includes('"desk pinboard tray"'), 'desktop pinboard 3-col layout missing');
+});

@@ -299,7 +299,7 @@ export function syncOverhaulWorkChrome() {
     mBtn.id = 'overhaul-meter-toggle';
     mBtn.type = 'button';
     mBtn.className = 'compare-btn';
-    mBtn.textContent = '유사도 측정기 [M]';
+    mBtn.classList.add('meter-prop-btn'); mBtn.innerHTML = '<img src="assets/ui/meter_body.webp" alt="" class="meter-mini-sprite" draggable="false"><span>측정기 [M]</span>';
     mBtn.addEventListener('click', () => {
       work.classList.toggle('meter-drawer-open');
       mBtn.classList.toggle('active', work.classList.contains('meter-drawer-open'));

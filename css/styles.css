@@ -4456,3 +4456,526 @@ a:focus-visible,
   margin-top: 4px;
   line-height: 1.35;
 }
+
+/* ==========================================================================
+   ZERO-FLAT-BOX DIEGETIC BOOTH #7 OVERHAUL (#screen-work & .d3-overhaul)
+   Replaces all flat CSS boxes, neon stamp rectangles, purple tool cards,
+   and web-admin headers with hand-painted physical desk props & textures.
+   ========================================================================== */
+
+/* 1. Riveted Cast-Iron & Brass Top Control Header (No flat web pills/buttons) */
+#screen-work .top-bar,
+#screen-work.d3-overhaul .top-bar {
+  background:
+    linear-gradient(180deg, rgba(16, 13, 10, 0.72) 0%, rgba(12, 10, 8, 0.84) 100%),
+    url('../assets/ui/metal_bar.webp') center center / cover no-repeat !important;
+  border-bottom: 3px solid #3B2D1F !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(212, 164, 76, 0.35) !important;
+  min-height: 50px;
+}
+
+#screen-work .plate,
+#screen-work.d3-overhaul .plate {
+  background: rgba(18, 15, 12, 0.62) !important;
+  border: none !important;
+  border-bottom: 1.5px solid rgba(186, 146, 78, 0.45) !important;
+  border-radius: 2px !important;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.65) !important;
+  color: #F3E5C8 !important;
+  padding: 3px 8px !important;
+  font-weight: 700;
+}
+#screen-work #hud-day,
+#screen-work.d3-overhaul #hud-day {
+  background: linear-gradient(180deg, #3A2C1D 0%, #241A11 100%) !important;
+  border: 1px solid #9B7844 !important;
+  border-radius: 2px !important;
+  color: #FDE68A !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55) !important;
+}
+#screen-work .plate-alert,
+#screen-work.d3-overhaul .plate-alert {
+  background: rgba(122, 28, 22, 0.86) !important;
+  border: 1px solid #E05246 !important;
+  color: #FEE2E2 !important;
+}
+
+#screen-work .clock-wrap,
+#screen-work.d3-overhaul .clock-wrap {
+  background:
+    url('../assets/ui/flip_board.webp') center / cover no-repeat,
+    #19140F !important;
+  border: 1.5px solid #8A6D43 !important;
+  border-radius: 3px !important;
+  box-shadow: inset 0 0 0 100px rgba(14, 11, 8, 0.68), 0 3px 10px rgba(0, 0, 0, 0.62) !important;
+  padding: 3px 9px !important;
+}
+
+#screen-work .top-btns button,
+#screen-work.d3-overhaul .top-btns button {
+  background: linear-gradient(180deg, #3B2E21 0%, #221A12 100%) !important;
+  border: 1.5px solid #7C623E !important;
+  border-radius: 3px !important;
+  color: #F4E6C8 !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 226, 168, 0.16) !important;
+  font-weight: 700;
+  transition: transform 0.1s ease, border-color 0.14s ease, filter 0.14s ease;
+}
+#screen-work .top-btns button:hover,
+#screen-work.d3-overhaul .top-btns button:hover {
+  border-color: #E8B954 !important;
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+}
+#screen-work .top-btns button:active,
+#screen-work.d3-overhaul .top-btns button:active {
+  transform: translateY(1px);
+}
+
+/* 2. Booth Strip: Transparent over hand-painted stage, aged paper slip speech,
+      sticky-note tip, and frameless physical brass bell & intercom props */
+#screen-work.d3-overhaul .booth-col {
+  background:
+    linear-gradient(180deg, rgba(16, 13, 10, 0.72) 0%, rgba(22, 18, 14, 0.45) 100%) !important;
+  border-right: none !important;
+  border-bottom: 4px solid #2A2016 !important;
+  box-shadow: inset 0 -10px 24px rgba(0, 0, 0, 0.45) !important;
+  backdrop-filter: none !important;
+}
+
+#screen-work.d3-overhaul .booth-glass {
+  background: transparent !important;
+  border: 3px solid #3C2F21 !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), inset 0 0 16px rgba(0, 0, 0, 0.55) !important;
+}
+#screen-work.d3-overhaul .visitor-name {
+  background: linear-gradient(180deg, #2D2318 0%, #1B150E 100%) !important;
+  color: #F4E6C8 !important;
+  border-top: 1.5px solid #7C623E !important;
+}
+
+#screen-work.d3-overhaul #visitor-speech,
+#screen-work #visitor-speech {
+  background: url('../assets/ui/paper_sheet.webp') center / 100% 100% no-repeat !important;
+  background-color: transparent !important;
+  color: #1C150F !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.58));
+  padding: 18px 24px !important;
+  font-family: var(--font-serif) !important;
+  font-weight: 700;
+}
+
+#screen-work.d3-overhaul .tutorial-tip,
+#screen-work.d3-overhaul .d1-guide,
+#screen-work .tutorial-tip,
+#screen-work .d1-guide {
+  background: url('../assets/ui/sticky_note.webp') center / 100% 100% no-repeat !important;
+  background-color: transparent !important;
+  color: #241B10 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.58));
+  padding: 24px 18px 14px !important;
+  transform: rotate(-0.8deg);
+}
+#screen-work .tutorial-tip button,
+#screen-work .d1-guide button {
+  background: #2C2117 !important;
+  color: #FEF3C7 !important;
+  border: 1px solid #7C623E !important;
+}
+
+/* Frameless Physical Brass Bell & Intercom Microphone Props */
+#screen-work .diegetic-prop-btn,
+#screen-work.d3-overhaul .diegetic-prop-btn,
+#screen-work.d3-overhaul .bell-btn,
+#screen-work.d3-overhaul .question-btn {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  display: inline-flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  width: 96px !important;
+  padding: 4px !important;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease !important;
+}
+#screen-work .diegetic-prop-btn:hover:not(:disabled),
+#screen-work.d3-overhaul .bell-btn:hover:not(:disabled),
+#screen-work.d3-overhaul .question-btn:hover:not(:disabled) {
+  transform: translateY(-4px) scale(1.06) !important;
+  filter: drop-shadow(0 8px 12px rgba(244, 185, 66, 0.35));
+}
+#screen-work .diegetic-prop-btn:active:not(:disabled),
+#screen-work.d3-overhaul .bell-btn:active:not(:disabled),
+#screen-work.d3-overhaul .question-btn:active:not(:disabled) {
+  transform: translateY(3px) scale(0.95) !important;
+}
+#screen-work .diegetic-prop-btn:disabled {
+  opacity: 0.45 !important;
+  filter: grayscale(0.55);
+}
+.bell-sprite {
+  width: 66px !important;
+  height: 66px !important;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.8));
+}
+.intercom-sprite {
+  width: 58px !important;
+  height: 58px !important;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.8));
+}
+.prop-tag {
+  background: rgba(24, 18, 12, 0.88);
+  color: #F6E6C2;
+  border: 1px solid #8A6D43;
+  border-radius: 2px;
+  padding: 1px 7px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.65);
+}
+#screen-work .bell-btn.pulse .bell-sprite {
+  animation: bell-prop-glow 1.8s ease-in-out infinite;
+}
+@keyframes bell-prop-glow {
+  0%, 100% { filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.8)) drop-shadow(0 0 6px rgba(244, 185, 66, 0.45)); }
+  50% { filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.8)) drop-shadow(0 0 18px rgba(244, 185, 66, 0.95)); }
+}
+
+/* 3. Desk & Documents: Zero inner border box, real hand-inked aged paper sheets */
+#screen-work .desk-col,
+#screen-work.d3-overhaul .desk-col {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+#screen-work .desk-surface,
+#screen-work.d3-overhaul .desk-surface {
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  margin: 0 !important;
+}
+#screen-work .cargo-paper,
+#screen-work.d3-overhaul .cargo-paper {
+  background: url('../assets/ui/paper_sheet.webp') center / 100% 100% no-repeat !important;
+  background-color: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.68));
+  padding: 32px 42px 50px !important;
+  color: #1D1610 !important;
+}
+#screen-work .doc-decl,
+#screen-work .doc-permit,
+#screen-work.d3-overhaul .doc-decl,
+#screen-work.d3-overhaul .doc-permit {
+  background: url('../assets/ui/paper_sheet.webp') center / 100% 100% no-repeat !important;
+  background-color: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.62));
+  padding: 16px 20px !important;
+  color: #1D1610 !important;
+}
+#screen-work .doc-decl { transform: rotate(-0.5deg); }
+#screen-work .doc-permit { transform: rotate(0.45deg); }
+
+#screen-work .envelope-card,
+#screen-work.d3-overhaul .envelope-card {
+  background: url('../assets/ui/envelope.webp') center / contain no-repeat !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.68));
+  color: #20170E !important;
+}
+
+#screen-work .desk-keepsakes,
+#screen-work.d3-overhaul .desk-keepsakes {
+  background: rgba(24, 18, 12, 0.72) !important;
+  border: 1px solid #6E5536 !important;
+  border-radius: 3px !important;
+  color: #E8D7B4 !important;
+}
+
+/* 4. Right Oak & Riveted Steel Workbench (Zero flat #2C333B sidebar,
+      Zero purple tool boxes, Zero giant neon stamp rectangles) */
+#screen-work.d3-overhaul .bottom-dock {
+  background: url('../assets/ui/wood_tray.webp') center / 100% 100% no-repeat !important;
+  border-left: 3px solid #2A1F14 !important;
+  box-shadow: -8px 0 28px rgba(0, 0, 0, 0.75) !important;
+}
+#screen-work.d3-overhaul .stamp-rack {
+  background: transparent !important;
+  padding: 16px 14px 12px !important;
+}
+#screen-work.d3-overhaul .rack-top-bar {
+  background: rgba(20, 15, 10, 0.78) !important;
+  border: 1px solid #7C623E !important;
+  border-radius: 2px !important;
+  color: #F4E6C8 !important;
+  padding: 3px 10px !important;
+  font-weight: 800;
+}
+
+/* Frameless Physical Tools Resting Directly on the Wooden Rack */
+#screen-work.d3-overhaul .overhaul-tray {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 4px 2px !important;
+}
+#screen-work.d3-overhaul .tray-section-head {
+  color: #F0DEC0 !important;
+  text-shadow: 0 1px 3px #000;
+}
+#screen-work.d3-overhaul .tray-notebook-btn {
+  background: url('../assets/ui/paper_sheet.webp') center / 100% 100% no-repeat !important;
+  background-color: transparent !important;
+  border: none !important;
+  color: #1E160F !important;
+  font-weight: 800 !important;
+  padding: 4px 10px !important;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
+}
+#screen-work.d3-overhaul .tray-tools-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+#screen-work.d3-overhaul .tool-card {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  animation: none !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  padding: 6px 4px !important;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease !important;
+}
+#screen-work.d3-overhaul .tool-card:hover:not(:disabled) {
+  background: transparent !important;
+  transform: translateY(-5px) scale(1.07) !important;
+  filter: drop-shadow(0 8px 10px rgba(244, 185, 66, 0.45));
+}
+#screen-work.d3-overhaul .tool-card.armed {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  transform: translateY(-6px) scale(1.09) !important;
+  filter: drop-shadow(0 0 14px rgba(196, 181, 253, 0.95));
+}
+#screen-work.d3-overhaul .tool-card.depleted {
+  background: transparent !important;
+  border: none !important;
+  opacity: 0.48 !important;
+  filter: grayscale(0.65);
+}
+#screen-work.d3-overhaul .tool-sprite-img {
+  width: 54px !important;
+  height: 54px !important;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.85));
+}
+#screen-work.d3-overhaul .tool-name {
+  background: rgba(20, 15, 10, 0.86);
+  color: #F6E6C2 !important;
+  border: 1px solid #7C623E;
+  border-radius: 2px;
+  padding: 1px 7px;
+  font-size: 0.74rem !important;
+  font-weight: 800;
+}
+#screen-work.d3-overhaul .tool-cost {
+  margin-left: 0 !important;
+  font-size: 0.68rem !important;
+  color: #E2CFA8 !important;
+  text-shadow: 0 1px 3px #000;
+}
+
+/* Frameless Physical Wooden Rubber Stamps (Zero Neon Green/Red/Blue/Black Boxes) */
+#screen-work .rack-plates,
+#screen-work.d3-overhaul .rack-plates {
+  gap: 10px 8px !important;
+  padding: 8px 4px !important;
+}
+#screen-work .stamp-plate,
+#screen-work .stamp-plate.pass,
+#screen-work .stamp-plate.deny,
+#screen-work .stamp-plate.edit,
+#screen-work .stamp-plate.redact,
+#screen-work.d3-overhaul .stamp-plate,
+#screen-work.d3-overhaul .stamp-plate.pass,
+#screen-work.d3-overhaul .stamp-plate.deny,
+#screen-work.d3-overhaul .stamp-plate.edit,
+#screen-work.d3-overhaul .stamp-plate.redact {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  height: auto !important;
+  min-height: 112px !important;
+  padding: 4px 2px !important;
+  position: relative;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease !important;
+}
+#screen-work .stamp-plate:hover:not(:disabled),
+#screen-work.d3-overhaul .stamp-plate:hover:not(:disabled) {
+  transform: translateY(-7px) scale(1.07) !important;
+  border: none !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 12px 10px rgba(0, 0, 0, 0.85));
+}
+#screen-work .stamp-plate:active:not(:disabled),
+#screen-work.d3-overhaul .stamp-plate:active:not(:disabled) {
+  transform: translateY(3px) scale(0.94) !important;
+}
+#screen-work .stamp-plate.active-tool,
+#screen-work.d3-overhaul .stamp-plate.active-tool {
+  outline: none !important;
+  filter: drop-shadow(0 0 14px rgba(244, 185, 66, 0.92)) !important;
+  transform: translateY(-5px) scale(1.06) !important;
+}
+#screen-work .stamp-sprite,
+#screen-work.d3-overhaul .stamp-sprite {
+  width: 78px !important;
+  height: 78px !important;
+  object-fit: contain;
+  filter: drop-shadow(0 7px 8px rgba(0, 0, 0, 0.88));
+}
+#screen-work .stamp-key,
+#screen-work.d3-overhaul .stamp-key {
+  position: absolute;
+  top: 4px;
+  left: 12px;
+  background: rgba(24, 18, 12, 0.92) !important;
+  color: #F4B942 !important;
+  border: 1px solid #8A6D43 !important;
+  border-radius: 50% !important;
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem !important;
+  font-weight: 800;
+}
+#screen-work .stamp-name,
+#screen-work.d3-overhaul .stamp-name {
+  display: inline-block;
+  padding: 2px 12px !important;
+  border-radius: 2px !important;
+  font-family: var(--font-stamp) !important;
+  font-size: 0.92rem !important;
+  letter-spacing: 0.04em;
+  color: #FAF3E3 !important;
+  border: 1px solid rgba(244, 214, 154, 0.45) !important;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.7);
+}
+#screen-work .stamp-name.pass { background: #214E38 !important; }
+#screen-work .stamp-name.deny { background: #7D231D !important; }
+#screen-work .stamp-name.edit { background: #24476E !important; }
+#screen-work .stamp-plate.redact .stamp-name { background: #232220 !important; }
+
+/* Physical Meter Device Trigger & Brass Action Plaques */
+#screen-work.d3-overhaul .rack-actions {
+  margin-top: auto;
+  padding-top: 6px;
+}
+#screen-work .rack-actions button,
+#screen-work.d3-overhaul .rack-actions button {
+  background: linear-gradient(180deg, #3A2D1F 0%, #201810 100%) !important;
+  border: 1.5px solid #8A6D43 !important;
+  border-radius: 3px !important;
+  color: #F6E6C2 !important;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.65) !important;
+  font-weight: 800 !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+}
+.meter-mini-sprite {
+  width: 28px;
+  height: 22px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8));
+  pointer-events: none;
+}
+
+/* 5. Always-Visible Cork Pinboard ('오늘의 요약 보드') on Wide Desktop (>= 1340px)
+      in d3-overhaul mode so players never have to click a button to read rules! */
+@media (min-width: 1340px) {
+  #screen-work.d3-overhaul .work-grid {
+    grid-template-columns: minmax(0, 1fr) 268px 336px !important;
+    grid-template-rows: 214px minmax(0, 1fr) !important;
+    grid-template-areas:
+      "booth booth booth"
+      "desk pinboard tray" !important;
+  }
+  #screen-work.d3-overhaul #rulebook-col {
+    display: flex !important;
+    position: relative !important;
+    grid-area: pinboard !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: 100% !important;
+    z-index: 25 !important;
+    border: none !important;
+    border-left: 3px solid #3B2D1F !important;
+    box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.55) !important;
+  }
+  #screen-work.d3-overhaul .bottom-dock {
+    top: 264px !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 336px !important;
+  }
+  #screen-work.d3-overhaul #meter-row {
+    right: 344px !important;
+  }
+}
+
+/* Cork Pinboard Pinned Paper Cards (Authentic aged paper slips, no flat boxes) */
+#screen-work .rulebook-col.pinboard-mode .pin-card {
+  background: url('../assets/ui/paper_sheet.webp') center / 100% 100% no-repeat !important;
+  background-color: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.58));
+  padding: 12px 14px !important;
+}
+#screen-work .rulebook-col.pinboard-mode .pin-card:nth-child(odd) {
+  transform: rotate(-0.6deg);
+}
+#screen-work .rulebook-col.pinboard-mode .pin-card:nth-child(even) {
+  transform: rotate(0.5deg);
+}
