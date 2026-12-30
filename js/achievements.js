@@ -25,8 +25,20 @@ function defaultStore() {
 }
 
 let _toastFn = null;
+let _backend = null;
+
 export function setAchievementToast(fn) {
   _toastFn = typeof fn === 'function' ? fn : null;
+}
+
+// Steamworks(Electron/Tauri 등) 외부 업적 백엔드 연동 브리지.
+// adapter: { unlock?: (id: string) => void, syncAll?: (ids: string[]) => void }
+export function registerAchievementBackend(adapter) {
+  _backend = (adapter && typeof adapter === 'object') ? adapter : null;
+  if (_backend && typeof _backend.syncAll === 'function') {
+    const store = loadAchievements();
+    try { _backend.syncAll(Object.keys(store.unlocked)); } catch {}
+  }
 }
 
 function notifyUnlock(ach) {
@@ -68,6 +80,9 @@ export function unlockAchievement(id) {
   if (store.unlocked[id]) return false;
   store.unlocked[id] = { at: new Date().toISOString().slice(0, 10) };
   saveAchievements(store);
+  if (_backend && typeof _backend.unlock === 'function') {
+    try { _backend.unlock(id); } catch {}
+  }
   notifyUnlock(ach);
   return true;
 }
@@ -122,7 +137,7 @@ export function evaluateAchievements(trigger, ctx = {}) {
     tryUnlock('A05', !!ctx.editedViolationWithP100);
     tryUnlock('A06', (s.E || 0) >= 10);
     tryUnlock('A07', cargo.id === 'D3-5' && f['D3.하준'] === 'PASS');
-    tryUnlock('A09', cargo.id === 'D15-3' || (s.day === 15 && cargo.bait && ctx.action === 'DENY'));
+    tryUnlock('A09', s.day === 15 && !!cargo.bait && ctx.action === 'DENY');
     tryUnlock('A16', Number(f['방화.적발수'] || 0) >= 1);
     tryUnlock('A17', Number(f['방화.적발수'] || 0) >= 5);
     tryUnlock('A18', ['D9-N1', 'D13-N1', 'D20-N1', 'D26-N1'].some(cid => f['조사.' + cid + '.handwriting']));

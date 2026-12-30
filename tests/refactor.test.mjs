@@ -1513,7 +1513,7 @@ test('Round 25 P2 (EDIT_BAD): Enter in the inline editor must not bubble to the 
   // auto-confiscation feedback was never seen. (Reproduced headless: D3-5 bad edit
   // via Enter -> queueIndex 5 with no return button at any poll.)
   const wk = fs.readFileSync(path.join(root, 'js/work.js'), 'utf8');
-  assert.ok(wk.includes('e.stopPropagation();\n        submitInlineEdit(inp.value);'), 'inline Enter must stop propagation before submitting the edit');
+  assert.ok(/e\.stopPropagation\(\);\s+submitInlineEdit\(inp\.value\);/.test(wk), 'inline Enter must stop propagation before submitting the edit');
   assert.ok(wk.includes('25차 P2 (EDIT_BAD)'), 'the stopPropagation must be marked Round 25');
   // The shortcut itself stays: Enter after a stamp still advances (it is the return path).
   const main = fs.readFileSync(path.join(root, 'js/main.js'), 'utf8');

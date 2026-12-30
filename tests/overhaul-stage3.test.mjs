@@ -31,6 +31,7 @@ const logic = await import('../js/logic.js');
 const ciphers = await import('../js/ciphers.js');
 const inspection = await import('../js/inspection.js');
 const achievements = await import('../js/achievements.js');
+const dayCycle = await import('../js/day-cycle.js');
 
 const { runtime, createFreshState, resetDayState, applyJumpPreset } = stateMod;
 runtime.LEX = LEX;
@@ -376,6 +377,73 @@ test('D24 arson -> D25 morning headline and D28 arson -> D29 morning headline', 
   inspection.applyHiddenLayerOutcome(c28, 'seized', s28);
   assert.equal(s28.flags['방화.적발수'], 1, 'D28 dual arson layers must increment 방화.적발수 only once');
   assert.equal(logic.getNextMorningNews(29, s28.flags), '방화 용의자 차무경 체포');
+});
+
+test('A09 unlocks only when D15 bait cargo (D15-4) is denied, never on D15-3', () => {
+  localStorage.clear();
+  const s = createFreshState(15);
+  const d15_3 = runtime.DAYS_DATA[15].cargos.find(c => c.id === 'D15-3');
+  const d15_4 = runtime.DAYS_DATA[15].cargos.find(c => c.id === 'D15-4');
+  assert.ok(d15_3 && !d15_3.bait);
+  assert.ok(d15_4 && d15_4.bait);
+  assert.deepEqual(achievements.evaluateAchievements('cargo', { state: s, cargo: d15_3, action: 'PASS' }), []);
+  assert.deepEqual(achievements.evaluateAchievements('cargo', { state: s, cargo: d15_3, action: 'DENY' }), []);
+  assert.deepEqual(achievements.evaluateAchievements('cargo', { state: s, cargo: d15_4, action: 'PASS' }), []);
+  assert.ok(achievements.evaluateAchievements('cargo', { state: s, cargo: d15_4, action: 'DENY' }).includes('A09'));
+});
+
+test('D30 finalizeD30Settlement counts day 30 toward winterGoalDays (A13) & tracks unpaid med (A12) idempotently', () => {
+  localStorage.clear();
+  const s = createFreshState(30);
+  s.credits = 200;
+  s.winterGoalDays = 29;
+  s.medEverMissed = false;
+  s.dayProcessed = 8;
+  const sum1 = dayCycle.finalizeD30Settlement(s);
+  assert.ok(sum1 && sum1.paid.rent && sum1.paid.food && sum1.paid.heat && sum1.paid.med);
+  assert.equal(s.winterGoalDays, 30);
+  assert.equal(s.medEverMissed, false);
+  const creditsAfterFirst = s.credits;
+  // Idempotent on second call
+  dayCycle.finalizeD30Settlement(s);
+  assert.equal(s.winterGoalDays, 30);
+  assert.equal(s.credits, creditsAfterFirst);
+  const unlocked = achievements.evaluateAchievements('ending', { state: s, badge: 'B1', isFinalDecision: true });
+  assert.ok(unlocked.includes('A13'), 'A13 winter goal must unlock on D30 completion');
+  assert.ok(unlocked.includes('A12'), 'A12 med achievement must unlock when D30 med is paid');
+
+  // Unpaid D30 medicine must mark medEverMissed and block A12 & 30th winter day
+  localStorage.clear();
+  const sPoor = createFreshState(30);
+  sPoor.credits = 0;
+  sPoor.winterGoalDays = 29;
+  sPoor.medEverMissed = false;
+  sPoor.dayProcessed = 0;
+  const sumPoor = dayCycle.finalizeD30Settlement(sPoor);
+  assert.equal(sumPoor.paid.med, false);
+  assert.equal(sPoor.winterGoalDays, 29);
+  assert.equal(sPoor.medEverMissed, true);
+  const unlockedPoor = achievements.evaluateAchievements('ending', { state: sPoor, badge: 'B2', isFinalDecision: true });
+  assert.ok(!unlockedPoor.includes('A12'), 'A12 must not unlock when D30 med was unpaid');
+  assert.ok(!unlockedPoor.includes('A13'), 'A13 must not unlock when D30 bills were unpaid');
+});
+
+test('registerAchievementBackend syncs existing unlocks and forwards new unlocks cleanly', () => {
+  localStorage.clear();
+  achievements.unlockAchievement('A01');
+  const synced = [];
+  const forwarded = [];
+  achievements.registerAchievementBackend({
+    syncAll: ids => synced.push(...ids),
+    unlock: id => forwarded.push(id)
+  });
+  assert.deepEqual(synced, ['A01']);
+  achievements.unlockAchievement('A08');
+  assert.deepEqual(forwarded, ['A08']);
+  // Duplicate unlock must not re-fire backend
+  achievements.unlockAchievement('A08');
+  assert.deepEqual(forwarded, ['A08']);
+  achievements.registerAchievementBackend(null);
 });
 
 console.log(`\nALL ${passed} STAGE 3 OVERHAUL TESTS PASSED!`);

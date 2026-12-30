@@ -947,6 +947,89 @@ function renderDeskBarsHtml(c) {
   return eventHtml + d30Html + compareDenyBar + editFinishBar + redactFinishBar + returnBarHtml;
 }
 
+function bindInlineEditorEvents(s, c) {
+  const inp = $('inline-edit-input');
+  inp.focus();
+  inp.addEventListener('compositionstart', () => { runtime.isComposingIME = true; });
+  inp.addEventListener('compositionend', () => { runtime.isComposingIME = false; });
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      if (runtime.isComposingIME || e.isComposing || e.keyCode === 229) return;
+      e.preventDefault();
+      // 25차 P2 (EDIT_BAD): Enter가 전역 핸들러(main.js)까지 버블링되지 않게 전파를 막는다.
+      e.stopPropagation();
+      submitInlineEdit(inp.value);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      s.activeEditWord = null;
+      renderDeskCargo();
+    }
+  });
+  $('btn-inline-preview').addEventListener('click', () => {
+    const val = (inp.value || '').trim();
+    if (!val) { toast('먼저 대체어 후보를 입력하세요.', 'warn'); return; }
+    runMeasurement('fast', val);
+    const origRaw = s.activeEditWord.raw;
+    const origLemma = runtime.LEX.lemmaOf(origRaw);
+    const ph = cargoPhase(c);
+    const ev = c._eval || evaluateCargoDisplay(c, ph);
+    const vEv = ev.violations.find(v => v.word === origRaw || v.lemma === origLemma || runtime.LEX.lemmaOf(v.word) === origLemma);
+    const vMeta = findViolationMeta(c, origRaw, origLemma);
+    const targetKey = vEv ? vEv.target : (vMeta ? vMeta.target : '자유');
+    const prev = getPreservationPreview(origLemma, val, targetKey, (vMeta && vMeta.oStar) || 70, s.day, ph);
+    const msgEl = $('inline-edit-msg');
+    if (msgEl) msgEl.textContent = '"' + val + '" 미리 측정 완료 — 원뜻 보존 예상: 보존율 ' + prev.P + '% — ' + prev.tier + (prev.estimated ? ' (추정치)' : '');
+  });
+  $('btn-inline-confirm').addEventListener('click', () => submitInlineEdit(inp.value));
+  $('btn-inline-cancel').addEventListener('click', () => { s.activeEditWord = null; renderDeskCargo(); });
+}
+
+function bindCargoDilemmaEvents(surf, s, c) {
+  surf.querySelectorAll('[data-ev-idx]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [label, ch] = Object.entries(c.event.choices)[Number(btn.dataset.evIdx)];
+      if (c.event.id) s.flags[c.event.id] = label;
+      if (ch.S) s.S = Math.max(0, Math.min(100, s.S + ch.S));
+      if (ch.T) s.T = Math.max(0, Math.min(100, s.T + ch.T));
+      if (ch.credit) s.credits = Math.max(0, s.credits + ch.credit);
+      Object.keys(ch).filter(k => k.startsWith('rel.')).forEach(k => { s.flags[k] = (Number(s.flags[k]) || 0) + ch[k]; });
+      s.dilemmaOpen = false;
+      updateWorkHUD();
+      updateToolButtons();
+      renderDeskCargo();
+    });
+  });
+}
+
+function bindD30FinalChoiceEvents(s, c) {
+  const saveAns = () => {
+    const v = ($('d30-answer-input').value || '').trim();
+    s.flags['최종답'] = v || '대답하지 않았다';
+  };
+  $('btn-d30-a').addEventListener('click', () => { saveAns(); triggerD30Ending('A'); });
+  if ($('btn-d30-b')) $('btn-d30-b').addEventListener('click', () => { saveAns(); triggerD30Ending('B'); });
+  if ($('btn-d30-c')) $('btn-d30-c').addEventListener('click', () => { saveAns(); triggerD30Ending('C'); });
+  $('btn-d30-d').addEventListener('click', () => { saveAns(); handleD30RewriteChoice(c); });
+}
+
+function bindPaperSwipeDelivery() {
+  const paper = $('cargo-paper');
+  if (!paper) return;
+  let px = 0;
+  let py = 0;
+  let down = false;
+  paper.addEventListener('pointerdown', (e) => { down = true; px = e.clientX; py = e.clientY; });
+  paper.addEventListener('pointerup', (e) => {
+    if (!down) return;
+    down = false;
+    if (Math.hypot(e.clientX - px, e.clientY - py) >= 48 && (e.clientY < py - 24 || e.clientX < px - 36)) {
+      recordProceduralAction();
+      deliverCurrentCargoNow();
+    }
+  });
+}
+
 function bindDeskCargoEvents(surf, c) {
   const s = runtime.state;
   surf.querySelectorAll('.word-token').forEach(el => {
@@ -966,52 +1049,8 @@ function bindDeskCargoEvents(surf, c) {
     });
   }
 
-  if (s.activeEditWord) {
-    const inp = $('inline-edit-input');
-    inp.focus();
-    inp.addEventListener('compositionstart', () => { runtime.isComposingIME = true; });
-    inp.addEventListener('compositionend', () => { runtime.isComposingIME = false; });
-    inp.addEventListener('keydown', e => {
-      if (e.key === 'Enter') {
-        if (runtime.isComposingIME || e.isComposing || e.keyCode === 229) return;
-        e.preventDefault();
-        // 25차 P2 (EDIT_BAD): Enter가 전역 핸들러(main.js)까지 버블링되면, 부정 수정으로
-        // s.stamped가 선 직후 같은 Enter가 '도장된 화물 넘기기'로 처리돼 화물이 즉시
-        // 넘어가고 자동압수 피드백이 보이지 않는다. Escape 분기처럼 전파를 막는다.
-        e.stopPropagation();
-        submitInlineEdit(inp.value);
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        s.activeEditWord = null;
-        renderDeskCargo();
-      }
-    });
-    $('btn-inline-preview').addEventListener('click', () => {
-      const val = (inp.value || '').trim();
-      if (!val) { toast('먼저 대체어 후보를 입력하세요.', 'warn'); return; }
-      runMeasurement('fast', val);
-      const origRaw = s.activeEditWord.raw;
-      const origLemma = runtime.LEX.lemmaOf(origRaw);
-      const ph = cargoPhase(c);
-      const ev = c._eval || evaluateCargoDisplay(c, ph);
-      const vEv = ev.violations.find(v => v.word === origRaw || v.lemma === origLemma || runtime.LEX.lemmaOf(v.word) === origLemma);
-      const vMeta = findViolationMeta(c, origRaw, origLemma);
-      const targetKey = vEv ? vEv.target : (vMeta ? vMeta.target : '자유');
-      const prev = getPreservationPreview(origLemma, val, targetKey, (vMeta && vMeta.oStar) || 70, s.day, ph);
-      const msgEl = $('inline-edit-msg');
-      // 25차 P3: 등급만 보여주면 측정기 숫자(대체어↔금지 어휘 유사도, 적법 축)와 등급
-      // (원뜻 보존율 P, 보존 축)이 다른 축인데도 같은 숫자로 보여 혼동된다.
-      // 보존율 수치를 함께 적어 두 축을 구분한다. ('보존율 N%'는 D1 피드백과 같은 용어)
-      if (msgEl) msgEl.textContent = '"' + val + '" 미리 측정 완료 — 원뜻 보존 예상: 보존율 ' + prev.P + '% — ' + prev.tier + (prev.estimated ? ' (추정치)' : '');
-    });
-    $('btn-inline-confirm').addEventListener('click', () => submitInlineEdit(inp.value));
-    $('btn-inline-cancel').addEventListener('click', () => { s.activeEditWord = null; renderDeskCargo(); });
-  }
-
-  if ($('btn-r15-quick-scan')) {
-    $('btn-r15-quick-scan').addEventListener('click', () => runR15QuickScan(c));
-  }
+  if (s.activeEditWord) bindInlineEditorEvents(s, c);
+  if ($('btn-r15-quick-scan')) $('btn-r15-quick-scan').addEventListener('click', () => runR15QuickScan(c));
   if ($('btn-instant-r04-deny')) {
     $('btn-instant-r04-deny').addEventListener('click', () => {
       s.dayBonus += GAME_CONFIG.COMPARE_MATCH_BONUS;
@@ -1020,31 +1059,8 @@ function bindDeskCargoEvents(surf, c) {
     });
   }
 
-  surf.querySelectorAll('[data-ev-idx]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const [label, ch] = Object.entries(c.event.choices)[Number(btn.dataset.evIdx)];
-      if (c.event.id) s.flags[c.event.id] = label;
-      if (ch.S) s.S = Math.max(0, Math.min(100, s.S + ch.S));
-      if (ch.T) s.T = Math.max(0, Math.min(100, s.T + ch.T));
-      if (ch.credit) s.credits = Math.max(0, s.credits + ch.credit);
-      Object.keys(ch).filter(k => k.startsWith('rel.')).forEach(k => { s.flags[k] = (Number(s.flags[k]) || 0) + ch[k]; });
-      s.dilemmaOpen = false;
-      updateWorkHUD();
-      updateToolButtons();
-      renderDeskCargo();
-    });
-  });
-
-  if ($('btn-d30-a')) {
-    const saveAns = () => {
-      const v = ($('d30-answer-input').value || '').trim();
-      s.flags['최종답'] = v || '대답하지 않았다';
-    };
-    $('btn-d30-a').addEventListener('click', () => { saveAns(); triggerD30Ending('A'); });
-    if ($('btn-d30-b')) $('btn-d30-b').addEventListener('click', () => { saveAns(); triggerD30Ending('B'); });
-    if ($('btn-d30-c')) $('btn-d30-c').addEventListener('click', () => { saveAns(); triggerD30Ending('C'); });
-    $('btn-d30-d').addEventListener('click', () => { saveAns(); handleD30RewriteChoice(c); });
-  }
+  bindCargoDilemmaEvents(surf, s, c);
+  if ($('btn-d30-a')) bindD30FinalChoiceEvents(s, c);
 
   if ($('btn-commit-edit-stamp')) $('btn-commit-edit-stamp').addEventListener('click', commitEditStamp);
   if ($('btn-commit-redact-stamp')) $('btn-commit-redact-stamp').addEventListener('click', commitRedactStamp);
@@ -1052,23 +1068,7 @@ function bindDeskCargoEvents(surf, c) {
   if ($('btn-return-cargo')) $('btn-return-cargo').addEventListener('click', () => { recordProceduralAction(); deliverCurrentCargoNow(); });
 
   // 개편 모드: 판정 뒤 종이를 창구 쪽으로 밀어 즉시 전달할 수 있다.
-  if (isD3OverhaulActive(s) && s.stamped) {
-    const paper = $('cargo-paper');
-    if (paper) {
-      let px = 0;
-      let py = 0;
-      let down = false;
-      paper.addEventListener('pointerdown', (e) => { down = true; px = e.clientX; py = e.clientY; });
-      paper.addEventListener('pointerup', (e) => {
-        if (!down) return;
-        down = false;
-        if (Math.hypot(e.clientX - px, e.clientY - py) >= 48 && (e.clientY < py - 24 || e.clientX < px - 36)) {
-          recordProceduralAction();
-          deliverCurrentCargoNow();
-        }
-      });
-    }
-  }
+  if (isD3OverhaulActive(s) && s.stamped) bindPaperSwipeDelivery();
 }
 
 function triggerD30Ending(choice) {
@@ -1279,6 +1279,56 @@ function selectProbeWord(raw) {
   renderDeskCargo();
 }
 
+function recordMeasurementMemo(s, res, targetKey) {
+  if (!Array.isArray(s.memos)) s.memos = [];
+  const prevIdx = s.memos.findIndex(m => m.day === s.day && m.word === res.lemma && m.target === targetKey);
+  const entry = { day: s.day, word: res.lemma, target: targetKey, displayed: res.displayed, err: res.err };
+  if (prevIdx === -1) {
+    s.memos.unshift(entry);
+    if (s.rbTab === 'memo') renderRulebook();
+  } else if (res.err <= s.memos[prevIdx].err) {
+    s.memos[prevIdx] = entry;
+    if (s.rbTab === 'memo') renderRulebook();
+  }
+}
+
+function renderMeasurementResult(s, res, { mode, isAuto, targetKey, effLVal, baseLVal }) {
+  const { LEX } = runtime;
+  if (s.currentCargo) {
+    if (!Array.isArray(s.currentCargo._measuredPoints)) s.currentCargo._measuredPoints = [];
+    const mpIdx = s.currentCargo._measuredPoints.findIndex(m => m.word === res.lemma && m.target === targetKey);
+    const mpItem = { word: res.lemma, target: targetKey, displayed: res.displayed, err: res.err };
+    if (mpIdx === -1) s.currentCargo._measuredPoints.push(mpItem);
+    else s.currentCargo._measuredPoints[mpIdx] = mpItem;
+  }
+  SFX.meterResult(res.displayed);
+  renderMeterDial(res, effLVal, baseLVal);
+  if (isAuto) $('meter-target-label').textContent = '자동(' + targetKey + ')';
+
+  const cls = res.min >= effLVal ? 'over' : (res.max < effLVal ? 'under' : '');
+  const helper = res.min >= effLVal
+    ? '범위 전체가 경계선 이상'
+    : (res.max < effLVal
+        ? '범위 전체가 경계선 미만'
+        : (mode === 'fine'
+            ? '정밀 측정으로도 가려지지 않습니다. 서연에게 물어보거나(저녁), 당신의 판단으로 찍으세요.'
+            : '범위가 경계선에 걸침 (정밀 측정 권장)'));
+  const autoPrefix = isAuto ? ('[' + targetKey + '] ') : '';
+  let layerNote = '';
+  if (res.isControlled) {
+    const termId = (LEX.TERMS[targetKey] && LEX.TERMS[targetKey].id) ? LEX.TERMS[targetKey].id : targetKey;
+    layerNote = '<div class="layer-world">이 낱말은 통제 어휘입니다 (' + escapeHtml(termId) + ')</div>';
+  } else if (!res.inRegistry) {
+    layerNote = '<div class="layer-world">표준 대장에 없는 말입니다</div>';
+  }
+  if (res.estimated) {
+    layerNote += '<div class="layer-sys">측정기가 이 낱말을 모릅니다. 잠정값으로 처리합니다 (추정치)</div>';
+  }
+  $('meter-val-short').textContent = res.displayed + ' ±' + res.err + (res.estimated ? ' (추정치)' : '');
+  $('meter-result').innerHTML = escapeHtml(autoPrefix + helper + (res.senseNote || '')) + layerNote;
+  $('meter-result').className = 'verdict-msg ' + cls;
+}
+
 export function runMeasurement(mode, overrideWord) {
   const { LEX, state: s } = runtime;
   if (!isMeterUnlocked()) {
@@ -1296,7 +1346,7 @@ export function runMeasurement(mode, overrideWord) {
   const word = (overrideWord && String(overrideWord).trim()) || $('meter-direct-input').value.trim() || s.probeWord;
   if (!word) { toast('본문에서 낱말을 클릭하거나 직접 입력칸에 단어를 치세요.', 'warn'); return; }
   recordJudgmentAction();
-  // 14차 P2-9: 직급 특전 — 수석 이상은 하루 N회 측정 무료(시간·할당 모두 0), 정식 이상은 측정 시간 2분 단축.
+
   const rank = rankOf(s.rating);
   const freeMeasure = (rank.freeMeasures - (s.rankFreeMeasuresUsed || 0)) > 0;
   if (isLinguistActive() && !freeMeasure && s.dayMeasureUsed >= s.dayMeasureQuota) {
@@ -1340,52 +1390,9 @@ export function runMeasurement(mode, overrideWord) {
   runtime.timers.measure = setTimeout(() => {
     const res = getMeasuredValue(word, targetKey, mode);
     res.resolvedTarget = targetKey;
-    if (s.currentCargo) {
-      if (!Array.isArray(s.currentCargo._measuredPoints)) s.currentCargo._measuredPoints = [];
-      const mpIdx = s.currentCargo._measuredPoints.findIndex(m => m.word === res.lemma && m.target === targetKey);
-      const mpItem = { word: res.lemma, target: targetKey, displayed: res.displayed, err: res.err };
-      if (mpIdx === -1) s.currentCargo._measuredPoints.push(mpItem);
-      else s.currentCargo._measuredPoints[mpIdx] = mpItem;
-    }
-    SFX.meterResult(res.displayed);
-    renderMeterDial(res, effLVal, baseLVal);
-    if (isAuto) $('meter-target-label').textContent = '자동(' + targetKey + ')';
-
-    const cls = res.min >= effLVal ? 'over' : (res.max < effLVal ? 'under' : '');
-    const helper = res.min >= effLVal
-      ? '범위 전체가 경계선 이상'
-      : (res.max < effLVal
-          ? '범위 전체가 경계선 미만'
-          : (mode === 'fine'
-              ? '정밀 측정으로도 가려지지 않습니다. 서연에게 물어보거나(저녁), 당신의 판단으로 찍으세요.'
-              : '범위가 경계선에 걸침 (정밀 측정 권장)'));
-    const autoPrefix = isAuto ? ('[' + targetKey + '] ') : '';
-    // (5.4) 두 층 구분 — 세계관 층(빨강)과 시스템 층(회색)을 색·말투로 분리한다.
-    // 원칙: 측정하지 않은 값을 측정값처럼 보여주지 않는다.
-    let layerNote = '';
-    if (res.isControlled) {
-      const termId = (LEX.TERMS[targetKey] && LEX.TERMS[targetKey].id) ? LEX.TERMS[targetKey].id : targetKey;
-      layerNote = '<div class="layer-world">이 낱말은 통제 어휘입니다 (' + escapeHtml(termId) + ')</div>';
-    } else if (!res.inRegistry) {
-      layerNote = '<div class="layer-world">표준 대장에 없는 말입니다</div>';
-    }
-    if (res.estimated) {
-      layerNote += '<div class="layer-sys">측정기가 이 낱말을 모릅니다. 잠정값으로 처리합니다 (추정치)</div>';
-    }
-    $('meter-val-short').textContent = res.displayed + ' ±' + res.err + (res.estimated ? ' (추정치)' : '');
-    $('meter-result').innerHTML = escapeHtml(autoPrefix + helper + (res.senseNote || '')) + layerNote;
-    $('meter-result').className = 'verdict-msg ' + cls;
-
+    renderMeasurementResult(s, res, { mode, isAuto, targetKey, effLVal, baseLVal });
     try {
-      if (!Array.isArray(s.memos)) s.memos = [];
-      const prevIdx = s.memos.findIndex(m => m.day === s.day && m.word === res.lemma && m.target === targetKey);
-      if (prevIdx === -1) {
-        s.memos.unshift({ day: s.day, word: res.lemma, target: targetKey, displayed: res.displayed, err: res.err });
-        if (s.rbTab === 'memo') renderRulebook();
-      } else if (res.err <= s.memos[prevIdx].err) {
-        s.memos[prevIdx] = { day: s.day, word: res.lemma, target: targetKey, displayed: res.displayed, err: res.err };
-        if (s.rbTab === 'memo') renderRulebook();
-      }
+      recordMeasurementMemo(s, res, targetKey);
     } finally {
       s.measuring = false;
       $('btn-measure-fast').disabled = false;

@@ -1604,6 +1604,152 @@ export function renderAttachedInsertsHtml(cargo, s) {
   return html ? '<div class="attached-inserts-wrap">' + html + '</div>' : '';
 }
 
+function completeCipherDecode(ctx, cipherType, successMsg) {
+  revealHiddenLayer(ctx.cargo, ctx.layer, ctx.state, 'CIPHER');
+  recordDecodedCipher(cipherType);
+  toast(successMsg);
+}
+
+function failCipherDecode(warnMsg) {
+  SFX.warn();
+  toast(warnMsg, 'warn');
+}
+
+function bindCipherC01(panel, ctx) {
+  let shiftVal = 0;
+  const valEl = panel.querySelector('[data-shift-val]');
+  const prevEl = panel.querySelector('[data-c01-preview]');
+  panel.querySelectorAll('[data-shift]').forEach(b => {
+    b.addEventListener('click', () => {
+      shiftVal += Number(b.dataset.shift);
+      if (valEl) valEl.textContent = '이동 ' + shiftVal;
+      if (prevEl) prevEl.textContent = shiftChosung(ctx.layer.encoded, shiftVal);
+    });
+  });
+  const okBtn = panel.querySelector('[data-c01-confirm]');
+  if (okBtn) okBtn.addEventListener('click', () => {
+    ctx.chargeFirst();
+    if (shiftChosung(ctx.layer.encoded, shiftVal) === ctx.layer.content) {
+      completeCipherDecode(ctx, 'C01', '자모 암호 해독 완료: ' + ctx.layer.content);
+    } else {
+      failCipherDecode('뜻이 통하지 않습니다. 다이얼을 다시 돌려 보세요.');
+    }
+    ctx.refresh();
+  });
+}
+
+function bindCipherC02(panel, ctx) {
+  panel.querySelectorAll('[data-c02-idx]').forEach(b => {
+    b.addEventListener('click', () => {
+      ctx.chargeFirst();
+      if (validateSpacingChoice(ctx.layer, Number(b.dataset.c02Idx))) {
+        completeCipherDecode(ctx, 'C02', '띄어쓰기 암호 해독 완료!');
+      } else {
+        failCipherDecode('그림의 대상을 기준으로 다시 띄어 읽어 보세요.');
+      }
+      ctx.refresh();
+    });
+  });
+}
+
+function bindCipherC04(panel, ctx) {
+  const picked = new Set();
+  panel.querySelectorAll('[data-c04-widx]').forEach(b => {
+    b.addEventListener('click', () => {
+      const i = Number(b.dataset.c04Widx);
+      if (picked.has(i)) picked.delete(i); else picked.add(i);
+      b.classList.toggle('picked', picked.has(i));
+    });
+  });
+  const autoBtn = panel.querySelector('[data-c04-auto]');
+  if (autoBtn) autoBtn.addEventListener('click', () => {
+    ctx.chargeFirst();
+    const out = extractNthWords(ctx.layer.encoded, ctx.layer.cipher.stride || 3);
+    if (out === ctx.layer.content) completeCipherDecode(ctx, 'C04', '보조 암호 해독: ' + out);
+    ctx.refresh();
+  });
+  const chkBtn = panel.querySelector('[data-c04-check]');
+  if (chkBtn) chkBtn.addEventListener('click', () => {
+    ctx.chargeFirst();
+    const words = String(ctx.layer.encoded || '').trim().split(/\s+/).filter(Boolean);
+    const str = [...picked].sort((a, b) => a - b).map(i => words[i]).join(' ');
+    if (str === ctx.layer.content) {
+      completeCipherDecode(ctx, 'C04', '보조 암호 해독: ' + str);
+    } else {
+      failCipherDecode('세 번째 낱말마다 다시 골라 보세요.');
+    }
+    ctx.refresh();
+  });
+}
+
+function bindCipherC05(panel, ctx) {
+  const picked = new Array((ctx.layer.cipher.lines || []).length).fill('');
+  const outEl = panel.querySelector('[data-c05-out]');
+  panel.querySelectorAll('.typo-char-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      const r = Number(b.dataset.ridx);
+      panel.querySelectorAll('.typo-char-btn[data-ridx="' + r + '"]').forEach(x => x.classList.remove('picked'));
+      b.classList.add('picked');
+      picked[r] = b.dataset.ch;
+      if (outEl) outEl.textContent = '모은 글자: ' + picked.map(c => c || '□').join('');
+    });
+  });
+  const okBtn = panel.querySelector('[data-c05-confirm]');
+  if (okBtn) okBtn.addEventListener('click', () => {
+    ctx.chargeFirst();
+    if (validateTypoPicks(ctx.layer, picked)) {
+      completeCipherDecode(ctx, 'C05', '오타 암호 해독 완료: ' + ctx.layer.content);
+    } else {
+      failCipherDecode('틀린 글자를 다시 확인해 보세요.');
+    }
+    ctx.refresh();
+  });
+}
+
+function bindInputCipher(panel, ctx, cfg) {
+  const inp = panel.querySelector(cfg.inputSel);
+  const autoBtn = panel.querySelector(cfg.autoSel);
+  if (autoBtn) autoBtn.addEventListener('click', () => {
+    if (inp) inp.value = cfg.autoDecode(ctx.layer);
+  });
+  const okBtn = panel.querySelector(cfg.confirmSel);
+  if (okBtn) okBtn.addEventListener('click', () => {
+    ctx.chargeFirst();
+    const val = String((inp && inp.value) || '').trim();
+    if (val === ctx.layer.content) {
+      completeCipherDecode(ctx, cfg.type, cfg.okPrefix + ctx.layer.content);
+    } else {
+      failCipherDecode(cfg.warnMsg);
+    }
+    ctx.refresh();
+  });
+}
+
+const CIPHER_PANEL_BINDERS = {
+  C01: bindCipherC01,
+  C02: bindCipherC02,
+  C04: bindCipherC04,
+  C05: bindCipherC05,
+  C06: (panel, ctx) => bindInputCipher(panel, ctx, {
+    type: 'C06',
+    inputSel: '[data-c06-input]',
+    autoSel: '[data-c06-auto]',
+    confirmSel: '[data-c06-confirm]',
+    autoDecode: layer => decodeBookCipher(BOOK_CIPHER_GUIDE.pages, layer.cipher.refs),
+    okPrefix: '책 암호 해독 완료: ',
+    warnMsg: '안내서 쪽-줄-낱말 번호를 다시 확인해 보세요.'
+  }),
+  C07: (panel, ctx) => bindInputCipher(panel, ctx, {
+    type: 'C07',
+    inputSel: '[data-c07-input]',
+    autoSel: '[data-c07-auto]',
+    confirmSel: '[data-c07-confirm]',
+    autoDecode: layer => decodePunctMorse(layer.encoded),
+    okPrefix: '문장부호 모스 해독 완료: ',
+    warnMsg: '쉼표(점)·마침표(선) 표를 다시 대조해 보세요.'
+  })
+};
+
 export function bindAttachedInserts(containerEl, cargo, { spendGameMinutes, onJudgmentAction, onRefresh } = {}) {
   if (!containerEl || !cargo || !Array.isArray(cargo.hiddenLayers)) return;
   const s = runtime.state;
@@ -1623,159 +1769,22 @@ export function bindAttachedInserts(containerEl, cargo, { spendGameMinutes, onJu
     const layerId = panel.dataset.layerId;
     const layer = cargo.hiddenLayers.find(l => l.id === layerId);
     if (!layer || !layer.cipher || hasRevealedLayer(cargo, layerId, s)) return;
-    const cType = layer.cipher.type;
-
-    const refreshPanel = () => {
-      const wrap = containerEl.querySelector('.attached-inserts-wrap');
-      if (wrap) {
-        wrap.outerHTML = renderAttachedInsertsHtml(cargo, s);
-        bindAttachedInserts(containerEl, cargo, { spendGameMinutes, onJudgmentAction, onRefresh });
+    const binder = CIPHER_PANEL_BINDERS[layer.cipher.type];
+    if (!binder) return;
+    binder(panel, {
+      cargo,
+      layer,
+      state: s,
+      chargeFirst: () => chargeFirstCipher(layerId),
+      refresh: () => {
+        const wrap = containerEl.querySelector('.attached-inserts-wrap');
+        if (wrap) {
+          wrap.outerHTML = renderAttachedInsertsHtml(cargo, s);
+          bindAttachedInserts(containerEl, cargo, { spendGameMinutes, onJudgmentAction, onRefresh });
+        }
+        if (typeof onRefresh === 'function') onRefresh();
       }
-      if (typeof onRefresh === 'function') onRefresh();
-    };
-
-    if (cType === 'C01') {
-      let shiftVal = 0;
-      const valEl = panel.querySelector('[data-shift-val]');
-      const prevEl = panel.querySelector('[data-c01-preview]');
-      panel.querySelectorAll('[data-shift]').forEach(b => {
-        b.addEventListener('click', () => {
-          shiftVal += Number(b.dataset.shift);
-          if (valEl) valEl.textContent = '이동 ' + shiftVal;
-          if (prevEl) prevEl.textContent = shiftChosung(layer.encoded, shiftVal);
-        });
-      });
-      const okBtn = panel.querySelector('[data-c01-confirm]');
-      if (okBtn) okBtn.addEventListener('click', () => {
-        chargeFirstCipher(layerId);
-        const decoded = shiftChosung(layer.encoded, shiftVal);
-        if (decoded === layer.content) {
-          revealHiddenLayer(cargo, layer, s, 'CIPHER');
-          recordDecodedCipher('C01');
-          toast('자모 암호 해독 완료: ' + layer.content);
-        } else {
-          SFX.warn();
-          toast('뜻이 통하지 않습니다. 다이얼을 다시 돌려 보세요.', 'warn');
-        }
-        refreshPanel();
-      });
-    } else if (cType === 'C02') {
-      panel.querySelectorAll('[data-c02-idx]').forEach(b => {
-        b.addEventListener('click', () => {
-          chargeFirstCipher(layerId);
-          if (validateSpacingChoice(layer, Number(b.dataset.c02Idx))) {
-            revealHiddenLayer(cargo, layer, s, 'CIPHER');
-            recordDecodedCipher('C02');
-            toast('띄어쓰기 암호 해독 완료!');
-          } else {
-            SFX.warn();
-            toast('그림의 대상을 기준으로 다시 띄어 읽어 보세요.', 'warn');
-          }
-          refreshPanel();
-        });
-      });
-    } else if (cType === 'C04') {
-      const picked = new Set();
-      panel.querySelectorAll('[data-c04-widx]').forEach(b => {
-        b.addEventListener('click', () => {
-          const i = Number(b.dataset.c04Widx);
-          if (picked.has(i)) picked.delete(i); else picked.add(i);
-          b.classList.toggle('picked', picked.has(i));
-        });
-      });
-      const autoBtn = panel.querySelector('[data-c04-auto]');
-      if (autoBtn) autoBtn.addEventListener('click', () => {
-        chargeFirstCipher(layerId);
-        const out = extractNthWords(layer.encoded, layer.cipher.stride || 3);
-        if (out === layer.content) {
-          revealHiddenLayer(cargo, layer, s, 'CIPHER');
-          recordDecodedCipher('C04');
-          toast('보조 암호 해독: ' + out);
-        }
-        refreshPanel();
-      });
-      const chkBtn = panel.querySelector('[data-c04-check]');
-      if (chkBtn) chkBtn.addEventListener('click', () => {
-        chargeFirstCipher(layerId);
-        const words = String(layer.encoded || '').trim().split(/\s+/).filter(Boolean);
-        const str = [...picked].sort((a, b) => a - b).map(i => words[i]).join(' ');
-        if (str === layer.content) {
-          revealHiddenLayer(cargo, layer, s, 'CIPHER');
-          recordDecodedCipher('C04');
-          toast('보조 암호 해독: ' + str);
-        } else {
-          SFX.warn();
-          toast('세 번째 낱말마다 다시 골라 보세요.', 'warn');
-        }
-        refreshPanel();
-      });
-    } else if (cType === 'C05') {
-      const picked = new Array((layer.cipher.lines || []).length).fill('');
-      const outEl = panel.querySelector('[data-c05-out]');
-      panel.querySelectorAll('.typo-char-btn').forEach(b => {
-        b.addEventListener('click', () => {
-          const r = Number(b.dataset.ridx);
-          panel.querySelectorAll('.typo-char-btn[data-ridx="' + r + '"]').forEach(x => x.classList.remove('picked'));
-          b.classList.add('picked');
-          picked[r] = b.dataset.ch;
-          if (outEl) outEl.textContent = '모은 글자: ' + picked.map(c => c || '□').join('');
-        });
-      });
-      const okBtn = panel.querySelector('[data-c05-confirm]');
-      if (okBtn) okBtn.addEventListener('click', () => {
-        chargeFirstCipher(layerId);
-        if (validateTypoPicks(layer, picked)) {
-          revealHiddenLayer(cargo, layer, s, 'CIPHER');
-          recordDecodedCipher('C05');
-          toast('오타 암호 해독 완료: ' + layer.content);
-        } else {
-          SFX.warn();
-          toast('틀린 글자를 다시 확인해 보세요.', 'warn');
-        }
-        refreshPanel();
-      });
-    } else if (cType === 'C06') {
-      const inp = panel.querySelector('[data-c06-input]');
-      const autoBtn = panel.querySelector('[data-c06-auto]');
-      if (autoBtn) autoBtn.addEventListener('click', () => {
-        const out = decodeBookCipher(BOOK_CIPHER_GUIDE.pages, layer.cipher.refs);
-        if (inp) inp.value = out;
-      });
-      const okBtn = panel.querySelector('[data-c06-confirm]');
-      if (okBtn) okBtn.addEventListener('click', () => {
-        chargeFirstCipher(layerId);
-        const val = String((inp && inp.value) || '').trim();
-        if (val === layer.content) {
-          revealHiddenLayer(cargo, layer, s, 'CIPHER');
-          recordDecodedCipher('C06');
-          toast('책 암호 해독 완료: ' + layer.content);
-        } else {
-          SFX.warn();
-          toast('안내서 쪽-줄-낱말 번호를 다시 확인해 보세요.', 'warn');
-        }
-        refreshPanel();
-      });
-    } else if (cType === 'C07') {
-      const inp = panel.querySelector('[data-c07-input]');
-      const autoBtn = panel.querySelector('[data-c07-auto]');
-      if (autoBtn) autoBtn.addEventListener('click', () => {
-        if (inp) inp.value = decodePunctMorse(layer.encoded);
-      });
-      const okBtn = panel.querySelector('[data-c07-confirm]');
-      if (okBtn) okBtn.addEventListener('click', () => {
-        chargeFirstCipher(layerId);
-        const val = String((inp && inp.value) || '').trim();
-        if (val === layer.content) {
-          revealHiddenLayer(cargo, layer, s, 'CIPHER');
-          recordDecodedCipher('C07');
-          toast('문장부호 모스 해독 완료: ' + layer.content);
-        } else {
-          SFX.warn();
-          toast('쉼표(점)·마침표(선) 표를 다시 대조해 보세요.', 'warn');
-        }
-        refreshPanel();
-      });
-    }
+    });
   });
 }
 
