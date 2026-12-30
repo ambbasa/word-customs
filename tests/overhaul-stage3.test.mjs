@@ -502,27 +502,38 @@ test('en-US LocaleAdapter exposes working NLP & masking methods alongside ko-KR'
   assert.ok(Array.isArray(en.senseTerms.free) && en.senseTerms.free.includes('no-cost'));
 });
 
-test('Day 1 English pilot pack matches D01.json structure 1-to-1 and CI workflow is configured', () => {
-  const koD1 = JSON.parse(fs.readFileSync(path.join(root, 'stages/days/D01.json'), 'utf8'));
-  const enD1 = JSON.parse(fs.readFileSync(path.join(root, 'stages/days-en/D01.json'), 'utf8'));
-  assert.equal(enD1.day, koD1.day);
-  assert.equal(enD1.shiftEnd, koD1.shiftEnd);
-  assert.equal(enD1.queueCount, koD1.queueCount);
-  assert.equal(enD1.cargos.length, koD1.cargos.length);
-  for (let i = 0; i < koD1.cargos.length; i++) {
-    const kc = koD1.cargos[i];
-    const ec = enD1.cargos[i];
-    assert.equal(ec.id, kc.id);
-    assert.deepEqual(ec.verdict, kc.verdict);
-    assert.deepEqual(ec.expect, kc.expect);
-    assert.deepEqual(ec.stats, kc.stats);
-    assert.deepEqual(ec.setFlags || null, kc.setFlags || null);
-    for (const v of ec.violations || []) {
-      assert.ok(ec.body.includes(v.word), `Violation word "${v.word}" missing from body of ${ec.id}`);
+test('English pilot packs (D01~D02) match ko-KR structure 1-to-1 and CI/Desktop workflows are configured', () => {
+  for (const fn of ['D01.json', 'D02.json']) {
+    const koDay = JSON.parse(fs.readFileSync(path.join(root, 'stages/days', fn), 'utf8'));
+    const enDay = JSON.parse(fs.readFileSync(path.join(root, 'stages/days-en', fn), 'utf8'));
+    assert.equal(enDay.day, koDay.day, `${fn} day mismatch`);
+    assert.equal(enDay.shiftEnd, koDay.shiftEnd, `${fn} shiftEnd mismatch`);
+    assert.equal(enDay.queueCount, koDay.queueCount, `${fn} queueCount mismatch`);
+    assert.deepEqual(enDay.toolsUnlocked || [], koDay.toolsUnlocked || [], `${fn} toolsUnlocked mismatch`);
+    assert.equal(enDay.cargos.length, koDay.cargos.length, `${fn} cargo count mismatch`);
+    for (let i = 0; i < koDay.cargos.length; i++) {
+      const kc = koDay.cargos[i];
+      const ec = enDay.cargos[i];
+      assert.equal(ec.id, kc.id);
+      assert.deepEqual(ec.verdict, kc.verdict);
+      assert.deepEqual(ec.expect, kc.expect);
+      assert.deepEqual(ec.stats, kc.stats);
+      assert.deepEqual(ec.setFlags || null, kc.setFlags || null);
+      assert.equal((ec.hiddenLayers || []).length, (kc.hiddenLayers || []).length);
+      assert.equal((ec.toolTriggers || []).length, (kc.toolTriggers || []).length);
+      for (let h = 0; h < (kc.hiddenLayers || []).length; h++) {
+        assert.equal(ec.hiddenLayers[h].id, kc.hiddenLayers[h].id);
+        assert.deepEqual(ec.hiddenLayers[h].onRevealFlags || {}, kc.hiddenLayers[h].onRevealFlags || {});
+      }
+      for (const v of ec.violations || []) {
+        assert.ok(ec.body.includes(v.word), `Violation word "${v.word}" missing from body of ${ec.id}`);
+      }
     }
   }
   const ciYml = fs.readFileSync(path.join(root, '.github/workflows/ci.yml'), 'utf8');
   assert.ok(ciYml.includes('npm test') && ciYml.includes('npm run sim:balance'), 'CI workflow must run npm test and sim:balance');
+  const relYml = fs.readFileSync(path.join(root, '.github/workflows/desktop-release.yml'), 'utf8');
+  assert.ok(relYml.includes('dist:linux') && relYml.includes('dist:win') && relYml.includes('dist:mac'), 'Desktop release workflow must target linux/win/mac');
 });
 
 console.log(`\nALL ${passed} STAGE 3 OVERHAUL TESTS PASSED!`);

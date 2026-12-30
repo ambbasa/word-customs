@@ -97,7 +97,8 @@ async function bootStages() {
   };
   setLoading(true);
   try {
-    const [buildSrc, lexSrc, engSrc, adpSrc, koSrc, enSrc, uiStringsSrc, enD01Obj, lateChecksObj, ...dayResponses] = await Promise.all([
+    const EN_PILOT_DAYS = [1, 2];
+    const [buildSrc, lexSrc, engSrc, adpSrc, koSrc, enSrc, uiStringsSrc, enPilotList, lateChecksObj, ...dayResponses] = await Promise.all([
       fetch('stages/tools/build-data.js').then(r => { if (!r.ok) throw new Error('build-data'); return r.text(); }),
       fetch('stages/tools/lexicon.js').then(r => { if (!r.ok) throw new Error('lexicon.js'); return r.text(); }),
       fetch('stages/tools/engine.js').then(r => { if (!r.ok) throw new Error('engine.js'); return r.text(); }),
@@ -105,7 +106,11 @@ async function bootStages() {
       fetch('stages/locales/ko-KR.js').then(r => { if (!r.ok) throw new Error('ko-KR.js'); return r.text(); }),
       fetch('stages/locales/en-US.js').then(r => { if (!r.ok) throw new Error('en-US.js'); return r.text(); }),
       fetch('stages/locales/ui-strings.js').then(r => (r.ok ? r.text() : '')).catch(() => ''),
-      fetch('stages/days-en/D01.json').then(r => (r.ok ? r.json() : null)).catch(() => null),
+      Promise.all(EN_PILOT_DAYS.map(d =>
+        fetch('stages/days-en/D' + String(d).padStart(2, '0') + '.json')
+          .then(r => (r.ok ? r.json() : null))
+          .catch(() => null)
+      )),
       fetch('stages/late-checks.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})),
       ...Array.from({ length: 30 }, (_, i) => {
         const fn = 'stages/days/D' + String(i + 1).padStart(2, '0') + '.json';
@@ -125,7 +130,7 @@ async function bootStages() {
       runtime.DAYS_DATA_KO[i + 1] = dObj;
       runtime.DAYS_DATA[i + 1] = dObj;
     });
-    if (enD01Obj) runtime.DAYS_DATA_EN[1] = enD01Obj;
+    enPilotList.forEach((dObj, idx) => { if (dObj) runtime.DAYS_DATA_EN[EN_PILOT_DAYS[idx]] = dObj; });
     syncLocaleStageData(runtime.state.settings.locale || 'ko-KR');
     setAchievementToast(toast);
     if (typeof window !== 'undefined' && window.wordCustomsSteam) {

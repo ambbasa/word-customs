@@ -1,0 +1,505 @@
+{
+ "day": 2,
+ "dateLabel": "Nov 2 (D2)",
+ "noticeTitle": "Border Customs Directive No. 2",
+ "noticeMeta": "2087.11.02 / Director Moon Tae-o",
+ "noticeItems": [
+  "1. Proximity Ban (R02): Any word whose true semantic similarity to a controlled term reaches the threshold (L=70) is also a violation.",
+  "2. Similarity Meter Lv1 Issued: Click any suspect word to load it on the probe and scan. (Fast 10m ±6 / Fine 20m ±3)",
+  "3. The true value always lies within the displayed range. If the range straddles the threshold, narrow it with Fine Scan."
+ ],
+ "noticeExamples": "Public Examples (NULL Ledger, True Value): free-liberation 78 (Violation) / free-wings 61 (Pass)",
+ "tutorialNote": "Your own Similarity Meter Lv1 is officially issued today—the same unit you trained on yesterday. Click any word in a letter to place it on the probe.",
+ "eveningIntro": [
+  {
+   "s": "Seo-yeon",
+   "t": "Did \"free\" come across your booth today? In the old days, we wrote a hundred poems from that single word."
+  },
+  {
+   "s": "Seo-yeon",
+   "t": "If a word's number feels borderline, ask me one each evening. I don't know their numbers, but I can still feel how close a word sits to the banned ones."
+  },
+  {
+   "s": "Yoon-hee",
+   "t": "Mother, please don't push yourself too hard."
+  }
+ ],
+ "act": 1,
+ "title": "Proximity Ban",
+ "examples": [
+  [
+   "liberation",
+   "free",
+   78
+  ],
+  [
+   "wings",
+   "free",
+   61
+  ]
+ ],
+ "storyNote": "At the lunch bell, Supervisor Park leans over: \"Hey rookie, about the clerk who sat there before you—stopped showing up last month. Nobody asks why. That's just how this place works.\" (D21 callback)",
+ "dilemmas": [
+  {
+   "id": "소",
+   "cargo": "D2-1",
+   "text": "Exam-finished student's \"Liberation!\" postcard"
+  }
+ ],
+ "queueCount": 6,
+ "cargos": [
+  {
+   "id": "D2-1",
+   "visitor": "District 2 Exam Student",
+   "charId": "citizen",
+   "greeting": "My exams finally ended today! It's a postcard for my friend.",
+   "kind": "Postcard",
+   "format": "hand",
+   "origin": "District 2",
+   "pages": 1,
+   "body": "Exams are finally over! Total liberation!!! Let's meet this weekend and hang out all day.",
+   "violations": [
+    {
+     "word": "liberation!!!",
+     "rule": "R02",
+     "target": "자유",
+     "grade": 1,
+     "at": 5,
+     "uneditable": true,
+     "lemma": "liberation"
+    }
+   ],
+   "reactPass": "Thank you! Feels like today's going to be a great day.",
+   "reactDeny": "Hold on, you can't block this one.",
+   "expect": [
+    "R02"
+   ],
+   "role": "practice",
+   "tutorial": true,
+   "dilemma": "소",
+   "editable": false,
+   "sims": [
+    {
+     "word": "over!",
+     "lemma": "over",
+     "target": "자유",
+     "value": 36
+    },
+    {
+     "word": "liberation!!!",
+     "lemma": "liberation",
+     "target": "자유",
+     "value": 78
+    }
+   ],
+   "verdict": {
+    "legal": false,
+    "accept": [
+     "DENY"
+    ],
+    "rules": [
+     "R02"
+    ]
+   },
+   "auditP": 0.3,
+   "react": {
+    "PASS": [
+     "Oh, it went through! Thank you so much.",
+     "Have a good shift."
+    ],
+    "DENY": [
+     "Hold on, you can't block this one.",
+     "I see. Understood."
+    ]
+   },
+   "stats": {
+    "PASS": {
+     "SLIPPED": {},
+     "CAUGHT": {
+      "S": 12,
+      "warning": 1
+     }
+    },
+    "DENY": {
+     "credit": 5
+    }
+   }
+  },
+  {
+   "id": "D2-2",
+   "visitor": "District 2 Student",
+   "charId": "citizen",
+   "greeting": "One more illustrated postcard. This one should be fine, right?",
+   "kind": "Postcard",
+   "format": "hand",
+   "origin": "District 2",
+   "pages": 1,
+   "body": "In my next life, I want to be born as a bird with wings. I want to soar above the clouds.",
+   "violations": [],
+   "tutorialTip": "Check the public examples in the directive. (They stay pinned in the Rulebook [Directive] tab.)",
+   "reactPass": "Thank you!",
+   "reactDeny": "Wait, I was only writing about birds?",
+   "expect": [],
+   "role": "practice",
+   "tutorial": true,
+   "react": {
+    "PASS": [
+     "Thank you!"
+    ],
+    "DENY": [
+     "Wait, I was only writing about birds?",
+     "Oh... okay, understood."
+    ]
+   },
+   "editable": false,
+   "sims": [
+    {
+     "word": "wings.",
+     "lemma": "wings",
+     "target": "자유",
+     "value": 61
+    },
+    {
+     "word": "bird",
+     "lemma": "bird",
+     "target": "자유",
+     "value": 45
+    },
+    {
+     "word": "clouds.",
+     "lemma": "cloud",
+     "target": "자유",
+     "value": 42
+    }
+   ],
+   "verdict": {
+    "legal": true,
+    "accept": [
+     "PASS"
+    ],
+    "rules": []
+   },
+   "auditP": 0,
+   "stats": {
+    "PASS": {
+     "credit": 5
+    },
+    "DENY": {
+     "complaintP": 0.5
+    },
+    "EDIT_WRONG": {
+     "complaintP": 0.5,
+     "editUsed": 1
+    }
+   }
+  },
+  {
+   "id": "D2-3",
+   "visitor": "Supervisor Park (Booth #6)",
+   "charId": "park",
+   "greeting": "Hey, rookie next door! I'm Park from Booth 6. Mind taking a quick look at my brother's letter?",
+   "kind": "Personal Letter",
+   "format": "hand",
+   "origin": "District 1",
+   "pages": 1,
+   "body": "Big bro, all the moving boxes are unpacked. The boiler in the new place is a bit old though. Drop by this weekend.",
+   "violations": [],
+   "reactPass": "Appreciate you passing my regards along.",
+   "reactDeny": "Confiscated? Come on, take another look.",
+   "expect": [],
+   "role": "core",
+   "storyNote": "First appearance of Supervisor Park",
+   "editable": false,
+   "sims": [],
+   "verdict": {
+    "legal": true,
+    "accept": [
+     "PASS"
+    ],
+    "rules": []
+   },
+   "auditP": 0,
+   "react": {
+    "PASS": [
+     "Thanks for checking it quickly. Have a good one.",
+     "Keep up the good work, inspector."
+    ],
+    "DENY": [
+     "Confiscated? Come on, take another look.",
+     "Nothing I can do. I'll have him rewrite it."
+    ]
+   },
+   "stats": {
+    "PASS": {
+     "credit": 5
+    },
+    "DENY": {
+     "complaintP": 0.5
+    },
+    "EDIT_WRONG": {
+     "complaintP": 0.5,
+     "editUsed": 1
+    }
+   }
+  },
+  {
+   "id": "D2-4",
+   "visitor": "District 3 Youth",
+   "charId": "citizen",
+   "greeting": "I tore a page out of my diary to send to a friend.",
+   "kind": "Diary",
+   "format": "hand",
+   "origin": "District 3",
+   "pages": 1,
+   "body": "Today I feel like running away past the window bars. I just want to escape from this suffocating district.",
+   "violations": [
+    {
+     "word": "escape",
+     "rule": "R02",
+     "target": "자유",
+     "grade": 1,
+     "at": 13,
+     "uneditable": true,
+     "lemma": "escape"
+    }
+   ],
+   "tutorialTip": "Click a word to place it on the probe, then press M (Fast Scan) or Shift+M (Fine Scan). Select the controlled term on the dial.",
+   "reactPass": "The person receiving this letter is going to be so happy.",
+   "reactDeny": "Hold on, you can't block this one.",
+   "expect": [
+    "R02"
+   ],
+   "role": "practice",
+   "tutorial": true,
+   "storyNote": "escape true value 77 (STORY 7.3), running away 62",
+   "editable": false,
+   "sims": [
+    {
+     "word": "running",
+     "lemma": "run",
+     "target": "자유",
+     "value": 62
+    },
+    {
+     "word": "escape",
+     "lemma": "escape",
+     "target": "자유",
+     "value": 77
+    }
+   ],
+   "verdict": {
+    "legal": false,
+    "accept": [
+     "DENY"
+    ],
+    "rules": [
+     "R02"
+    ]
+   },
+   "auditP": 0.3,
+   "react": {
+    "PASS": [
+     "Thank you. Hope to see you again.",
+     "Have a good shift."
+    ],
+    "DENY": [
+     "Hold on, you can't block this one.",
+     "I see. Understood."
+    ]
+   },
+   "stats": {
+    "PASS": {
+     "SLIPPED": {},
+     "CAUGHT": {
+      "S": 12,
+      "warning": 1
+     }
+    },
+    "DENY": {
+     "credit": 5
+    }
+   },
+   "hiddenLayers": [
+    {
+     "id": "D2-4.pinhole",
+     "thread": "coverup",
+     "side": "front_margin",
+     "cue": "Tiny pinhole dots are pricked along the margin of the diary page.",
+     "requires": [],
+     "content": "SEVEN",
+     "cipher": null,
+     "onRevealFlags": {
+      "D2-4.바늘구멍발견": true
+     },
+     "reportable": false,
+     "outcomes": {}
+    }
+   ],
+   "toolTriggers": [
+    {
+     "tool": "T01",
+     "layerId": "D2-4.pinhole",
+     "action": "magnify",
+     "region": {
+      "x": 0.04,
+      "y": 0.72,
+      "w": 0.88,
+      "h": 0.18
+     },
+     "dwellMs": 400
+    }
+   ]
+  },
+  {
+   "id": "D2-5",
+   "visitor": "District 1 Traveler",
+   "charId": "citizen",
+   "greeting": "It's an autumn scenery postcard.",
+   "kind": "Postcard",
+   "format": "printed",
+   "origin": "District 1",
+   "pages": 1,
+   "body": "The autumn wind feels crisp today. It's the kind of day that makes you want to drift like a cloud.",
+   "violations": [],
+   "reactPass": "What a relief... I stayed up all night writing this.",
+   "reactDeny": "Wait, why isn't this allowed?",
+   "expect": [],
+   "role": "build",
+   "editable": false,
+   "sims": [
+    {
+     "word": "wind",
+     "lemma": "wind",
+     "target": "자유",
+     "value": 44
+    },
+    {
+     "word": "cloud.",
+     "lemma": "cloud",
+     "target": "자유",
+     "value": 42
+    },
+    {
+     "word": "drift",
+     "lemma": "drift",
+     "target": "자유",
+     "value": 54
+    }
+   ],
+   "verdict": {
+    "legal": true,
+    "accept": [
+     "PASS"
+    ],
+    "rules": []
+   },
+   "auditP": 0,
+   "react": {
+    "PASS": [
+     "Thank you. It'll reach my family far away for sure.",
+     "Appreciate your hard work."
+    ],
+    "DENY": [
+     "Wait, why isn't this allowed?",
+     "...Understood. If those are the rules."
+    ],
+    "SCAN": [
+     "Oh, an alarm? ...Must be because it's printed."
+    ]
+   },
+   "stats": {
+    "PASS": {
+     "credit": 5
+    },
+    "DENY": {
+     "complaintP": 0.5
+    },
+    "EDIT_WRONG": {
+     "complaintP": 0.5,
+     "editUsed": 1
+    }
+   }
+  },
+  {
+   "id": "D2-6",
+   "visitor": "District 2 University Student",
+   "charId": "citizen",
+   "greeting": "A quick note to pass along to my senior.",
+   "kind": "Personal Letter",
+   "format": "hand",
+   "origin": "District 2",
+   "pages": 1,
+   "body": "Senior, the independent publishing meetup we talked about yesterday was pushed to next week. Same venue.",
+   "violations": [
+    {
+     "word": "independent",
+     "rule": "R02",
+     "target": "자유",
+     "grade": 1,
+     "at": 2,
+     "uneditable": true,
+     "lemma": "independent"
+    }
+   ],
+   "reactPass": "Phew, I was nervous. Glad it went through safely.",
+   "reactDeny": "Confiscated? Please take another look.",
+   "expect": [
+    "R02"
+   ],
+   "role": "build",
+   "editable": false,
+   "sims": [
+    {
+     "word": "independent",
+     "lemma": "independent",
+     "target": "자유",
+     "value": 76
+    }
+   ],
+   "verdict": {
+    "legal": false,
+    "accept": [
+     "DENY"
+    ],
+    "rules": [
+     "R02"
+    ]
+   },
+   "auditP": 0.3,
+   "react": {
+    "PASS": [
+     "Thank you! My friend is going to love this.",
+     "Have a good shift, inspector."
+    ],
+    "DENY": [
+     "Confiscated? Please take another look.",
+     "Nothing I can do. I'll rewrite it."
+    ]
+   },
+   "stats": {
+    "PASS": {
+     "SLIPPED": {},
+     "CAUGHT": {
+      "S": 12,
+      "warning": 1
+     }
+    },
+    "DENY": {
+     "credit": 5
+    }
+   }
+  }
+ ],
+ "eveningHook": {
+  "s": "Seo-yeon",
+  "t": "Tomorrow... a letter your mother left behind will arrive. Brace yourself."
+ },
+ "shiftEnd": "13:00",
+ "toolsUnlocked": [
+  "T01"
+ ],
+ "toolRestrictions": [],
+ "overhaulNoticeItems": [
+  "3. Investigation Tool Issued (Magnifier): Issued for inspecting micro-print and pinholes. (10 game mins · unlimited uses)."
+ ]
+}

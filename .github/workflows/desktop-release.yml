@@ -1,0 +1,83 @@
+name: Desktop Release Build (Electron / Steam)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      skip_fonts:
+        description: 'Skip downloading OFL fonts during build'
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository (full history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run full verification test suite
+        run: npm test
+
+      - name: Run 30-day balance simulation
+        run: npm run sim:balance
+
+  build-desktop:
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux
+            script: dist:linux
+          - os: windows-latest
+            platform: win
+            script: dist:win
+          - os: macos-latest
+            platform: mac
+            script: dist:mac
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Fetch offline OFL Korean fonts (optional)
+        if: ${{ !inputs.skip_fonts }}
+        continue-on-error: true
+        run: node scripts/fetch-fonts.mjs
+
+      - name: Install desktop wrapper dependencies
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+
+      - name: Build Electron package (${{ matrix.platform }})
+        working-directory: desktop
+        run: npm run ${{ matrix.script }}
+
+      - name: Upload desktop build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: word-customs-${{ matrix.platform }}
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.dmg
+            desktop/dist/*.AppImage
+            desktop/dist/*.zip
+          if-no-files-found: warn
+          retention-days: 14
