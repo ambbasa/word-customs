@@ -25,7 +25,7 @@ import {
   renderRulebook,
   renderTitleProgress,
   confirmModal
-, openGuideIndexModal, resetAllGuides, triggerFirstTimeGuide, initModalFocusAndEsc, closeTopmostOverlay } from './ui-hud.js';
+, openGuideIndexModal, resetAllGuides, triggerFirstTimeGuide, initModalFocusAndEsc, closeTopmostOverlay, toggleRulebookDetail } from './ui-hud.js';
 import { isUvArmed, getActiveTool, disarmActiveTool, disarmUvTool } from './inspection.js';
 import { shouldSuppressStampClick } from './desk-interaction.js';
 import { openAchievementsModal, getUnlockedAchievementCount, setAchievementToast, registerAchievementBackend } from './achievements.js';
@@ -444,8 +444,9 @@ function bindWorkEvents() {
   $('btn-mobile-rb').addEventListener('click', () => $('rulebook-col').classList.toggle('mobile-open'));
   $('btn-rb-close').addEventListener('click', () => $('rulebook-col').classList.remove('mobile-open'));
   $('btn-mobile-meter').addEventListener('click', () => $('meter-row').classList.toggle('mobile-open'));
+  if ($('btn-rb-binder-toggle')) $('btn-rb-binder-toggle').addEventListener('click', () => toggleRulebookDetail());
   document.querySelectorAll('.rb-tab').forEach(b => {
-    b.addEventListener('click', () => { runtime.state.rbTab = b.dataset.tab; renderRulebook(); });
+    b.addEventListener('click', () => { runtime.state.rbDetailOpen = true; runtime.state.rbTab = b.dataset.tab; renderRulebook(); });
   });
 }
 
@@ -621,6 +622,9 @@ function bindKeyboardShortcuts() {
     const modalOpen = ['modal-deny', 'modal-dict', 'modal-revision', 'modal-settings', 'modal-timeline', 'modal-dilemma', 'modal-cutscene', 'modal-confirm']
       .some(id => $(id) && $(id).classList.contains('active'));
 
+    if ((e.key === 'r' || e.key === 'R') && !modalOpen && !['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target && e.target.tagName) || '') && $('screen-work') && $('screen-work').classList.contains('active')) {
+      toggleRulebookDetail(); return;
+    }
     if (e.key === 'Escape') {
       if (closeTopmostOverlay()) { e.preventDefault(); return; }
       const s = runtime.state;

@@ -659,4 +659,22 @@ test('Full Asset Diegetic Booth #7 UI overhaul: all 22 WebP assets exist and are
   assert.ok(css.includes('assets/ui/booth_stage.webp') && css.includes('assets/ui/pinboard.webp') && css.includes('assets/ui/meter_body.webp'));
 });
 
+test('Pinboard Today Summary Board default & Leather Rulebook Binder toggle ([R])', async () => {
+  const { toggleRulebookDetail } = await import(path.join(root, 'js/ui-hud.js'));
+  const { runtime } = await import(path.join(root, 'js/state.js'));
+  assert.equal(typeof toggleRulebookDetail, 'function');
+  runtime.state.rbDetailOpen = false;
+  assert.equal(toggleRulebookDetail(true), true);
+  assert.equal(toggleRulebookDetail(false), false);
+
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.ok(html.split('\n').length < 500, 'index.html must stay < 500 lines');
+  assert.ok(html.includes('id="btn-rb-binder-toggle"') && html.includes('assets/ui/rulebook_binder.webp'));
+
+  const hud = fs.readFileSync(path.join(root, 'js/ui-hud.js'), 'utf8');
+  assert.ok(hud.includes('renderRulebookSummaryBoard') && hud.includes('pinboard-cards'));
+  const main = fs.readFileSync(path.join(root, 'js/main.js'), 'utf8');
+  assert.ok(main.includes('toggleRulebookDetail'));
+});
+
 console.log(`\nALL ${passed} STAGE 3 OVERHAUL TESTS PASSED!`);

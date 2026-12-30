@@ -789,11 +789,84 @@ export function renderAlignmentDashboard(containerId) {
   ).join('');
 }
 
+export function toggleRulebookDetail(forceState = null) {
+  const s = runtime.state;
+  s.rbDetailOpen = forceState === null ? !s.rbDetailOpen : !!forceState;
+  renderRulebook();
+  return s.rbDetailOpen;
+}
+
+function renderRulebookSummaryBoard(ph) {
+  const { ENGINE, LEX, DAYS_DATA, state: s } = runtime;
+  const d = DAYS_DATA[s.day] || {};
+
+  // 1) 오늘의 통제어 & 경계선 (NEW 상단)
+  const terms = [...getActiveTermsList()].sort((a, b) => {
+    const aN = (LEX.TERMS[a] && LEX.TERMS[a].startDay === s.day) ? 1 : 0;
+    const bN = (LEX.TERMS[b] && LEX.TERMS[b].startDay === s.day) ? 1 : 0;
+    return bN - aN;
+  });
+  const termChips = terms.map(t => {
+    const info = LEX.TERMS[t];
+    const isNew = info.startDay === s.day;
+    const bL = LEX.baseL(t, s.day, ph);
+    return '<span class="pin-chip' + (isNew ? ' is-new' : '') + '">' + (isNew ? '<b>NEW</b> ' : '') + escapeHtml(t) + ' <em>L' + bL + '</em></span>';
+  }).join('');
+  const zoneNote = (s.day >= 7 && s.day <= 19) ? '<div class="pin-sub">※ 제3구역 발신: 감정어 제외 경계선 -10</div>' : '';
+
+  // 2) 오늘의 핵심 규칙 · 개정 (최대 4개 요약, NEW 최우선)
+  const activeRules = RULES_META
+    .filter(r => ENGINE.RULE_DAY[r.id] <= s.day)
+    .sort((a, b) => {
+      const aNew = ENGINE.RULE_DAY[a.id] === s.day ? 1 : 0;
+      const bNew = ENGINE.RULE_DAY[b.id] === s.day ? 1 : 0;
+      if (bNew !== aNew) return bNew - aNew;
+      return ENGINE.RULE_DAY[b.id] - ENGINE.RULE_DAY[a.id];
+    });
+  const topRules = activeRules.slice(0, 4).map(r => {
+    const isNew = ENGINE.RULE_DAY[r.id] === s.day;
+    return '<div class="pin-rule-row' + (isNew ? ' is-new' : '') + '">'
+      + (isNew ? '<span class="rb-new-tag">NEW</span>' : '')
+      + '<strong>' + r.id + '</strong> ' + escapeHtml(r.name)
+      + '</div>';
+  }).join('');
+  const revHtml = (d.revision && s.revisionArrived)
+    ? '<div class="rb-sub rb-rev-block"><span class="rb-rev-tag">개정</span> [' + escapeHtml(d.revision.at || '') + '] ' + escapeHtml((d.revision.items || []).join(' ')) + '</div>'
+    : '';
+
+  // 3) 공문 공개 예시 (무료 참값)
+  const exHtml = d.noticeExamples
+    ? '<div class="pin-example-text">' + escapeHtml(d.noticeExamples) + '</div>'
+    : '<div class="pin-sub">오늘 별도 공개 예시 없음</div>';
+
+  return '<div class="pinboard-cards">'
+    + '<div class="rb-card pin-card"><div class="rb-card-head"><span>📌 ① 오늘의 통제어</span><span class="rb-sub">D' + s.day + '</span></div><div class="pin-chip-wrap">' + (termChips || '<span class="pin-sub">없음</span>') + '</div>' + zoneNote + '</div>'
+    + '<div class="rb-card pin-card"><div class="rb-card-head"><span>📌 ② 핵심 규칙 · 개정</span><span class="rb-sub">상위 ' + Math.min(4, activeRules.length) + '/' + activeRules.length + '</span></div>' + revHtml + '<div class="pin-rule-list">' + topRules + '</div></div>'
+    + '<div class="rb-card pin-card pin-card-ex"><div class="rb-card-head"><span>📌 ③ 공문 공개 예시</span><span class="rb-sub">무료 참값</span></div>' + exHtml + '</div>'
+    + '</div>';
+}
+
 export function renderRulebook() {
   const { ENGINE, DAYS_DATA, state: s } = runtime;
   const box = $('rb-content');
+  if (!box) return;
   const tab = s.rbTab;
   const ph = currentPhase();
+  const col = $('rulebook-col');
+  const tabsBar = $('rb-tabs-bar');
+  const btnLabel = $('rb-binder-btn-label');
+  const isDetail = !!s.rbDetailOpen;
+
+  if (col) col.classList.toggle('pinboard-mode', !isDetail);
+  if (col) col.classList.toggle('detail-mode', isDetail);
+  if (tabsBar) tabsBar.style.display = isDetail ? 'flex' : 'none';
+  if (btnLabel) btnLabel.textContent = isDetail ? '요약 보드로 [R]' : '상세 규칙집 [R]';
+
+  if (!isDetail) {
+    box.innerHTML = renderRulebookSummaryBoard(ph);
+    return;
+  }
+
   document.querySelectorAll('.rb-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
 
   if (tab === 'terms') {

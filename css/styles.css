@@ -4337,3 +4337,122 @@ a:focus-visible,
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75) !important;
   backdrop-filter: blur(4px);
 }
+
+/* ==========================================================================
+   Pinboard Today Summary Board & Leather Rulebook Binder Toggle
+   ========================================================================== */
+.rb-mode-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 6px;
+}
+.rb-binder-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  justify-content: center;
+  padding: 5px 10px;
+  background: linear-gradient(180deg, #3A2C20 0%, #241A12 100%) !important;
+  border: 1.5px solid #9B7844 !important;
+  border-radius: 6px !important;
+  color: #FEF3C7 !important;
+  font-size: 0.84rem !important;
+  font-weight: 800;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+  transition: transform 0.12s ease, border-color 0.15s ease;
+}
+.rb-binder-btn:hover {
+  border-color: #F4B942 !important;
+  transform: translateY(-1px);
+}
+.rb-binder-sprite {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.65));
+  pointer-events: none;
+}
+.rulebook-col.pinboard-mode .rb-binder {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.rulebook-col.pinboard-mode .rb-spine {
+  display: none !important;
+}
+.pinboard-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pin-card {
+  position: relative;
+  border-top: 4px solid #8A6A3E !important;
+}
+.pin-card-ex {
+  background: #FEF9E7 !important;
+  border-color: #C2994A !important;
+}
+.pin-chip-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
+.pin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #E7DCC2;
+  border: 1px solid #8A7659;
+  color: #1E1F22;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.pin-chip em {
+  font-style: normal;
+  font-weight: 800;
+  color: #7C2D12;
+}
+.pin-chip.is-new {
+  background: #FEF3C7;
+  border-color: #D97706;
+  box-shadow: 0 0 0 1px rgba(217, 119, 6, 0.35);
+}
+.pin-chip.is-new b {
+  color: #B45309;
+  font-size: 0.7rem;
+}
+.pin-rule-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+}
+.pin-rule-row {
+  font-size: 0.8rem;
+  color: #1E1F22;
+  line-height: 1.35;
+}
+.pin-rule-row.is-new {
+  background: rgba(244, 185, 66, 0.22);
+  padding: 2px 5px;
+  border-radius: 3px;
+}
+.pin-example-text {
+  font-size: 0.82rem;
+  color: #1E1F22;
+  font-weight: 700;
+  line-height: 1.45;
+  margin-top: 4px;
+}
+.pin-sub {
+  font-size: 0.76rem;
+  color: #4A3E30;
+  margin-top: 4px;
+  line-height: 1.35;
+}

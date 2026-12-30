@@ -185,9 +185,15 @@
       <div id="desk-keepsakes" class="desk-keepsakes"></div>
     </main>
 
-    <aside id="rulebook-col" class="rulebook-col">
+    <aside id="rulebook-col" class="rulebook-col pinboard-mode">
       <button id="btn-rb-close" class="rb-mobile-close">규칙집 닫기 ✕</button>
-      <div class="rb-tabs">
+      <div class="rb-mode-bar">
+        <button type="button" id="btn-rb-binder-toggle" class="rb-binder-btn" aria-label="가죽 규칙집 열기/닫기 (R)" title="상세 규칙집 펼치기/접기 [R]">
+          <img src="assets/ui/rulebook_binder.webp" alt="" class="rb-binder-sprite" draggable="false">
+          <span id="rb-binder-btn-label">상세 규칙집 [R]</span>
+        </button>
+      </div>
+      <div class="rb-tabs" id="rb-tabs-bar">
         <button class="rb-tab active" data-tab="terms">통제어</button>
         <button class="rb-tab" data-tab="rules">규칙</button>
         <button class="rb-tab" data-tab="notices">공문</button>
