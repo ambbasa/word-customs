@@ -24,7 +24,28 @@ import {
   getWinterGoalProgress
 } from './logic.js';
 
-export const $ = id => document.getElementById(id);
+export const $ = id => (typeof document !== 'undefined' ? document.getElementById(id) : null);
+
+export function t(key, vars = {}, fallback = null) {
+  const loc = (runtime.state && runtime.state.settings && runtime.state.settings.locale) || 'ko-KR';
+  if (runtime.UI_I18N && typeof runtime.UI_I18N.translateUi === 'function') {
+    return runtime.UI_I18N.translateUi(loc, key, vars);
+  }
+  return fallback !== null ? fallback : key;
+}
+
+export function applyUiLocale(localeId) {
+  const loc = localeId || 'ko-KR';
+  if (typeof document === 'undefined') return;
+  document.documentElement.lang = loc.startsWith('en') ? 'en' : 'ko';
+  const sel = $('opt-locale');
+  if (sel && sel.value !== loc) sel.value = loc;
+  if (!runtime.UI_I18N || !Array.isArray(runtime.UI_I18N.DOM_TEXT_BINDINGS)) return;
+  for (const b of runtime.UI_I18N.DOM_TEXT_BINDINGS) {
+    const el = $(b.id);
+    if (el) el.textContent = runtime.UI_I18N.translateUi(loc, b.key);
+  }
+}
 
 export function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -97,15 +118,20 @@ export function applySettings() {
   });
 
   const cb = s.settings.colorblind;
-  $('btn-stamp-pass').querySelector('.stamp-name').textContent = cb ? '● 통과' : '통과';
-  $('btn-stamp-deny').querySelector('.stamp-name').textContent = cb ? '▲ 압수' : '압수';
-  $('btn-stamp-edit').querySelector('.stamp-name').textContent = cb ? '◆ 수정' : '수정';
-  if ($('btn-stamp-redact')) $('btn-stamp-redact').querySelector('.stamp-name').textContent = cb ? '■ 먹칠' : '먹칠';
+  const passLbl = t('work.pass', {}, '통과');
+  const denyLbl = t('work.deny', {}, '압수');
+  const editLbl = t('work.edit', {}, '수정');
+  const redactLbl = t('work.redact', {}, '먹칠');
+  $('btn-stamp-pass').querySelector('.stamp-name').textContent = cb ? ('● ' + passLbl) : passLbl;
+  $('btn-stamp-deny').querySelector('.stamp-name').textContent = cb ? ('▲ ' + denyLbl) : denyLbl;
+  $('btn-stamp-edit').querySelector('.stamp-name').textContent = cb ? ('◆ ' + editLbl) : editLbl;
+  if ($('btn-stamp-redact')) $('btn-stamp-redact').querySelector('.stamp-name').textContent = cb ? ('■ ' + redactLbl) : redactLbl;
 
   SFX.muted = !!s.settings.muted;
   if ($('btn-hud-mute')) $('btn-hud-mute').textContent = SFX.muted ? '소리 OFF' : '소리 ON';
   // 14차 P2-8: 음소거를 켜면 재생 중인 앰비언스 루프도 즉시 멈춘다.
   if (SFX.muted) SFX.stopAmbience();
+  applyUiLocale(s.settings.locale || 'ko-KR');
 }
 
 function normalizePortraitMood(mood) {

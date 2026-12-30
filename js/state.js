@@ -126,7 +126,7 @@ export function createFreshState(startDay = 1) {
     familyMemos: [],
     seoyeonQueue: [],
     seoyeonNotes: [],
-    settings: { relaxed: false, linguist: false, quickFlow: false, plainHand: false, colorblind: false, fontSize: 'md', muted: false, d3Overhaul: true, manualDeliver: false, reduceShake: false, steppedHazard: false },
+    settings: { relaxed: false, linguist: false, quickFlow: false, plainHand: false, colorblind: false, fontSize: 'md', muted: false, d3Overhaul: true, manualDeliver: false, reduceShake: false, steppedHazard: false, locale: 'ko-KR' },
     difficulty: 'normal',
     winterGoalDays: 0,
     medEverMissed: false,
@@ -217,6 +217,7 @@ export const runtime = {
   ENGINE: null,
   LOCALE_API: null,
   LOCALE: null,
+  UI_I18N: null,
   DAYS_DATA: {},
   LATE_CHECKS: {},
   state: createFreshState(1),
@@ -353,6 +354,7 @@ export function loadProgress(modeOverride = null) {
     if (typeof loaded.medEverMissed !== 'boolean') loaded.medEverMissed = false;
     if (typeof loaded.d30ToolUsed !== 'boolean') loaded.d30ToolUsed = false;
     if (loaded.settings && loaded.settings.steppedHazard === undefined) loaded.settings.steppedHazard = false;
+    if (loaded.settings && !loaded.settings.locale) loaded.settings.locale = 'ko-KR';
   }
   return loaded;
 }

@@ -457,6 +457,16 @@
           <button type="button" class="opt-font-btn" data-fsize="lg" style="padding:3px 8px;font-size:0.78rem;">크게</button>
         </div>
       </div>
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span id="lbl-opt-locale">인터페이스 언어</span>
+          <select id="opt-locale" style="background:#1C232B;color:#EEF1EC;border:1px solid #475569;padding:3px 8px;border-radius:3px;font-size:0.8rem;">
+            <option value="ko-KR">한국어 (ko-KR)</option>
+            <option value="en-US">English UI (en-US · Beta)</option>
+          </select>
+        </div>
+        <div id="opt-locale-note" style="font-size:0.74rem;color:#9CB0C4;font-weight:400;">※ 영문 UI(Beta)는 인터페이스에 우선 적용되며, 캠페인 본문은 한국어로 유지됩니다.</div>
+      </div>
       <div style="border-top:2px solid var(--ink);padding-top:12px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
         <button id="btn-exit-settings" class="btn-secondary">게임 종료</button>
         <button id="btn-retry-day" class="btn-secondary">↺ 오늘 다시 시작</button>

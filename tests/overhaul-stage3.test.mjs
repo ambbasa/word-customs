@@ -463,4 +463,43 @@ test('Steam desktop wrapper achievement map matches all 30 ACHIEVEMENTS_CATALOG 
   assert.ok(mainSrc.includes('registerAchievementBackend(window.wordCustomsSteam)'), 'main.js must auto-register window.wordCustomsSteam');
 });
 
+test('UI localization catalog has 100% ko-KR/en-US key & placeholder parity and valid DOM bindings', () => {
+  const uiI18n = require(path.join(root, 'stages/locales/ui-strings.js'));
+  const koKeys = Object.keys(uiI18n.UI_STRINGS['ko-KR']).sort();
+  const enKeys = Object.keys(uiI18n.UI_STRINGS['en-US']).sort();
+  assert.deepEqual(enKeys, koKeys, 'en-US keys must match ko-KR keys 1-to-1');
+  for (const k of koKeys) {
+    const koPh = (uiI18n.UI_STRINGS['ko-KR'][k].match(/\{[a-zA-Z0-9_]+\}/g) || []).sort();
+    const enPh = (uiI18n.UI_STRINGS['en-US'][k].match(/\{[a-zA-Z0-9_]+\}/g) || []).sort();
+    assert.deepEqual(enPh, koPh, `Placeholder mismatch for key ${k}`);
+  }
+  assert.equal(uiI18n.translateUi('en-US', 'title.achievements', { count: 7 }), 'Achievements (7/30)');
+  assert.equal(uiI18n.translateUi('ko-KR', 'title.achievements', { count: 7 }), '업적 (7/30)');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  for (const b of uiI18n.DOM_TEXT_BINDINGS) {
+    assert.ok(html.includes(`id="${b.id}"`), `Missing DOM binding id="${b.id}" in index.html`);
+    assert.ok(uiI18n.UI_STRINGS['ko-KR'][b.key], `Missing ko-KR key ${b.key}`);
+    assert.ok(uiI18n.UI_STRINGS['en-US'][b.key], `Missing en-US key ${b.key}`);
+  }
+  assert.equal(createFreshState(1).settings.locale, 'ko-KR');
+});
+
+test('en-US LocaleAdapter exposes working NLP & masking methods alongside ko-KR', () => {
+  const localeApi = require(path.join(root, 'stages/locales/adapter.js'));
+  const enMod = require(path.join(root, 'stages/locales/en-US.js'));
+  const en = enMod.createEnAdapter(localeApi);
+  assert.equal(en.id, 'en-US');
+  assert.equal(en.lemmatize('freely'), 'free');
+  assert.equal(en.lemmatize('loved'), 'love');
+  assert.equal(en.lemmatize('dreaming'), 'dream');
+  assert.equal(en.isValidWord('autonomy'), true);
+  assert.equal(en.isValidWord('123'), false);
+  assert.equal(en.matchMaskedTerm('F.R.E.E.', 16), 'free');
+  assert.equal(en.matchMaskedTerm('F.R.E.E.', 10), null);
+  assert.equal(en.adaptSurface('"Freedom."', 'autonomy'), '"Autonomy."');
+  assert.equal(en.lookupOpenSynO('free', 'free', 'autonomy'), 64);
+  assert.equal(typeof en.checkSafeSense, 'function');
+  assert.ok(Array.isArray(en.senseTerms.free) && en.senseTerms.free.includes('no-cost'));
+});
+
 console.log(`\nALL ${passed} STAGE 3 OVERHAUL TESTS PASSED!`);
