@@ -1,0 +1,278 @@
+{
+ "day": 1,
+ "dateLabel": "Nov 1 (D1)",
+ "noticeTitle": "Border Customs Directive No. 1",
+ "noticeMeta": "2087.11.01 / Director Moon Tae-o",
+ "noticeItems": [
+  "1. Explicit Ban (R01): Confiscate any cargo containing a controlled word verbatim (including inflections and derivatives).",
+  "2. Tier-1 Redacted Term (W1): \"free\"",
+  "3. Printed explicit bans are automatically flagged by the gate scanner."
+ ],
+ "noticeExamples": "Public Examples (NULL Ledger): freely (Violation · R01) / freedom (Violation · R01)",
+ "tutorialNote": "First-day tutorial shift. Only 3 cargos arrive today. The Director lent you a training meter. The shift clock stays paused until you finish the second cargo. Read each letter and stamp PASS, SEIZE, or EDIT. The top clock shows current time (8:00 AM start, 12:00 PM tutorial close).",
+ "eveningIntro": [
+  {
+   "s": "Yoon-hee",
+   "t": "How was your first shift? Booth #7 sounds drafty—weren't you freezing?"
+  },
+  {
+   "s": "Ha-ram",
+   "t": "{부모호칭}, I got a hundred on the Standard Language quiz at school today!"
+  },
+  {
+   "s": "Seo-yeon",
+   "t": "...Well done, Ha-ram. (Lowering her voice to you) Booth number seven? ...That's a good number."
+  }
+ ],
+ "act": 1,
+ "title": "First Shift",
+ "examples": [],
+ "storyNote": "Before handing over the directive, the Director lingers over your personnel file: \"...So you're Booth 7. Take a seat.\" (D10 foreshadowing)",
+ "queueCount": 3,
+ "cargos": [
+  {
+   "id": "D1-1",
+   "visitor": "District 1 Resident",
+   "charId": "citizen",
+   "greeting": "Just sending a postcard from Jeju.",
+   "kind": "Postcard",
+   "format": "printed",
+   "origin": "District 1",
+   "pages": 1,
+   "body": "The wind in Jeju blows freely across the shore. Let's come back together with someone we love next time.",
+   "violations": [
+    {
+     "word": "freely",
+     "rule": "R01",
+     "target": "자유",
+     "grade": 1,
+     "at": 5,
+     "uneditable": true,
+     "lemma": "free"
+    }
+   ],
+   "tutorialTip": "Director Moon Tae-o: \"Click the suspect word 'love' to place it on the probe, scan with AUTO, then switch to the 'love' chip. Different chips give different readings.\" — Today's unit is a training meter.",
+   "tutorialStep": 1,
+   "tutorialMeter": true,
+   "tutorialChips": [
+    "사랑"
+   ],
+   "reactPass": "Thank you. Please take good care of the postcard.",
+   "reactDeny": "Wait, it's just a single postcard?",
+   "expect": [
+    "R01"
+   ],
+   "role": "practice",
+   "tutorial": true,
+   "react": {
+    "PASS": [
+     "Thank you. Please take good care of the postcard."
+    ],
+    "DENY": [
+     "Wait, it's just a single postcard?",
+     "Oh, I see... understood."
+    ],
+    "SCAN": [
+     "Oh, it went through? ...Wait, the gate scanner alarm is going off!"
+    ]
+   },
+   "editable": false,
+   "sims": [
+    {
+     "word": "wind",
+     "lemma": "wind",
+     "target": "자유",
+     "value": 44
+    },
+    {
+     "word": "freely",
+     "lemma": "free",
+     "target": "자유",
+     "value": 100
+    }
+   ],
+   "verdict": {
+    "legal": false,
+    "accept": [
+     "DENY"
+    ],
+    "rules": [
+     "R01"
+    ]
+   },
+   "auditP": 1,
+   "stats": {
+    "PASS": {
+     "SLIPPED": {},
+     "CAUGHT": {
+      "S": 12,
+      "warning": 1
+     }
+    },
+    "DENY": {
+     "credit": 5
+    }
+   }
+  },
+  {
+   "id": "D1-2",
+   "visitor": "District 2 Youth",
+   "charId": "citizen",
+   "greeting": "It's a letter for my older brother.",
+   "kind": "Personal Letter",
+   "format": "hand",
+   "origin": "District 2",
+   "pages": 1,
+   "body": "Bro, the emergency contact list changed. I'll leave the new number on the notepad beside the house phone. Drop by this weekend if you can. — Little bro",
+   "violations": [],
+   "tutorialTip": "A word near the threshold like \"emergency\" can't be decided by a Fast Scan alone. Use Fine Scan to narrow the interval and compare against the threshold.",
+   "tutorialStep": 2,
+   "tutorialMeter": true,
+   "reactPass": "Thanks. Please make sure my brother gets it.",
+   "reactDeny": "Huh? Why isn't this allowed?",
+   "expect": [],
+   "role": "practice",
+   "tutorial": true,
+   "editable": false,
+   "sims": [
+    {
+     "word": "emergency",
+     "lemma": "emergency",
+     "target": "자유",
+     "value": 66
+    },
+    {
+     "word": "new",
+     "lemma": "new",
+     "target": "자유",
+     "value": 45
+    }
+   ],
+   "verdict": {
+    "legal": true,
+    "accept": [
+     "PASS"
+    ],
+    "rules": []
+   },
+   "auditP": 0,
+   "react": {
+    "PASS": [
+     "Thanks. Please make sure my brother gets it.",
+     "Appreciate your hard work."
+    ],
+    "DENY": [
+     "Huh? Why isn't this allowed?",
+     "I see. Understood."
+    ]
+   },
+   "stats": {
+    "PASS": {
+     "credit": 5
+    },
+    "DENY": {
+     "complaintP": 0.5
+    },
+    "EDIT_WRONG": {
+     "complaintP": 0.5,
+     "editUsed": 1
+    }
+   }
+  },
+  {
+   "id": "D1-4",
+   "visitor": "District 3 Youth",
+   "charId": "citizen",
+   "greeting": "Just a note asking about an old book title.",
+   "kind": "Personal Letter",
+   "format": "hand",
+   "origin": "District 3",
+   "pages": 1,
+   "body": "Cheol-su, was the book we used to read called Edge of Freedom? I just can't seem to remember.",
+   "violations": [
+    {
+     "word": "Freedom?",
+     "rule": "R01",
+     "target": "자유",
+     "grade": 1,
+     "at": 11,
+     "lemma": "free"
+    }
+   ],
+   "reactPass": "Thank you so much. That's a huge relief.",
+   "reactDeny": "Confiscated? Please take another look.",
+   "tutorialStep": 3,
+   "tutorialMeter": true,
+   "tutorialEdit": true,
+   "expect": [
+    "R01"
+   ],
+   "role": "core",
+   "storyNote": "\"Edge of Freedom\" is Han-gyeol's banned poetry collection (D12 callback)",
+   "setFlags": {
+    "onStamp": {
+     "D1-4.결과": {
+      "PASS": "PASS",
+      "DENY": "DENY"
+     }
+    }
+   },
+   "editable": true,
+   "sims": [
+    {
+     "word": "Freedom?",
+     "lemma": "free",
+     "target": "자유",
+     "value": 100
+    }
+   ],
+   "verdict": {
+    "legal": false,
+    "accept": [
+     "DENY",
+     "EDIT"
+    ],
+    "rules": [
+     "R01"
+    ]
+   },
+   "auditP": 0.3,
+   "react": {
+    "PASS": [
+     "Phew... thank goodness. I need to get this delivered right away.",
+     "Have a good shift."
+    ],
+    "DENY": [
+     "Confiscated? Please take another look.",
+     "Nothing I can do, I guess. I'll rewrite it."
+    ],
+    "EDIT_HI": [
+     "Thank you for editing it. The meaning stayed intact."
+    ],
+    "EDIT_MID": [
+     "You edited it, I see. At least it's still readable."
+    ],
+    "EDIT_LO": [
+     "...The meaning feels a bit different now."
+    ]
+   },
+   "stats": {
+    "PASS": {
+     "SLIPPED": {},
+     "CAUGHT": {
+      "S": 12,
+      "warning": 1
+     }
+    },
+    "DENY": {
+     "credit": 5
+    }
+   }
+  }
+ ],
+ "eveningHook": {
+  "s": "Seo-yeon",
+  "t": "Among tomorrow's letters... I have a feeling something strange will turn up."
+ },
+ "shiftEnd": "12:00"
+}

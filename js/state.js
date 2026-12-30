@@ -219,6 +219,8 @@ export const runtime = {
   LOCALE: null,
   UI_I18N: null,
   DAYS_DATA: {},
+  DAYS_DATA_KO: {},
+  DAYS_DATA_EN: {},
   LATE_CHECKS: {},
   state: createFreshState(1),
   persistentDict: safeReadJson(STORAGE_KEYS.DICT, {}),
@@ -245,6 +247,18 @@ export const runtime = {
     showEnding: null
   }
 };
+
+export function syncLocaleStageData(localeId) {
+  const useEn = localeId === 'en-US';
+  for (const k of Object.keys(runtime.DAYS_DATA_KO)) {
+    runtime.DAYS_DATA[k] = (useEn && runtime.DAYS_DATA_EN[k]) ? runtime.DAYS_DATA_EN[k] : runtime.DAYS_DATA_KO[k];
+  }
+  if (runtime.LOCALE_API && typeof runtime.LOCALE_API.getLocale === 'function') {
+    const curDay = runtime.state ? runtime.state.day : 1;
+    const activeLoc = (useEn && runtime.DAYS_DATA_EN[curDay]) ? 'en-US' : 'ko-KR';
+    runtime.LOCALE = runtime.LOCALE_API.getLocale(activeLoc) || runtime.LOCALE;
+  }
+}
 
 export function savePersistentDict() {
   safeWriteJson(STORAGE_KEYS.DICT, runtime.persistentDict);

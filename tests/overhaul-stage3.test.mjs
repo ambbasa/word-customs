@@ -502,4 +502,27 @@ test('en-US LocaleAdapter exposes working NLP & masking methods alongside ko-KR'
   assert.ok(Array.isArray(en.senseTerms.free) && en.senseTerms.free.includes('no-cost'));
 });
 
+test('Day 1 English pilot pack matches D01.json structure 1-to-1 and CI workflow is configured', () => {
+  const koD1 = JSON.parse(fs.readFileSync(path.join(root, 'stages/days/D01.json'), 'utf8'));
+  const enD1 = JSON.parse(fs.readFileSync(path.join(root, 'stages/days-en/D01.json'), 'utf8'));
+  assert.equal(enD1.day, koD1.day);
+  assert.equal(enD1.shiftEnd, koD1.shiftEnd);
+  assert.equal(enD1.queueCount, koD1.queueCount);
+  assert.equal(enD1.cargos.length, koD1.cargos.length);
+  for (let i = 0; i < koD1.cargos.length; i++) {
+    const kc = koD1.cargos[i];
+    const ec = enD1.cargos[i];
+    assert.equal(ec.id, kc.id);
+    assert.deepEqual(ec.verdict, kc.verdict);
+    assert.deepEqual(ec.expect, kc.expect);
+    assert.deepEqual(ec.stats, kc.stats);
+    assert.deepEqual(ec.setFlags || null, kc.setFlags || null);
+    for (const v of ec.violations || []) {
+      assert.ok(ec.body.includes(v.word), `Violation word "${v.word}" missing from body of ${ec.id}`);
+    }
+  }
+  const ciYml = fs.readFileSync(path.join(root, '.github/workflows/ci.yml'), 'utf8');
+  assert.ok(ciYml.includes('npm test') && ciYml.includes('npm run sim:balance'), 'CI workflow must run npm test and sim:balance');
+});
+
 console.log(`\nALL ${passed} STAGE 3 OVERHAUL TESTS PASSED!`);
