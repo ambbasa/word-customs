@@ -618,4 +618,23 @@ test('Phase 2 First-Time Onboarding Guide System: 33 elements catalog, deduplica
   assert.ok(html.includes('id="btn-hud-guide"') && html.includes('id="btn-reset-guides"'), 'Guide index and reset buttons must exist in index.html');
 });
 
+test('Phase 3 UX/UI Polish: step Primary CTA, rulebook NEW/개정 pinning, title hierarchy, modal focus trap & LIFO ESC', async () => {
+  const { initModalFocusAndEsc, closeTopmostOverlay } = await import(path.join(root, 'js/ui-hud.js'));
+  assert.equal(typeof initModalFocusAndEsc, 'function');
+  assert.equal(typeof closeTopmostOverlay, 'function');
+  // Node-safe execution without browser DOM
+  initModalFocusAndEsc();
+  assert.equal(closeTopmostOverlay(), false);
+
+  const hudSrc = fs.readFileSync(path.join(root, 'js/ui-hud.js'), 'utf8');
+  assert.ok(hudSrc.includes('workEl.dataset.step = step'), 'Work screen must expose data-step CTA state');
+  assert.ok(hudSrc.includes('rb-new-tag') && hudSrc.includes('rb-rev-tag'), 'Rulebook must render NEW and 개정 badges');
+
+  const mainSrc = fs.readFileSync(path.join(root, 'js/main.js'), 'utf8');
+  assert.ok(mainSrc.includes('initModalFocusAndEsc()') && mainSrc.includes('closeTopmostOverlay()'), 'main.js must wire modal focus trap and LIFO ESC');
+
+  const cssSrc = fs.readFileSync(path.join(root, 'css/styles.css'), 'utf8');
+  assert.ok(cssSrc.includes('data-step="deliver-paper"') && cssSrc.includes('.rb-card-new') && cssSrc.includes('.title-actions #btn-start-new'), 'Phase 3 CSS rules must be present');
+});
+
 console.log(`\nALL ${passed} STAGE 3 OVERHAUL TESTS PASSED!`);

@@ -429,6 +429,11 @@ export function updateToolButtons() {
   // 13차 P1-2: 대기열이 남아 있어도 퇴근 버튼을 항상 표시한다 — "오늘은 여기까지"의 출구.
   // 단, 봉투를 열어 심사 중인 화물이 있을 때는 숨긴다(판정 중인 화물은 끝내고 퇴근한다).
   // D30은 최종 화물 「사전」이 아직 남아 있으면 숨긴다(최종 선택을 건너뛰는 퇴근을 막기 위해).
+  const workEl = $('screen-work');
+  if (workEl) {
+    const step = !s.currentCargo ? 'wait-bell' : (!s.envelopeOpened ? 'open-envelope' : (!s.stamped ? 'inspect-stamp' : 'deliver-paper'));
+    workEl.dataset.step = step;
+  }
   const isD30FinalPending = s.day === 30 && s.queueIndex < d.cargos.length;
   $('btn-end-shift-early').style.display = (!isD30FinalPending && (!s.currentCargo || !s.envelopeOpened)) ? 'inline-block' : 'none';
   if ($('btn-end-shift-early') && isD3OverhaulActive(s) && !hasMore && !s.currentCargo) {
@@ -704,8 +709,14 @@ export function renderSemanticRadar(res, effLVal) {
 function renderRulebookTermsTab(ph) {
   const { LEX, state: s } = runtime;
   const emoList = LEX.emotionMembers(s.day, ph);
-  return getActiveTermsList().map(t => {
+  const terms = [...getActiveTermsList()].sort((a, b) => {
+    const aNew = (LEX.TERMS[a] && LEX.TERMS[a].startDay === s.day) ? 1 : 0;
+    const bNew = (LEX.TERMS[b] && LEX.TERMS[b].startDay === s.day) ? 1 : 0;
+    return bNew - aNew;
+  });
+  return terms.map(t => {
     const info = LEX.TERMS[t];
+    const isNew = info.startDay === s.day;
     const bL = LEX.baseL(t, s.day, ph);
     const r06Note = (s.day >= 7 && s.day <= 19 && t !== '감정어') ? (' · 제3구역 L' + (bL - 10)) : '';
     const gradeStr = info.grade === 'permit' ? '허가제' : (info.grade + '등급');
@@ -713,7 +724,8 @@ function renderRulebookTermsTab(ph) {
       ? ('<div class="rb-sub">목록(' + emoList.length + '): ' + emoList.join('·') + '</div>')
       : (info.members ? '<div class="rb-sub">목록: ' + info.members.join('·') + '</div>' : '');
     const mediaNote = info.media ? '<div class="rb-sub">적용: ' + info.media.join('·') + '</div>' : '';
-    return '<div class="rb-card"><div class="rb-card-head"><span>' + info.id + ' · ' + t + '</span><span class="grade-tag ' + (info.grade === 'permit' ? 'grade-e' : '') + '">' + gradeStr + ' L' + bL + '</span></div>' + extra + mediaNote + (r06Note ? '<div class="rb-sub">' + r06Note + '</div>' : '') + '</div>';
+    const newBadge = isNew ? '<span class="rb-new-tag">NEW</span>' : '';
+    return '<div class="rb-card' + (isNew ? ' rb-card-new' : '') + '"><div class="rb-card-head"><span>' + newBadge + info.id + ' · ' + t + '</span><span class="grade-tag ' + (info.grade === 'permit' ? 'grade-e' : '') + '">' + gradeStr + ' L' + bL + '</span></div>' + extra + mediaNote + (r06Note ? '<div class="rb-sub">' + r06Note + '</div>' : '') + '</div>';
   }).join('');
 }
 
@@ -789,9 +801,15 @@ export function renderRulebook() {
   } else if (tab === 'rules') {
     // 고정 안내 카드 — 첫 방문객 인사말에 덮이지 않도록 규칙집 첫 페이지에 둔다.
     const guideCard = '<div class="rb-card" style="border-color:var(--accent);"><div class="rb-card-head"><span>📌 첫 출근 안내</span><span class="rb-sub">고정</span></div><div class="rb-sub">심사 절차는 세 단계입니다. ① 본문에서 의심 낱말을 클릭해 탐침에 올립니다. ② 칩을 골라 측정기로 유사도를 재고 경계선과 비교합니다. ③ 통과·압수·수정 도장 중 하나를 찍습니다. (측정기는 D2부터 정식 지급, 수정 도장은 D3부터. D1은 국장이 빌려준 훈련용 측정기로 연습합니다.)</div></div>';
-    box.innerHTML = guideCard + RULES_META
+    const activeRules = RULES_META
       .filter(r => ENGINE.RULE_DAY[r.id] <= s.day)
-      .map(r => '<div class="rb-card"><div class="rb-card-head"><span>' + r.id + ' · ' + r.name + '</span><span class="rb-sub">D' + ENGINE.RULE_DAY[r.id] + '~</span></div><div class="rb-sub">' + escapeHtml(r.desc(s.day, ph)) + '</div></div>')
+      .sort((a, b) => (ENGINE.RULE_DAY[b.id] === s.day ? 1 : 0) - (ENGINE.RULE_DAY[a.id] === s.day ? 1 : 0));
+    box.innerHTML = guideCard + activeRules
+      .map(r => {
+        const isNew = ENGINE.RULE_DAY[r.id] === s.day;
+        const badge = isNew ? '<span class="rb-new-tag">NEW</span>' : '';
+        return '<div class="rb-card' + (isNew ? ' rb-card-new' : '') + '"><div class="rb-card-head"><span>' + badge + r.id + ' · ' + r.name + '</span><span class="rb-sub">D' + ENGINE.RULE_DAY[r.id] + '~</span></div><div class="rb-sub">' + escapeHtml(r.desc(s.day, ph)) + '</div></div>';
+      })
       .join('');
   } else if (tab === 'notices') {
     let html = '';
@@ -800,7 +818,7 @@ export function renderRulebook() {
       if (!d) continue;
       html += '<div class="rb-card"><div class="rb-card-head"><span>' + escapeHtml(d.noticeTitle) + '</span><span class="rb-sub">D' + i + '</span></div>'
         + (d.noticeExamples ? '<div class="rb-sub" style="margin-top:3px;">' + escapeHtml(d.noticeExamples) + '</div>' : '')
-        + (d.revision && (i < s.day || s.revisionArrived) ? '<div class="rb-sub" style="color:var(--stamp-deny);margin-top:3px;">[' + escapeHtml(d.revision.at || '') + ' 개정] ' + escapeHtml((d.revision.items || []).join(' ')) + '</div>' : '')
+        + (d.revision && (i < s.day || s.revisionArrived) ? '<div class="rb-sub rb-rev-block"><span class="rb-rev-tag">개정</span> [' + escapeHtml(d.revision.at || '') + '] ' + escapeHtml((d.revision.items || []).join(' ')) + '</div>' : '')
         + '</div>';
     }
     box.innerHTML = html;
@@ -983,4 +1001,110 @@ export function openGuideIndexModal() {
     close();
   });
   backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
+}
+
+
+/* ==========================================================================
+   Phase 3: Modal Focus Trap & LIFO ESC Overlay Stack
+   ========================================================================== */
+const _modalStack = [];
+let _modalFocusWired = false;
+const FOCUSABLE_SEL = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function _getFocusable(root) {
+  return Array.from(root.querySelectorAll(FOCUSABLE_SEL)).filter(el => el.offsetParent !== null);
+}
+
+function _pushModalStack(el) {
+  if (!el || _modalStack.some(x => x.el === el)) return;
+  const opener = (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) ? document.activeElement : null;
+  _modalStack.push({ el, opener });
+  setTimeout(() => {
+    if (!el.isConnected || !el.classList.contains('active')) return;
+    const focusables = _getFocusable(el);
+    if (focusables.length > 0) focusables[0].focus();
+  }, 20);
+}
+
+function _popModalStack(el) {
+  const idx = _modalStack.findIndex(x => x.el === el);
+  if (idx === -1) return;
+  const [{ opener }] = _modalStack.splice(idx, 1);
+  if (_modalStack.length > 0) {
+    const top = _modalStack[_modalStack.length - 1].el;
+    const focusables = _getFocusable(top);
+    if (focusables.length > 0) focusables[0].focus();
+  } else if (opener && opener.isConnected && typeof opener.focus === 'function') {
+    opener.focus();
+  }
+}
+
+export function closeTopmostOverlay() {
+  if (typeof document === 'undefined') return false;
+  const coach = document.getElementById('guide-coach-card');
+  if (coach) {
+    const btn = coach.querySelector('#btn-guide-close');
+    if (btn) btn.click(); else coach.remove();
+    return true;
+  }
+  // Check LIFO stack first, then any active .modal-backdrop
+  for (let i = _modalStack.length - 1; i >= 0; i--) {
+    const m = _modalStack[i].el;
+    if (m && m.isConnected && m.classList.contains('active')) {
+      const closeBtn = m.querySelector('[id^="btn-close-"], #btn-settings-ok, #btn-ok-guide-index, #btn-confirm-cancel');
+      if (closeBtn) closeBtn.click();
+      else m.classList.remove('active');
+      _popModalStack(m);
+      return true;
+    }
+  }
+  const activeModals = Array.from(document.querySelectorAll('.modal-backdrop.active'));
+  if (activeModals.length > 0) {
+    const top = activeModals[activeModals.length - 1];
+    const closeBtn = top.querySelector('[id^="btn-close-"], #btn-settings-ok, #btn-ok-guide-index, #btn-confirm-cancel');
+    if (closeBtn) closeBtn.click();
+    else top.classList.remove('active');
+    return true;
+  }
+  return false;
+}
+
+export function initModalFocusAndEsc() {
+  if (typeof document === 'undefined' || _modalFocusWired) return;
+  _modalFocusWired = true;
+
+  const syncModalEl = (el) => {
+    if (!el || !el.classList || !el.classList.contains('modal-backdrop')) return;
+    if (el.classList.contains('active')) _pushModalStack(el);
+    else _popModalStack(el);
+  };
+
+  const obs = new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      if (m.type === 'attributes' && m.attributeName === 'class') {
+        syncModalEl(m.target);
+      } else if (m.type === 'childList') {
+        m.addedNodes.forEach(n => { if (n.nodeType === 1) syncModalEl(n); });
+        m.removedNodes.forEach(n => { if (n.nodeType === 1 && n.classList && n.classList.contains('modal-backdrop')) _popModalStack(n); });
+      }
+    }
+  });
+  obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab' || _modalStack.length === 0) return;
+    const top = _modalStack[_modalStack.length - 1].el;
+    if (!top || !top.isConnected || !top.classList.contains('active')) return;
+    const focusables = _getFocusable(top);
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
 }

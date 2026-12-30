@@ -4093,3 +4093,96 @@ a:focus-visible,
 .guide-index-caution {
   color: #FDE68A;
 }
+
+/* ==========================================================================
+   Phase 3 UX/UI Polish: Step Primary CTA, Rulebook NEW/개정 & Title Hierarchy
+   ========================================================================== */
+/* Step-based Dynamic Contextual Promotion */
+#screen-work[data-step="wait-bell"] .stamp-bar,
+#screen-work[data-step="open-envelope"] .stamp-bar {
+  opacity: 0.52;
+  transition: opacity 0.18s ease;
+}
+#screen-work[data-step="inspect-stamp"] .stamp-bar {
+  opacity: 1;
+}
+#screen-work[data-step="open-envelope"] .doc-envelope {
+  box-shadow: 0 0 0 2.5px #F4B942, 0 10px 26px rgba(244, 185, 66, 0.28) !important;
+}
+#screen-work[data-step="deliver-paper"] #btn-return-cargo {
+  background: #2C5A8C !important;
+  color: #FEF3C7 !important;
+  border-color: #F4B942 !important;
+  box-shadow: 0 0 0 2px rgba(244, 185, 66, 0.55) !important;
+}
+#screen-work[data-step="deliver-paper"] .doc-paper.swipe-ready {
+  box-shadow: 0 -4px 0 #F4B942, 0 10px 24px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* Rulebook NEW / 개정 Highlight Badges */
+.rb-card-new {
+  border-color: #F4B942 !important;
+  box-shadow: inset 3px 0 0 #F4B942;
+}
+.rb-new-tag,
+.rb-rev-tag {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 3px;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+.rb-new-tag {
+  background: rgba(244, 185, 66, 0.22);
+  color: #F4B942;
+  border: 1px solid rgba(244, 185, 66, 0.6);
+}
+.rb-rev-tag {
+  background: rgba(224, 79, 62, 0.22);
+  color: #FCA5A5;
+  border: 1px solid rgba(224, 79, 62, 0.65);
+}
+.rb-rev-block {
+  color: #FCA5A5 !important;
+  margin-top: 4px;
+  font-weight: 700;
+}
+
+/* Title Screen Visual Hierarchy & Clean CTA Layout */
+.title-card {
+  gap: 10px;
+}
+.title-quote {
+  line-height: 1.55;
+  color: #E2E8F0;
+}
+.title-quote span {
+  color: #CBD5E1 !important;
+}
+.parent-pick-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.42);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+}
+.parent-pick-note {
+  color: #CBD5E1 !important;
+  font-size: 0.78rem !important;
+}
+.title-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.title-actions #btn-start-new,
+.title-actions #btn-continue {
+  grid-column: 1 / -1;
+  min-height: 46px;
+  font-size: 0.98rem !important;
+  font-weight: 800;
+}

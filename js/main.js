@@ -25,7 +25,7 @@ import {
   renderRulebook,
   renderTitleProgress,
   confirmModal
-, openGuideIndexModal, resetAllGuides, triggerFirstTimeGuide } from './ui-hud.js';
+, openGuideIndexModal, resetAllGuides, triggerFirstTimeGuide, initModalFocusAndEsc, closeTopmostOverlay } from './ui-hud.js';
 import { isUvArmed, getActiveTool, disarmActiveTool, disarmUvTool } from './inspection.js';
 import { shouldSuppressStampClick } from './desk-interaction.js';
 import { openAchievementsModal, getUnlockedAchievementCount, setAchievementToast, registerAchievementBackend } from './achievements.js';
@@ -622,6 +622,7 @@ function bindKeyboardShortcuts() {
       .some(id => $(id) && $(id).classList.contains('active'));
 
     if (e.key === 'Escape') {
+      if (closeTopmostOverlay()) { e.preventDefault(); return; }
       const s = runtime.state;
       if (s.activeEditWord) { s.activeEditWord = null; renderDeskCargo(); }
       else if (getActiveTool() || isUvArmed()) { disarmActiveTool(); if (isD3OverhaulActive(s) && s.envelopeOpened) renderDeskCargo(); }
@@ -684,6 +685,7 @@ window.addEventListener('load', () => {
   bindTitleEvents();
   bindWorkEvents();
   bindModalAndSettingsEvents();
+  initModalFocusAndEsc();
   bindKeyboardShortcuts();
   bootStages();
 });
