@@ -1953,7 +1953,101 @@
      "complaintP": 0.5,
      "editUsed": 1
     }
-   }
+   },
+   "hiddenLayers": [
+    {
+     "id": "D16-8.ruler",
+     "thread": "dictionary",
+     "side": "insert",
+     "cue": "첨부 쪽지 세 줄의 끝 글자들이 나란히 정렬되어 있다.",
+     "requires": [],
+     "insertLines": [
+      "골목 끝 붉은 벽돌 아래 작은 굴",
+      "어젯밤 지붕에서 물방울이 뚝",
+      "마당 감나무 가지에 앉은 새"
+     ],
+     "content": "굴뚝새",
+     "cipher": {
+      "type": "RULER",
+      "targetMode": "last",
+      "expected": "굴뚝새"
+     },
+     "onRevealFlags": {
+      "D16-8.굴뚝새확인": true
+     },
+     "reportable": true,
+     "outcomes": {
+      "delivered": {
+       "flags": {
+        "사전연락망.보호신호": true
+       },
+       "dictProtect": true
+      },
+      "seized": {
+       "flags": {},
+       "dictReport": false
+      },
+      "reported": {
+       "flags": {
+        "사전연락망.신고": true
+       },
+       "dictReport": true
+      },
+      "destroyed": {
+       "flags": {}
+      },
+      "unprocessed": {
+       "flags": {}
+      }
+     }
+    },
+    {
+     "id": "D16-8.nth",
+     "thread": "dictionary",
+     "side": "insert",
+     "cue": "두 번째 작은 메모: 세 번째 낱말마다 밑줄 흔적이 있다.",
+     "requires": [],
+     "encoded": "비가 그치면 우편함을 꼭 다시 확인하시오",
+     "content": "우편함을 확인하시오",
+     "cipher": {
+      "type": "C04",
+      "stride": 3,
+      "optional": true,
+      "hint": "띄어쓰기 기준으로 세 번째 낱말마다(3·6번째) 골라 읽어 보십시오."
+     },
+     "onRevealFlags": {
+      "D16-8.보조암호해독": true
+     },
+     "reportable": false,
+     "outcomes": {}
+    }
+   ],
+   "toolTriggers": [
+    {
+     "tool": "T07",
+     "layerId": "D16-8.ruler",
+     "action": "read",
+     "region": {
+      "x": 0.04,
+      "y": 0.7,
+      "w": 0.9,
+      "h": 0.24
+     },
+     "dwellMs": 0
+    },
+    {
+     "tool": "CIPHER",
+     "layerId": "D16-8.nth",
+     "action": "decode",
+     "region": {
+      "x": 0.04,
+      "y": 0.7,
+      "w": 0.9,
+      "h": 0.24
+     },
+     "dwellMs": 0
+    }
+   ]
   },
   {
    "id": "D16-9",
@@ -2262,5 +2356,12 @@
  "eveningHook": {
   "s": "윤희",
   "t": "내일 정오에 공문이 바뀐대. 개정 이후 화물은 새 기준으로 봐야 해."
- }
+ },
+ "toolsUnlocked": [
+  "T07"
+ ],
+ "toolRestrictions": [],
+ "overhaulNoticeItems": [
+  "3. 조사 도구 지급 (세로·끝 글자 읽기 자): 첨부 암호 격자의 첫·끝·대각선 글자를 읽는다. (첫 사용 10게임분, 모드 전환 무료). N번째 낱말 암호에도 유의하라."
+ ]
 }

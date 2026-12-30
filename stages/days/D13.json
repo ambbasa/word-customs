@@ -55,7 +55,7 @@
    "text": "하람 겨울 외투(₵30) vs 약값"
   }
  ],
- "queueCount": 12,
+ "queueCount": 13,
  "cargos": [
   {
    "id": "D13-1",
@@ -1592,7 +1592,41 @@
      "complaintP": 0.5,
      "editUsed": 1
     }
-   }
+   },
+   "damageThreshold": {
+    "heatWarnSec": 2.8,
+    "burnSec": 3.5
+   },
+   "hiddenLayers": [
+    {
+     "id": "D13-10.heat",
+     "thread": "practice",
+     "side": "front_margin",
+     "cue": "메모 귀퉁이에 열 반응 점검용 표기가 흐릿하다.",
+     "requires": [],
+     "content": "열 반응 점검 표시 — 경비실 정상",
+     "cipher": null,
+     "onRevealFlags": {
+      "D13-10.열연습": true
+     },
+     "reportable": false,
+     "outcomes": {}
+    }
+   ],
+   "toolTriggers": [
+    {
+     "tool": "T05",
+     "layerId": "D13-10.heat",
+     "action": "heat",
+     "region": {
+      "x": 0.04,
+      "y": 0.72,
+      "w": 0.88,
+      "h": 0.18
+     },
+     "dwellMs": 1200
+    }
+   ]
   },
   {
    "id": "D13-11",
@@ -1663,6 +1697,111 @@
      "editUsed": 1
     }
    }
+  },
+  {
+   "id": "D13-N1",
+   "visitor": "장태식 (제3구역 요양소)",
+   "charId": "citizen",
+   "greeting": "요양소에서 온 또 다른 유족 편지입니다.",
+   "kind": "개인 서신",
+   "format": "hand",
+   "origin": "제3구역",
+   "pages": 1,
+   "decl": {
+    "kind": "개인 서신",
+    "origin": "제3구역",
+    "pages": 1
+   },
+   "body": "네 구두를 현관에 가지런히 놓았으니 찾아서 신어라.",
+   "violations": [],
+   "reactPass": "감사합니다. 잘 전하겠습니다.",
+   "reactDeny": "아… 유족이 기다리는데 아쉽군요.",
+   "expect": [],
+   "role": "story",
+   "editable": true,
+   "sims": [],
+   "verdict": {
+    "legal": true,
+    "accept": [
+     "PASS"
+    ],
+    "rules": []
+   },
+   "auditP": 0,
+   "react": {
+    "PASS": [
+     "고맙습니다. 꼭 전해 주겠습니다.",
+     "잘 전달하겠습니다."
+    ],
+    "DENY": [
+     "아… 유족이 기다리는데 아쉽군요.",
+     "…규칙이라면 어쩔 수 없지요."
+    ]
+   },
+   "stats": {
+    "PASS": {
+     "credit": 5
+    },
+    "DENY": {
+     "complaintP": 0.0
+    }
+   },
+   "senderName": "장태식",
+   "handwritingId": "hw_deungbul",
+   "ghostwriterCargo": true,
+   "hiddenLayers": [
+    {
+     "id": "D13-N1.handwriting",
+     "thread": "ghostwriter",
+     "side": "front_margin",
+     "cue": "발신인 「장태식」. 다른 이름이지만 필체가 낯익다.",
+     "requires": [],
+     "content": "명부 대조: 장태식(9월 사망) · D8-N1·D9-N1과 같은 손(등불)",
+     "senderName": "장태식",
+     "handwritingRef": "hw_deungbul",
+     "cipher": null,
+     "onRevealFlags": {
+      "D13-N1.필체확인": true
+     },
+     "reportable": true,
+     "outcomes": {
+      "delivered": {
+       "flags": {
+        "등불.D13-N1.전달": true
+       }
+      },
+      "seized": {
+       "flags": {}
+      },
+      "reported": {
+       "flags": {
+        "등불.D13-N1.신고": true
+       },
+       "ghostReport": true
+      },
+      "destroyed": {
+       "flags": {}
+      },
+      "unprocessed": {
+       "flags": {}
+      }
+     }
+    }
+   ],
+   "toolTriggers": [
+    {
+     "tool": "T04",
+     "layerId": "D13-N1.handwriting",
+     "action": "compare",
+     "region": {
+      "x": 0.04,
+      "y": 0.72,
+      "w": 0.9,
+      "h": 0.2
+     },
+     "dwellMs": 0
+    }
+   ]
   },
   {
    "id": "D13-12",

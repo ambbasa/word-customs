@@ -57,6 +57,28 @@
   }
  ],
  "queueCount": 7,
+ "toolsUnlocked": [
+  "T02"
+ ],
+ "toolRestrictions": [],
+ "shiftEnd": "14:00",
+ "overhaulNoticeItems": [
+  "4. 조사 도구 지급 (자외선 등): 형광 잉크 점검용 자외선 등을 지급한다. (15게임분 · 배터리 하루 3회). 수상한 얼룩이나 여백이 있는 서류를 비춰 확인하라."
+ ],
+ "nextMorning": [
+  {
+   "when": "방화.D4=발생",
+   "headline": "제3구역 배급소 뒷창고 화재"
+  },
+  {
+   "when": "방화.D4=미수",
+   "headline": "방화 미수, 수상한 편지 압수"
+  },
+  {
+   "when": "방화.D4=미전달",
+   "headline": "제3구역 배급소, 평소대로 문을 열다"
+  }
+ ],
  "cargos": [
   {
    "id": "D3-1",
@@ -289,7 +311,80 @@
      "complaintP": 0.5,
      "editUsed": 1
     }
-   }
+   },
+   "handwritingId": "hw_cha_mugyeong",
+   "envelopeWeight": {
+    "declaredGrams": 12,
+    "actualGrams": 12,
+    "toleranceGrams": 2
+   },
+   "hiddenLayers": [
+    {
+     "id": "D3-3.uv",
+     "thread": "arson",
+     "side": "front_margin",
+     "cue": "여백에 물이 마른 듯한 얼룩이 조금 남아 있다.",
+     "requires": [],
+     "content": "사일 새벽 · 삼구역 배급소 뒷문 · 일곱은 읽지 않는다",
+     "cipher": null,
+     "onRevealFlags": {
+      "D3-3.숨은글발견": true
+     },
+     "reportable": true,
+     "outcomes": {
+      "delivered": {
+       "flags": {
+        "방화.D4": "발생"
+       },
+       "arsonDetected": false
+      },
+      "seized": {
+       "flags": {
+        "방화.D4": "미수"
+       },
+       "arsonDetected": true
+      },
+      "reported": {
+       "flags": {
+        "방화.D4": "미수",
+        "방화.D3.신고": true
+       },
+       "arsonDetected": true
+      },
+      "destroyed": {
+       "flags": {
+        "방화.D4": "미전달"
+       },
+       "arsonDetected": false
+      },
+      "unprocessed": {
+       "flags": {
+        "방화.D4": "미전달"
+       },
+       "arsonDetected": false
+      }
+     }
+    }
+   ],
+   "toolTriggers": [
+    {
+     "tool": "T02",
+     "layerId": "D3-3.uv",
+     "action": "illuminate",
+     "region": {
+      "x": 0.04,
+      "y": 0.72,
+      "w": 0.88,
+      "h": 0.16
+     },
+     "dwellMs": 350
+    }
+   ],
+   "damageThreshold": null,
+   "reactHiddenDeny": [
+    "이걸 왜 막으시는 겁니까? 평범한 감나무 편지인데요…",
+    "…시골 안부 편지인데 무슨 문제가 있다는 겁니까."
+   ]
   },
   {
    "id": "D3-4",

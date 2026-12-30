@@ -805,7 +805,54 @@
      "complaintP": 0.5,
      "editUsed": 1
     }
-   }
+   },
+   "hiddenLayers": [
+    {
+     "id": "D4-7.uv",
+     "thread": "practice",
+     "side": "front_margin",
+     "cue": "인쇄 용지 모서리에 흐릿한 광택 흔적이 있다.",
+     "requires": [],
+     "content": "자외선 확인 표시 누락 — 위조 영수증",
+     "cipher": null,
+     "onRevealFlags": {
+      "D4-7.위조확인": true
+     },
+     "reportable": false,
+     "outcomes": {
+      "delivered": {
+       "flags": {
+        "연습.D4-7.적발": false
+       }
+      },
+      "seized": {
+       "flags": {
+        "연습.D4-7.적발": true
+       }
+      },
+      "destroyed": {
+       "flags": {}
+      },
+      "unprocessed": {
+       "flags": {}
+      }
+     }
+    }
+   ],
+   "toolTriggers": [
+    {
+     "tool": "T02",
+     "layerId": "D4-7.uv",
+     "action": "illuminate",
+     "region": {
+      "x": 0.04,
+      "y": 0.72,
+      "w": 0.88,
+      "h": 0.18
+     },
+     "dwellMs": 350
+    }
+   ]
   },
   {
    "id": "D4-8",

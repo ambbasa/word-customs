@@ -78,8 +78,451 @@ export const STORAGE_KEYS = Object.freeze({
   DICT: 'word_customs_v4_dict',
   ENDINGS: 'word_customs_v4_endings',
   STICKY: 'word_customs_v4_sticky',
-  BRANCH_SNAPS: 'word_customs_v4_branch_snaps'
+  BRANCH_SNAPS: 'word_customs_v4_branch_snaps',
+  SLICE_OVERHAUL: 'word_customs_v5_d3_overhaul_save',
+  SLICE_CLASSIC: 'word_customs_v5_d3_classic_save',
+  ACHIEVEMENTS: 'word_customs_v5_achievements'
 });
+
+export const INSPECTION_TOOLS = Object.freeze({
+  T01: {
+    id: 'T01',
+    name: '돋보기',
+    shortName: '돋보기',
+    icon: 'MG',
+    category: '비추기',
+    unlockDay: 2,
+    timeMins: 10,
+    creditCost: 0,
+    dailyUses: 0,
+    radiusPx: 96,
+    dwellMs: 400,
+    desc: '미세 글씨와 가장자리 바늘구멍을 2.5배로 확대한다.'
+  },
+  T02: {
+    id: 'T02',
+    name: '자외선 등',
+    shortName: 'UV',
+    icon: 'UV',
+    category: '비추기',
+    unlockDay: 3,
+    timeMins: 15,
+    creditCost: 0,
+    dailyUses: 3,
+    radiusPx: 140,
+    dwellMs: 350,
+    desc: '형광 잉크 숨은 글과 용지 확인 표시를 비춘다.'
+  },
+  T03: {
+    id: 'T03',
+    name: '구멍 판',
+    shortName: '구멍판',
+    icon: 'ST',
+    category: '대조',
+    unlockDay: 6,
+    timeMins: 10,
+    creditCost: 0,
+    dailyUses: 0,
+    radiusPx: 0,
+    dwellMs: 0,
+    desc: '별도 첨부 격자에 구멍 판을 맞춰 숨은 문구를 읽는다.'
+  },
+  T04: {
+    id: 'T04',
+    name: '필체 대조판',
+    shortName: '필체·명부',
+    icon: 'HW',
+    category: '대조',
+    unlockDay: 9,
+    timeMins: 15,
+    creditCost: 0,
+    dailyUses: 0,
+    radiusPx: 0,
+    dwellMs: 0,
+    desc: '보관 사본과 필체를 대조하고 발신인 명부를 확인한다.'
+  },
+  T05: {
+    id: 'T05',
+    name: '촛불',
+    shortName: '촛불',
+    icon: 'CD',
+    category: '약품',
+    unlockDay: 12,
+    timeMins: 10,
+    creditCost: 0,
+    dailyUses: 0,
+    radiusPx: 88,
+    dwellMs: 1200,
+    desc: '투명 잉크를 드러낸다. 오래 대면 종이가 탄다.'
+  },
+  T06: {
+    id: 'T06',
+    name: '은어 수첩',
+    shortName: '은어',
+    icon: 'SL',
+    category: '대조',
+    unlockDay: 14,
+    timeMins: 5,
+    creditCost: 0,
+    dailyUses: 0,
+    radiusPx: 0,
+    dwellMs: 0,
+    desc: '수상한 낱말의 은어·방언 뜻을 조회한다.'
+  },
+  T07: {
+    id: 'T07',
+    name: '읽기 자',
+    shortName: '읽기자',
+    icon: 'RL',
+    category: '대조',
+    unlockDay: 16,
+    timeMins: 10,
+    creditCost: 0,
+    dailyUses: 0,
+    radiusPx: 0,
+    dwellMs: 0,
+    desc: '첨부 글의 첫·끝·대각선 글자를 정렬해 읽는다.'
+  },
+  T08: {
+    id: 'T08',
+    name: '적외선 램프',
+    shortName: 'IR',
+    icon: 'IR',
+    category: '비추기',
+    unlockDay: 18,
+    timeMins: 15,
+    creditCost: 0,
+    dailyUses: 0,
+    radiusPx: 125,
+    dwellMs: 350,
+    desc: '먹칠·줄 그은 부분 아래 원래 글씨를 비춘다.'
+  },
+  T09: {
+    id: 'T09',
+    name: '역광판',
+    shortName: '역광',
+    icon: 'BL',
+    category: '비추기',
+    unlockDay: 21,
+    timeMins: 12,
+    creditCost: 0,
+    dailyUses: 0,
+    radiusPx: 0,
+    dwellMs: 0,
+    desc: '뒷면과 겹쳐 눌린 글을 역광으로 비춰 읽는다.'
+  },
+  A01: {
+    id: 'A01',
+    name: '증기 개봉기',
+    shortName: '증기',
+    icon: 'ST',
+    category: '약품',
+    unlockDay: 21,
+    timeMins: 10,
+    creditCost: 0,
+    dailyUses: 0,
+    radiusPx: 0,
+    dwellMs: 0,
+    desc: '이중 봉인 봉투를 증기로 열어 안쪽 쪽지를 꺼낸다. 오래 대면 찢어진다.'
+  },
+  T10: {
+    id: 'T10',
+    name: '연필 문지르기',
+    shortName: '연필',
+    icon: 'PN',
+    category: '대조',
+    unlockDay: 23,
+    timeMins: 10,
+    creditCost: 0,
+    dailyUses: 0,
+    radiusPx: 0,
+    dwellMs: 0,
+    desc: '종이 뒷면의 눌린 자국을 연필로 문질러 드러낸다. 과하게 문지르면 찢어진다.'
+  },
+  T11: {
+    id: 'T11',
+    name: '루미놀',
+    shortName: '루미놀',
+    icon: 'LM',
+    category: '약품',
+    unlockDay: 25,
+    timeMins: 5,
+    creditCost: 6,
+    dailyUses: 2,
+    radiusPx: 0,
+    dwellMs: 0,
+    desc: '분무 후 조명을 끄면 핏자국과 지문이 3초간 빛난다.'
+  },
+  T12: {
+    id: 'T12',
+    name: '거울',
+    shortName: '거울',
+    icon: 'MR',
+    category: '대조',
+    unlockDay: 27,
+    timeMins: 5,
+    creditCost: 0,
+    dailyUses: 0,
+    radiusPx: 0,
+    dwellMs: 0,
+    desc: '좌우가 뒤집힌 뒷면 글씨를 바로 비춰 읽는다.'
+  },
+  T13: {
+    id: 'T13',
+    name: '요오드·저울',
+    shortName: '요오드',
+    icon: 'IO',
+    category: '약품',
+    unlockDay: 28,
+    timeMins: 5,
+    creditCost: 5,
+    dailyUses: 2,
+    radiusPx: 0,
+    dwellMs: 0,
+    desc: '요오드 증기(₵5·5분·2회)로 지문을 검출하고, 저울(8분·무료)로 무게를 비교한다.'
+  }
+});
+
+export const ACT12_OVERHAUL_CONFIG = Object.freeze({
+  SHIFT_ENDS_MINS: Object.freeze({ 1: 240, 2: 300, 3: 360 }), // D1 12:00, D2 13:00, D3 14:00
+  INTAKE_MINS: Object.freeze({ 1: 10, 2: 12, 3: 10 }), // D1: 3rd cargo only; D4~D20: 0
+  MS_PER_MIN_NORMAL_EARLY: 840,
+  MS_PER_MIN_RELAXED_EARLY: 1200,
+  EARLY_TUNING_MAX_DAY: 3
+});
+
+export const D3_OVERHAUL_CONFIG = Object.freeze({
+  SHIFT_END_MINS: 360, // 14:00 (08:00 + 360분)
+  INTAKE_TIME_MINS: 10,
+  MS_PER_MIN_NORMAL: 840,
+  MS_PER_MIN_RELAXED: 1200,
+  ARRIVE_MS: 250,
+  UNFOLD_MS: 450,
+  REACT_BASE_MS: 1400,
+  REACT_MAX_MS: 3000,
+  DELIVER_MS: 350,
+  DEADLINE_WARN_MINS: 60,
+  QUEUE_COMPLAINT_MIN_WAITING: 4,
+  QUEUE_COMPLAINT_MAX_PER_DAY: 2
+});
+
+export const D3_PORTRAIT_OVERRIDES = Object.freeze({
+  'D3-1': 'citizen_1',
+  'D3-2': 'citizen_2',
+  'D3-3': 'citizen_5',
+  'D3-4': 'citizen_4',
+  'D3-5': 'hajun',
+  'D3-6': 'citizen_7',
+  'D3-7': 'citizen_1'
+});
+
+export const CITIZEN_PORTRAIT_KEYS = Object.freeze([
+  'citizen_1', 'citizen_2', 'citizen_3', 'citizen_4',
+  'citizen_5', 'citizen_6', 'citizen_7', 'citizen_8'
+]);
+
+export const CITIZEN_VISITOR_HINTS = Object.freeze([
+  { re: /신혼|부부/, key: 'citizen_2' },
+  { re: /할아버지|노인|어르신|할머니/, key: 'citizen_3' },
+  { re: /제2구역 반장/, key: 'citizen_4' },
+  { re: /제3구역 경비/, key: 'citizen_5' },
+  { re: /보호자|모자|아이/, key: 'citizen_6' },
+  { re: /배급원|이송/, key: 'citizen_8' }
+]);
+
+const makeExpr = (k) => ({
+  normal: 'assets/portraits/' + k + '_normal.webp',
+  relieved: 'assets/portraits/' + k + '_relieved.webp',
+  angry: 'assets/portraits/' + k + '_angry.webp'
+});
+
+export const PORTRAIT_EXPRESSIONS = Object.freeze({
+  hajun: makeExpr('hajun'),
+  director: makeExpr('director'),
+  park: makeExpr('park'),
+  goyoon: makeExpr('goyoon'),
+  mori: makeExpr('mori'),
+  noeul: makeExpr('noeul'),
+  hangyeol: makeExpr('hangyeol'),
+  seoyeon: makeExpr('seoyeon'),
+  okbun: makeExpr('okbun'),
+  geumsun: makeExpr('geumsun'),
+  elder: makeExpr('elder'),
+  daon: makeExpr('daon'),
+  dudeoji: makeExpr('dudeoji'),
+  mijeong: makeExpr('mijeong'),
+  park_bro: makeExpr('park_bro'),
+  park_wife: makeExpr('park_wife'),
+  sol: makeExpr('sol'),
+  eunbi: makeExpr('eunbi'),
+  kibongsu: makeExpr('kibongsu'),
+  masseur: makeExpr('masseur'),
+  citizen_1: makeExpr('citizen_1'),
+  citizen_2: makeExpr('citizen_2'),
+  citizen_3: makeExpr('citizen_3'),
+  citizen_4: makeExpr('citizen_4'),
+  citizen_5: makeExpr('citizen_5'),
+  citizen_6: makeExpr('citizen_6'),
+  citizen_7: makeExpr('citizen_7'),
+  citizen_8: makeExpr('citizen_8')
+});
+
+export const HANDWRITING_SAMPLES = Object.freeze({
+  hw_deungbul: {
+    id: 'hw_deungbul',
+    label: '대필 견본 「등불」',
+    strokeStart: '첫 획이 둥글게 말려 내려감',
+    slant: '오른쪽 6° 완만한 기울기',
+    strokeEnd: '종결 어미 끝을 가볍게 말아 올림',
+    sample: '저녁 불을 켜 두면 돌아오는 길이 덜 춥겠구나.'
+  },
+  hw_cha_mugyeong: {
+    id: 'hw_cha_mugyeong',
+    label: '압수 견본 「차무경」',
+    strokeStart: '세로획을 강하게 눌러 시작',
+    slant: '거의 수직(0~1°)',
+    strokeEnd: '받침 획 끝이 짧고 날카롭게 끊김',
+    sample: '사일 새벽 · 삼구역 배급소 뒷문'
+  },
+  hw_citizen_a: {
+    id: 'hw_citizen_a',
+    label: '일반 필체 A',
+    strokeStart: '가볍고 일정한 속도로 진입',
+    slant: '왼쪽 2° 미세 기울기',
+    strokeEnd: '자연스럽게 수평으로 뺌',
+    sample: '오늘 저녁에 국수 한 그릇 합시다.'
+  },
+  hw_yun_haewon: {
+    id: 'hw_yun_haewon',
+    label: '전임자 필체 「윤해원」',
+    strokeStart: '가느다랗고 곧은 수평 진입',
+    slant: '오른쪽 2° 정갈한 기울기',
+    strokeEnd: '마지막 획 끝을 꾹 눌러 점처럼 마감',
+    sample: '차무경 편지, 구멍 판으로 확인.'
+  }
+});
+
+export const FINGERPRINT_REGISTRY = Object.freeze([
+  { id: 'fp_cha_mugyeong', name: '차무경', zone: '제2구역 시계 수리공', status: '수배 (방화 용의)', pattern: '오른쪽 소용돌이(와상문) + 엄지 가장자리 흉터' },
+  { id: 'fp_citizen_b', name: '박동민', zone: '제1구역 철물점', status: '무혐의', pattern: '단순 고리무늬(제상문)' },
+  { id: 'fp_oh_minjae', name: '오민재', zone: '기록과', status: '미등록 (내부 인원)', pattern: '열람 제한' }
+]);
+
+export const BOOK_CIPHER_GUIDE = Object.freeze({
+  title: '표준 생활 안내서',
+  pages: {
+    2: [
+      '요양소 입구는 서쪽',
+      '오래된 문서는 보관한다',
+      '밤에는 기록을 옮긴다'
+    ]
+  }
+});
+
+export const MORSE_PUNCT_TABLE = Object.freeze({
+  ',,,,,': '5',
+  ',,,,.': '4',
+  ',,,..': '3',
+  ',,...': '2',
+  ',....': '1',
+  '.....': '0',
+  '.,...': '6',
+  '..,,,': '7',
+  '...,,': '8',
+  '....,' : '9'
+});
+
+export const DIFFICULTY_SPECS = Object.freeze({
+  story: {
+    id: 'story',
+    rank: 0,
+    label: '이야기',
+    uvDailyUses: 4,
+    allowEmergencyVoucher: true,
+    relaxedDefault: true,
+    desc: '느긋한 시계 · 자외선 배터리 4회 · 숨은 흔적 강조'
+  },
+  normal: {
+    id: 'normal',
+    rank: 1,
+    label: '보통',
+    uvDailyUses: 3,
+    allowEmergencyVoucher: true,
+    relaxedDefault: false,
+    desc: 'GDD v5 기본 밸런스 · 비상 보급권 1회 지원'
+  },
+  strict: {
+    id: 'strict',
+    rank: 2,
+    label: '엄격',
+    uvDailyUses: 3,
+    allowEmergencyVoucher: false,
+    relaxedDefault: false,
+    desc: '기본 속도 · 약품 비상 지원 없음 · 암호 2오답 힌트만 유지'
+  }
+});
+
+export const EXTRA_ENDINGS_META = Object.freeze({
+  X1: {
+    id: 'X1',
+    title: '먹칠 아래의 이름',
+    desc: '모아 둔 사본과 윤해원의 쪽지가 공개된다. 기록과 오민재는 끌려 나오고, 전임자 윤해원의 이름이 제7창구 명부에 다시 적힌다.'
+  },
+  X2: {
+    id: 'X2',
+    title: '대신 쓴 이름',
+    desc: '대필가 「등불」이 돈을 받지 않고 유족을 위로해 왔다는 사실이 밝혀진다. 하준은 받은 편지를 요양소 벽에 조용히 붙인다.'
+  }
+});
+
+export const ACHIEVEMENTS_CATALOG = Object.freeze([
+  { id: 'A01', name: '첫 도장', desc: 'D1 첫 화물 처리', hidden: false },
+  { id: 'A02', name: '손끝의 판정', desc: '드래그로 도장 4종을 각각 1회 사용', hidden: false },
+  { id: 'A03', name: '일과 종료', desc: '하루 대기열의 모든 화물 처리', hidden: false },
+  { id: 'A04', name: '한 줄도 놓치지 않고', desc: '하루 모든 화물에서 규정 판정 정답', hidden: false },
+  { id: 'A05', name: '금지선 바로 아래', desc: '금지어 자체 수정에서 보존율 P 100', hidden: false },
+  { id: 'A06', name: '은유의 시인', desc: '은유 복원 10건', hidden: false },
+  { id: 'A07', name: '엄마의 편지', desc: 'D3-5를 원문 그대로 복원(통과)', hidden: false },
+  { id: 'A08', name: '추천인', desc: 'D10 종료', hidden: false },
+  { id: 'A09', name: '왼쪽 위', desc: 'D15 미끼 화물 압수', hidden: false },
+  { id: 'A10', name: '두 개의 장부', desc: 'D20 종료', hidden: false },
+  { id: 'A11', name: '마지막 사전', desc: 'D30 기존 최종 결말 도달', hidden: false },
+  { id: 'A12', name: '약값', desc: '서연 약값을 한 번도 거르지 않고 D30 도달', hidden: false },
+  { id: 'A13', name: '우리 집 겨울나기', desc: '가족 목표 막대 30/30 달성', hidden: false },
+  { id: 'A14', name: '되찾은 말들', desc: '누적 복원 사전 40건 등재', hidden: false },
+  { id: 'A15', name: '보라색 불빛', desc: '자외선 등으로 숨은 글 처음 발견', hidden: false },
+  { id: 'A16', name: '불을 막은 도장', desc: '차무경 방화 편지 1통 적발', hidden: false },
+  { id: 'A17', name: '불씨가 남지 않게', desc: '한 캠페인에서 방화 편지 5통 모두 적발', hidden: true },
+  { id: 'A18', name: '같은 손', desc: '필체 대조로 등불 편지 처음 확인', hidden: false },
+  { id: 'A19', name: '서로 다른 이름', desc: '등불 필체 대조 진행(D9+D13 또는 D20-N1)', hidden: true },
+  { id: 'A20', name: '암호를 읽는 사람', desc: '암호 7종 누적 각각 1회 이상 해독', hidden: false },
+  { id: 'A21', name: '모른 척한 도장', desc: '한 캠페인에서 「사전」 연락망 3통 보호', hidden: true },
+  { id: 'A22', name: '먹칠 아래', desc: 'D18-N1 지워진 글 발견', hidden: true },
+  { id: 'A23', name: '종이의 뒷면', desc: 'D29-3 뒷면에서 가족 진실 발견', hidden: true },
+  { id: 'A24', name: '타지 않은 편지', desc: '촛불·연필·증기 사용 후 손상 0건으로 D30 도달', hidden: false },
+  { id: 'A25', name: '감시 아래에서도', desc: 'D30에 조사 도구 사용 후 최종 결말 도달', hidden: true },
+  { id: 'A26', name: '먹칠 아래의 이름', desc: '추가 엔딩 X1 도달', hidden: true },
+  { id: 'A27', name: '대신 쓴 이름', desc: '추가 엔딩 X2 도달', hidden: true },
+  { id: 'A28', name: '새벽의 사전', desc: '진 엔딩 B1 도달', hidden: true },
+  { id: 'A29', name: '조사 수첩', desc: '한 캠페인에서 조사 도구 13종 모두 1회 이상 사용', hidden: false },
+  { id: 'A30', name: '모든 결말', desc: '기존 엔딩 20종 모두 수집', hidden: false }
+]);
+
+export const SENDER_REGISTRY = Object.freeze([
+  { name: '배정숙', zone: '제3구역 요양소', status: '사망 (2087년 10월)', note: '요양소 사망자 명부 등재' },
+  { name: '장태식', zone: '제3구역 요양소', status: '사망 (2087년 9월)', note: '요양소 사망자 명부 등재' },
+  { name: '차무경', zone: '제2구역', status: '수배 (방화 용의)', note: '시계 수리공 · 7일 간격 편지 혐의' },
+  { name: '등불', zone: '미상', status: '미등록 익명', note: '사망자 명의 대필 의심' },
+  { name: '김동호', zone: '제1구역', status: '정상 생존', note: '철물점 상인' }
+]);
+
+export const SLANG_GLOSSARY = Object.freeze([
+  { term: '국수 수레', kind: '은어', meaning: '레지스탕스 「사전」 연락망의 임시 접선 장소.', thread: 'dictionary' },
+  { term: '단디', kind: '방언', meaning: '단단히, 빈틈없이. (사투리 — 연락 수단을 단단히 숨겼다는 뜻)', thread: 'dictionary' },
+  { term: '밀가루', kind: '은어', meaning: '감시망을 피해 옮기는 금지 낱장 또는 종이 묶음.', thread: 'info' },
+  { term: '하얀 밤', kind: '은어', meaning: '야간 통금 해제 소문(미확인).', thread: 'decoy' },
+  { term: '빈 주전자', kind: '은어', meaning: '배급소 재고 소진을 알리는 시장 말.', thread: 'decoy' }
+]);
 
 export const MEMORY_IMG = Object.freeze({
   'D3-5': 'assets/mem_mother.jpg',
@@ -173,7 +616,9 @@ export const ENDINGS_CATALOG = Object.freeze([
   ['C3', '반대편 창구', '최종 C(떠남), S≥70'],
   ['D1', 'NULL의 질문 (숨은 엔딩)', '최종 D(고쳐 쓰기), S<70, Q≥85, M+E≥30'],
   ['D2', '번역된 사랑', '최종 D(고쳐 쓰기), S<70, Q≥85, M+E<30'],
-  ['D3', '들킨 은유', '최종 D(고쳐 쓰기), S≥70 또는 Q<85']
+  ['D3', '들킨 은유', '최종 D(고쳐 쓰기), S≥70 또는 Q<85'],
+  ['X1', '먹칠 아래의 이름', '추가 엔딩: 가족진실 + D18 IR + 방화 적발 2+ + 연락망 미신고 + B/D + S<70'],
+  ['X2', '대신 쓴 이름', '추가 엔딩: 등불 전달 2+ + D20-N1 확인 + D26-N1 전달 + 등불 미체포']
 ]);
 
 export const TIMELINE_BRANCHES = Object.freeze([

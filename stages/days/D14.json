@@ -45,7 +45,7 @@
    "text": "노을의 공연 원고"
   }
  ],
- "queueCount": 12,
+ "queueCount": 13,
  "cargos": [
   {
    "id": "D14-1",
@@ -1104,7 +1104,65 @@
      "complaintP": 0.5,
      "editUsed": 1
     }
-   }
+   },
+   "hiddenLayers": [
+    {
+     "id": "D14-6.cipher",
+     "thread": "dictionary",
+     "side": "insert",
+     "cue": "가사지 사이에 초성이 어긋난 짧은 쪽지가 끼워져 있다.",
+     "requires": [],
+     "encoded": "란옥 으부달 애셕 놀복",
+     "content": "단속 스무날 새벽 골목",
+     "cipher": {
+      "type": "C01",
+      "shift": -1,
+      "hint": "초성을 한글 자음 순서대로 왼쪽으로 한 칸(ㄹ→ㄷ, ㅇ→ㅅ…) 되돌려 읽어 보십시오."
+     },
+     "onRevealFlags": {
+      "D14-6.암호해독": true
+     },
+     "reportable": true,
+     "outcomes": {
+      "delivered": {
+       "flags": {
+        "사전연락망.보호신호": true
+       },
+       "dictProtect": true
+      },
+      "seized": {
+       "flags": {},
+       "dictReport": false
+      },
+      "reported": {
+       "flags": {
+        "사전연락망.신고": true
+       },
+       "dictReport": true
+      },
+      "destroyed": {
+       "flags": {}
+      },
+      "unprocessed": {
+       "flags": {}
+      }
+     }
+    }
+   ],
+   "toolTriggers": [
+    {
+     "tool": "CIPHER",
+     "layerId": "D14-6.cipher",
+     "action": "decode",
+     "region": {
+      "x": 0.04,
+      "y": 0.7,
+      "w": 0.9,
+      "h": 0.24
+     },
+     "dwellMs": 0
+    }
+   ]
   },
   {
    "id": "D14-7",
@@ -1474,6 +1532,118 @@
    }
   },
   {
+   "id": "D14-N1",
+   "visitor": "제3구역 주민",
+   "charId": "citizen",
+   "greeting": "아침 우편이 늦어져서 쪽지를 함께 보냅니다.",
+   "kind": "개인 서신",
+   "format": "hand",
+   "origin": "제3구역",
+   "pages": 1,
+   "decl": {
+    "kind": "개인 서신",
+    "origin": "제3구역",
+    "pages": 1
+   },
+   "body": "아침 우편이 늦어져서 쪽지를 함께 보냅니다.",
+   "violations": [],
+   "reactPass": "감사합니다. 잘 전해 드리겠습니다.",
+   "reactDeny": "아, 급한 쪽지인데 아쉽네요.",
+   "expect": [],
+   "role": "story",
+   "editable": true,
+   "sims": [],
+   "verdict": {
+    "legal": true,
+    "accept": [
+     "PASS"
+    ],
+    "rules": []
+   },
+   "auditP": 0,
+   "react": {
+    "PASS": [
+     "고맙습니다. 제때 도착하면 좋겠네요.",
+     "수고하세요."
+    ],
+    "DENY": [
+     "아, 급한 쪽지인데 아쉽네요.",
+     "…알겠습니다."
+    ]
+   },
+   "stats": {
+    "PASS": {
+     "credit": 5
+    },
+    "DENY": {
+     "complaintP": 0.0
+    }
+   },
+   "hiddenLayers": [
+    {
+     "id": "D14-N1.cipher",
+     "thread": "dictionary",
+     "side": "insert",
+     "cue": "띄어쓰기가 전혀 없는 메모와 작은 가방 그림이 첨부돼 있다.",
+     "requires": [],
+     "encoded": "우편배달부가방에두고간편지를찾으시오",
+     "content": "우편배달부 가방에 두고 간 편지를 찾으시오",
+     "cipher": {
+      "type": "C02",
+      "sketch": "작은 스케치: 가죽 배달 가방",
+      "choices": [
+       "우편배달부 가방에 두고 간 편지를 찾으시오",
+       "우편배달부가 방에 두고 간 편지를 찾으시오"
+      ],
+      "correctIndex": 0,
+      "hint": "쪽지 구석에 그려진 가죽 배달 가방 그림을 기준으로 띄어 읽어 보십시오."
+     },
+     "onRevealFlags": {
+      "D14-N1.암호해독": true
+     },
+     "reportable": true,
+     "outcomes": {
+      "delivered": {
+       "flags": {
+        "사전연락망.보호신호": true
+       },
+       "dictProtect": true
+      },
+      "seized": {
+       "flags": {},
+       "dictReport": false
+      },
+      "reported": {
+       "flags": {
+        "사전연락망.신고": true
+       },
+       "dictReport": true
+      },
+      "destroyed": {
+       "flags": {}
+      },
+      "unprocessed": {
+       "flags": {}
+      }
+     }
+    }
+   ],
+   "toolTriggers": [
+    {
+     "tool": "CIPHER",
+     "layerId": "D14-N1.cipher",
+     "action": "decode",
+     "region": {
+      "x": 0.04,
+      "y": 0.7,
+      "w": 0.9,
+      "h": 0.24
+     },
+     "dwellMs": 0
+    }
+   ]
+  },
+  {
    "id": "D14-12",
    "visitor": "제3구역 반장",
    "charId": "citizen",
@@ -1550,5 +1720,13 @@
  "eveningHook": {
   "s": "서연",
   "t": "내일 화물 중에… 가짜가 섞여 있을지도 몰라. 눈을 크게 뜨렴."
- }
+ },
+ "toolsUnlocked": [
+  "T06"
+ ],
+ "toolRestrictions": [],
+ "overhaulNoticeItems": [
+  "3. 조사 도구 지급 (은어 수첩): 수상한 낱말의 은어·방언 뜻을 조회한다. (5게임분).",
+  "4. 암호 주의: 초성을 한 칸 민 자모 밀기 암호와, 띄어쓰기 중의성(예: 「아버지가방에들어가신다」)을 이용한 첨부 쪽지가 발견되고 있다. (첫 해독 5게임분)."
+ ]
 }

@@ -691,7 +691,95 @@
      "S": 8,
      "autoDeny": true
     }
-   }
+   },
+   "hiddenLayers": [
+    {
+     "id": "D19-4.typo",
+     "thread": "dictionary",
+     "side": "insert",
+     "cue": "일기 사이에 맞춤법이 어색한 여섯 줄짜리 첨부 종이가 있다.",
+     "requires": [],
+     "content": "해원 살아 있다",
+     "cipher": {
+      "type": "C05",
+      "lines": [
+       {
+        "text": "비 오는 날 해산을 썼다.",
+        "typo": "해",
+        "correct": "우산"
+       },
+       {
+        "text": "학교에서 원필로 그림을 그렸다.",
+        "typo": "원",
+        "correct": "연필"
+       },
+       {
+        "text": "마당에 살사람을 만들었다.",
+        "typo": "살",
+        "correct": "눈사람"
+       },
+       {
+        "text": "우유와 아자를 먹었다.",
+        "typo": "아",
+        "correct": "과자"
+       },
+       {
+        "text": "발에 있말을 신었다.",
+        "typo": "있",
+        "correct": "양말"
+       },
+       {
+        "text": "침대에서 다을 잤다.",
+        "typo": "다",
+        "correct": "잠"
+       }
+      ],
+      "hint": "각 줄에서 문맥상 틀린 글자 하나씩을 눌러 순서대로 모아 보십시오."
+     },
+     "onRevealFlags": {
+      "D19-4.암호해독": true
+     },
+     "reportable": true,
+     "outcomes": {
+      "delivered": {
+       "flags": {
+        "사전연락망.보호신호": true
+       },
+       "dictProtect": true
+      },
+      "seized": {
+       "flags": {},
+       "dictReport": false
+      },
+      "reported": {
+       "flags": {
+        "사전연락망.신고": true
+       },
+       "dictReport": true
+      },
+      "destroyed": {
+       "flags": {}
+      },
+      "unprocessed": {
+       "flags": {}
+      }
+     }
+    }
+   ],
+   "toolTriggers": [
+    {
+     "tool": "CIPHER",
+     "layerId": "D19-4.typo",
+     "action": "decode",
+     "region": {
+      "x": 0.04,
+      "y": 0.68,
+      "w": 0.9,
+      "h": 0.26
+     },
+     "dwellMs": 0
+    }
+   ]
   },
   {
    "id": "D19-5",
@@ -1884,5 +1972,16 @@
  "eveningHook": {
   "s": "서연",
   "t": "내일이 지나면… 우리 집도, 창구도 달라질 거야. 약, 잊지 말렴."
- }
+ },
+ "toolRestrictions": [
+  {
+   "tool": "T05",
+   "from": "14:00",
+   "mode": "ban",
+   "reason": "오후 2시 감찰관 방문으로 촛불 사용이 금지되었습니다."
+  }
+ ],
+ "overhaulNoticeItems": [
+  "3. [감찰 지시] 오후 2시(14:00)부터 촛불(T05) 사용이 금지된다. 일부러 오타를 낸 첨부 일기 암호에도 주의하라."
+ ]
 }

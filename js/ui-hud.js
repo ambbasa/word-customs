@@ -1,6 +1,6 @@
 'use strict';
 
-import { PORTRAIT_MAP, RULES_META } from './config.js';
+import { PORTRAIT_MAP, PORTRAIT_EXPRESSIONS, RULES_META } from './config.js';
 import { SFX } from './sfx.js';
 import { runtime, loadProgress } from './state.js';
 import {
@@ -11,12 +11,17 @@ import {
   currentPhase,
   cargoPhase,
   isD30FinalCargo,
+  isD3OverhaulActive,
+  getCargoPortraitKey,
   getActiveTermsList,
   getMeterChipTerms,
   isLinguistActive,
   getFamilyStatusLabel,
   rankOf,
-  titleProgressText
+  titleProgressText,
+  getDifficulty,
+  canChangeDifficultyInCampaign,
+  getWinterGoalProgress
 } from './logic.js';
 
 export const $ = id => document.getElementById(id);
@@ -25,6 +30,7 @@ export function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   $(id).classList.add('active');
   if (id !== 'screen-work') document.body.classList.remove('d30-final');
+  document.body.classList.toggle('d3-overhaul-active', id === 'screen-work' && isD3OverhaulActive());
 }
 
 // 14차 P2-6: 타이틀 "이어하기" 진행 상황 한 줄을 저장 스냅샷 값으로 갱신한다.
@@ -43,7 +49,9 @@ let toastInlineSettlement = false;
 export function setToastInlineSettlement(on) { toastInlineSettlement = !!on; }
 
 export function toast(msg, type = 'info') {
+  if (typeof document === 'undefined') return;
   const wrap = (toastInlineSettlement && $('settle-toasts')) ? $('settle-toasts') : $('toast-container');
+  if (!wrap) return;
   while (wrap.children.length >= 3) wrap.firstElementChild.remove();
   const el = document.createElement('div');
   el.className = 'toast' + (type === 'warn' ? ' warn' : type === 'err' ? ' err' : '');
@@ -65,6 +73,20 @@ export function applySettings() {
   $('opt-relaxed').checked = !!s.settings.relaxed;
   if ($('opt-linguist')) $('opt-linguist').checked = !!s.settings.linguist;
   if ($('opt-quick-flow')) $('opt-quick-flow').checked = !!s.settings.quickFlow;
+  if ($('opt-d3-overhaul')) $('opt-d3-overhaul').checked = s.settings.d3Overhaul !== false;
+  if ($('opt-manual-deliver')) $('opt-manual-deliver').checked = !!s.settings.manualDeliver;
+  if (document.getElementById('opt-stepped-hazard')) document.getElementById('opt-stepped-hazard').checked = !!s.settings.steppedHazard;
+  const curDiff = getDifficulty(s);
+  document.body.classList.toggle('diff-story', curDiff === 'story');
+  const diffSel = document.getElementById('opt-difficulty-select');
+  if (diffSel) {
+    diffSel.value = curDiff;
+    const inCampaign = !!(s.day > 1 || s.dayProcessed > 0 || s.queueIndex > 0);
+    diffSel.querySelectorAll('option').forEach(opt => {
+      opt.disabled = inCampaign && !canChangeDifficultyInCampaign(curDiff, opt.value);
+    });
+  }
+  document.body.classList.toggle('reduce-shake', !!s.settings.reduceShake);
   $('opt-plain-hand').checked = !!s.settings.plainHand;
   $('opt-colorblind').checked = !!s.settings.colorblind;
 
@@ -86,13 +108,205 @@ export function applySettings() {
   if (SFX.muted) SFX.stopAmbience();
 }
 
-export function renderPortraitSVG(charId, mood = 'normal') {
+function normalizePortraitMood(mood) {
+  if (mood === 'relieved' || mood === 'happy') return 'relieved';
+  if (mood === 'angry' || mood === 'sad') return 'angry';
+  return 'normal';
+}
+
+let _lastPortraitKey = null;
+
+export function renderPortraitSVG(charId, mood = 'normal', opts = {}) {
+  const key = (opts && opts.resolvedKey)
+    ? opts.resolvedKey
+    : ((opts && opts.cargo) ? getCargoPortraitKey(opts.cargo, runtime.state, _lastPortraitKey) : charId);
+  if (key && (opts && (opts.cargo || opts.resolvedKey))) _lastPortraitKey = key;
+  const exprSet = isD3OverhaulActive() ? PORTRAIT_EXPRESSIONS[key] : null;
+  if (exprSet) {
+    const nm = normalizePortraitMood(mood);
+    const src = exprSet[nm] || exprSet.normal;
+    const cidAttr = (opts && opts.cargo && opts.cargo.id) ? (' data-cargo-id="' + escapeHtml(opts.cargo.id) + '"') : '';
+    return '<div class="portrait-frame portrait-overhaul" data-portrait-key="' + escapeHtml(key) + '"' + cidAttr + ' data-mood="' + nm + '">'
+      + '<img class="portrait-img portrait-expr-active" src="' + src + '" alt="' + escapeHtml(key || 'citizen') + '">'
+      + '<div class="portrait-glass-glare"></div>'
+      + '</div>';
+  }
   const src = PORTRAIT_MAP[charId] || PORTRAIT_MAP.citizen;
-  const moodCls = mood === 'sad' ? 'mood-sad' : (mood === 'happy' ? 'mood-happy' : '');
+  const moodCls = (mood === 'sad' || mood === 'angry') ? 'mood-sad' : ((mood === 'happy' || mood === 'relieved') ? 'mood-happy' : '');
   return '<div class="portrait-frame">'
     + '<img class="portrait-img ' + moodCls + '" src="' + src + '" alt="' + escapeHtml(charId || 'citizen') + '">'
     + '<div class="portrait-glass-glare"></div>'
     + '</div>';
+}
+
+export function setVisitorPortrait(charId, mood = 'normal', opts = {}) {
+  const container = $('visitor-portrait');
+  if (!container) return;
+  const existingFrame = container.querySelector('.portrait-overhaul');
+  const existingKey = existingFrame ? existingFrame.dataset.portraitKey : null;
+  const sameCargo = !!(existingFrame && opts && opts.cargo && opts.cargo.id && existingFrame.dataset.cargoId === opts.cargo.id);
+  const key = (opts && opts.cargo)
+    ? ((opts.keepSame || sameCargo) ? (existingKey || getCargoPortraitKey(opts.cargo, runtime.state, _lastPortraitKey)) : getCargoPortraitKey(opts.cargo, runtime.state, _lastPortraitKey))
+    : charId;
+  if (opts && opts.cargo && !opts.keepSame && !sameCargo && key) _lastPortraitKey = key;
+  const exprSet = isD3OverhaulActive() ? PORTRAIT_EXPRESSIONS[key] : null;
+  if (!exprSet) {
+    container.innerHTML = renderPortraitSVG(charId, mood, opts);
+    return;
+  }
+  const nm = normalizePortraitMood(mood);
+  const frame = container.querySelector('.portrait-overhaul');
+  if (!frame || frame.dataset.portraitKey !== key) {
+    container.innerHTML = renderPortraitSVG(charId, nm, Object.assign({}, opts, { resolvedKey: key }));
+    return;
+  }
+  if (frame.dataset.mood === nm) return;
+  frame.dataset.mood = nm;
+  const nextSrc = exprSet[nm] || exprSet.normal;
+  const oldImg = frame.querySelector('.portrait-expr-active');
+  const nextImg = document.createElement('img');
+  nextImg.className = 'portrait-img portrait-expr-next';
+  nextImg.src = nextSrc;
+  nextImg.alt = key || 'citizen';
+  const glare = frame.querySelector('.portrait-glass-glare');
+  frame.insertBefore(nextImg, glare || null);
+  const startCrossfade = () => {
+    if (frame.dataset.mood !== nm) return;
+    requestAnimationFrame(() => {
+      nextImg.classList.add('portrait-expr-active');
+      if (oldImg) oldImg.classList.remove('portrait-expr-active');
+    });
+    setTimeout(() => {
+      if (oldImg && oldImg.parentNode === frame) oldImg.remove();
+      nextImg.classList.remove('portrait-expr-next');
+    }, 190);
+  };
+  if (nextImg.complete && nextImg.naturalWidth > 0) startCrossfade();
+  else {
+    nextImg.addEventListener('load', startCrossfade, { once: true });
+    nextImg.addEventListener('error', startCrossfade, { once: true });
+  }
+}
+
+export function renderQueueSilhouettes(waitingCount) {
+  const win = document.getElementById('queue-street-window');
+  if (!win) return;
+  const count = Math.max(0, Number(waitingCount) || 0);
+  const shown = Math.min(6, count);
+  const extra = Math.max(0, count - 6);
+  const figures = [];
+  for (let i = 0; i < shown; i++) {
+    const h = 42 + ((i * 7) % 10);
+    const delay = (i * 0.45).toFixed(2);
+    figures.push('<span class="queue-silhouette" style="height:' + h + 'px;animation-delay:' + delay + 's;" aria-hidden="true"></span>');
+  }
+  const body = win.querySelector('.queue-silhouettes');
+  if (body) {
+    body.innerHTML = shown === 0
+      ? '<span class="queue-empty-note">대기 줄이 비었습니다</span>'
+      : (figures.join('') + (extra > 0 ? '<span class="queue-overflow">+' + extra + '</span>' : ''));
+  }
+  const lbl = win.querySelector('.queue-window-count');
+  if (lbl) lbl.textContent = '대기 ' + count + '명';
+  win.dataset.waiting = String(count);
+  win.classList.toggle('queue-crowded', count >= 4);
+}
+
+export function showQueueComplaint(text) {
+  const win = document.getElementById('queue-street-window');
+  if (!win) return;
+  let bubble = win.querySelector('.queue-complaint-bubble');
+  if (!bubble) {
+    bubble = document.createElement('div');
+    bubble.className = 'queue-complaint-bubble';
+    win.appendChild(bubble);
+  }
+  bubble.textContent = text;
+  bubble.classList.add('visible');
+  setTimeout(() => bubble.classList.remove('visible'), 2600);
+}
+
+export function syncOverhaulWorkChrome() {
+  const s = runtime.state;
+  const work = $('screen-work');
+  if (!work) return;
+  const active = isD3OverhaulActive(s);
+  work.classList.toggle('d3-overhaul', active);
+  document.body.classList.toggle('d3-overhaul-active', active && work.classList.contains('active'));
+  if (!active) work.classList.remove('meter-drawer-open');
+
+  // 대기열 실루엣 창 (창구 옆 비 내리는 거리)
+  const booth = work.querySelector('.booth-col');
+  if (active && booth && !document.getElementById('queue-street-window')) {
+    const win = document.createElement('div');
+    win.id = 'queue-street-window';
+    win.className = 'queue-street-window';
+    win.innerHTML = '<div class="queue-window-rain"></div><div class="queue-window-head"><span>창밖 대기 줄</span><span class="queue-window-count">대기 0명</span></div><div class="queue-silhouettes"></div>';
+    const glass = booth.querySelector('.booth-glass');
+    if (glass && glass.parentNode) glass.parentNode.insertBefore(win, glass.nextSibling);
+    else booth.appendChild(win);
+  }
+
+  // 오른쪽 작업 쟁반 (조사 도구)
+  const rack = work.querySelector('.stamp-rack');
+  if (active && rack && !document.getElementById('overhaul-tray')) {
+    const tray = document.createElement('div');
+    tray.id = 'overhaul-tray';
+    tray.className = 'overhaul-tray';
+    const plates = rack.querySelector('.rack-plates');
+    if (plates) rack.insertBefore(tray, plates);
+    else rack.appendChild(tray);
+  }
+
+  // 측정기 보조판 토글 (개편 레이아웃에서 종이를 가리지 않고 쟁반 옆에 연다)
+  const rackActions = rack && rack.querySelector('.rack-actions');
+  if (active && rackActions && !document.getElementById('overhaul-meter-toggle')) {
+    const mBtn = document.createElement('button');
+    mBtn.id = 'overhaul-meter-toggle';
+    mBtn.type = 'button';
+    mBtn.className = 'compare-btn';
+    mBtn.textContent = '유사도 측정기 [M]';
+    mBtn.addEventListener('click', () => {
+      work.classList.toggle('meter-drawer-open');
+      mBtn.classList.toggle('active', work.classList.contains('meter-drawer-open'));
+    });
+    rackActions.insertBefore(mBtn, rackActions.firstChild);
+  }
+
+  // 상단 처리 수 / 전체 수 배지 및 슬라이스 비교 배지
+  const topGroup = work.querySelector('.top-group');
+  if (active && topGroup && !document.getElementById('overhaul-progress-plate')) {
+    const p = document.createElement('span');
+    p.id = 'overhaul-progress-plate';
+    p.className = 'plate plate-dark';
+    p.textContent = '처리 0/7';
+    topGroup.appendChild(p);
+  }
+  if (active && topGroup && !document.getElementById('winter-goal-pill')) {
+    const wg = document.createElement('span');
+    wg.id = 'winter-goal-pill';
+    wg.className = 'plate plate-dark winter-goal-pill';
+    wg.innerHTML = '<span id="winter-goal-label">겨울나기 0/30 (D-29)</span><span class="winter-bar"><span id="winter-bar-fill" class="winter-bar-fill"></span></span>';
+    topGroup.appendChild(wg);
+  }
+  if (s.sliceMode && topGroup && !document.getElementById('slice-mode-badge')) {
+    const b = document.createElement('span');
+    b.id = 'slice-mode-badge';
+    b.className = 'plate plate-warm';
+    topGroup.appendChild(b);
+  }
+  const sliceBadge = document.getElementById('slice-mode-badge');
+  if (sliceBadge) {
+    sliceBadge.style.display = s.sliceMode ? 'inline-flex' : 'none';
+    sliceBadge.textContent = s.sliceMode === 'd3-overhaul' ? 'D3 개편 비교' : '기존 D3 비교';
+  }
+  const d = runtime.DAYS_DATA && runtime.DAYS_DATA[s.day];
+  if (d) {
+    const total = (d.cargos || []).length;
+    const progPlate = document.getElementById('overhaul-progress-plate');
+    if (progPlate) progPlate.textContent = '처리 ' + (s.dayProcessed || 0) + '/' + total;
+    renderQueueSilhouettes(Math.max(0, total - s.queueIndex - (s.currentCargo ? 1 : 0)));
+  }
 }
 
 export function bouncePaper() {
@@ -123,7 +337,26 @@ export function updateWorkHUD() {
   const s = runtime.state;
   const d = runtime.DAYS_DATA[s.day];
   $('hud-day').textContent = d.dateLabel;
-  $('hud-queue').textContent = Math.max(0, d.cargos.length - s.queueIndex);
+  const waiting = isD3OverhaulActive(s)
+    ? Math.max(0, d.cargos.length - s.queueIndex - (s.currentCargo ? 1 : 0))
+    : Math.max(0, d.cargos.length - s.queueIndex);
+  $('hud-queue').textContent = waiting;
+  if (isD3OverhaulActive(s)) {
+    renderQueueSilhouettes(waiting);
+    const progPlate = document.getElementById('overhaul-progress-plate');
+    if (progPlate) progPlate.textContent = '처리 ' + (s.dayProcessed || 0) + '/' + d.cargos.length;
+    const wgLbl = document.getElementById('winter-goal-label');
+    const wgFill = document.getElementById('winter-bar-fill');
+    if (wgLbl || wgFill) {
+      const wg = getWinterGoalProgress(s);
+      if (wgLbl) {
+        wgLbl.textContent = '겨울나기 ' + wg.days + '/30 (D-' + wg.remaining + ')';
+        const pill = document.getElementById('winter-goal-pill');
+        if (pill) pill.title = '우리 집 겨울나기 ' + wg.days + '/30일 · D30까지 ' + wg.remaining + '일';
+      }
+      if (wgFill) wgFill.style.width = wg.pct + '%';
+    }
+  }
   $('hud-rating').textContent = s.rating;
   // 14차 P2-9: 평정 옆에 직급 칭호를 표시한다.
   if ($('hud-rank')) $('hud-rank').textContent = rankOf(s.rating).name;
@@ -164,6 +397,9 @@ export function updateToolButtons() {
   // D30은 최종 화물 「사전」이 아직 남아 있으면 숨긴다(최종 선택을 건너뛰는 퇴근을 막기 위해).
   const isD30FinalPending = s.day === 30 && s.queueIndex < d.cargos.length;
   $('btn-end-shift-early').style.display = (!isD30FinalPending && (!s.currentCargo || !s.envelopeOpened)) ? 'inline-block' : 'none';
+  if ($('btn-end-shift-early') && isD3OverhaulActive(s) && !hasMore && !s.currentCargo) {
+    $('btn-end-shift-early').style.display = 'inline-block';
+  }
 }
 
 /* (P0-2) 측정기 칩이 좁은 열에서 잘리지 않도록, 실제로 보여줄 소수만 고른다.

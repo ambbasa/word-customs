@@ -57,6 +57,7 @@
       <button id="btn-open-settings-title" class="btn-secondary">설정</button>
       <button id="btn-exit-title" class="btn-secondary">게임 종료</button>
     </div>
+    <div class="slice-compare-row"><button id="btn-d3-slice-overhaul" class="btn-secondary" disabled title="stages 데이터를 불러오는 중입니다">D3 개편 슬라이스</button><button id="btn-d3-slice-classic" class="btn-secondary" disabled title="stages 데이터를 불러오는 중입니다">기존 D3 비교</button></div>
     <!-- 13차 P0-2: 손상된 세이브 경고 + 분기 기록 복원 제안 영역 (평소에는 숨김) -->
     <div id="save-corrupt-warn" class="save-corrupt-warn" style="display:none;"></div>
     <!-- 14차 P2-6: 이어하기 진행 상황 한 줄 (저장 스냅샷 값만 사용) -->
@@ -441,26 +442,13 @@
       <button id="btn-close-settings" style="padding:2px 8px;">✕</button>
     </div>
     <div style="display:flex;flex-direction:column;gap:12px;font-size:0.88rem;font-weight:700;">
-      <label style="display:flex;justify-content:space-between;align-items:center;">
-        <span>느긋한 근무 (시간 1.5배 여유)</span>
-        <input type="checkbox" id="opt-relaxed">
-      </label>
-      <label style="display:flex;justify-content:space-between;align-items:center;">
-        <span>언어학자 모드 (시간 무제한 · 측정 할당제, D3부터 적용)</span>
-        <input type="checkbox" id="opt-linguist">
-      </label>
-      <label style="display:flex;justify-content:space-between;align-items:center;">
-        <span>빠른 작업 흐름 (봉투 자동 펼치기 · 자동 내보내기)</span>
-        <input type="checkbox" id="opt-quick-flow">
-      </label>
-      <label style="display:flex;justify-content:space-between;align-items:center;">
-        <span>손글씨를 정자체로 보기</span>
-        <input type="checkbox" id="opt-plain-hand">
-      </label>
-      <label style="display:flex;justify-content:space-between;align-items:center;">
-        <span>색약 모드 (도장 기호 강조)</span>
-        <input type="checkbox" id="opt-colorblind">
-      </label>
+      <label style="display:flex;justify-content:space-between;align-items:center;"><span>느긋한 근무 (시간 1.5배 여유)</span><input type="checkbox" id="opt-relaxed"></label>
+      <label style="display:flex;justify-content:space-between;align-items:center;"><span>언어학자 모드 (시간 무제한 · 측정 할당제, D3부터 적용)</span><input type="checkbox" id="opt-linguist"></label>
+      <label style="display:flex;justify-content:space-between;align-items:center;"><span>빠른 작업 흐름 (봉투 자동 펼치기 · 자동 내보내기)</span><input type="checkbox" id="opt-quick-flow"></label>
+      <label style="display:flex;justify-content:space-between;align-items:center;"><span>D3 개편 책상·자외선 조사 (비교 전환)</span><input type="checkbox" id="opt-d3-overhaul"></label>
+      <label style="display:flex;justify-content:space-between;align-items:center;"><span>수동 전달 (벨·봉투·내보내기 직접 조작)</span><input type="checkbox" id="opt-manual-deliver"></label>
+      <label style="display:flex;justify-content:space-between;align-items:center;"><span>손글씨를 정자체로 보기</span><input type="checkbox" id="opt-plain-hand"></label>
+      <label style="display:flex;justify-content:space-between;align-items:center;"><span>색약 모드 (도장 기호 강조)</span><input type="checkbox" id="opt-colorblind"></label>
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <span>글자 크기</span>
         <div style="display:flex;gap:4px;">

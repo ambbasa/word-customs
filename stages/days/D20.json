@@ -72,7 +72,14 @@
           "t": "돌아가면 끝이에요. 그래도, 가족이 함께라면… 선택은 당신이 해요."
         }
       ]
-    }
+    },
+    "extra": [
+      {
+        "s": "서연",
+        "t": "「굴뚝새」는 우리가 단속 날짜를 주민들에게 알릴 때 쓰는 이름이란다.",
+        "when": "조사.D16-8.ruler=true"
+      }
+    ]
   },
   "storyNote": "서연 병세 악화: 약값 ₵20/일, 응급비 ₵40(선택). 2막 끝. T≥45이면 모리가 가족 망명을 제안한다 (딜레마 #8).",
   "dilemmas": [
@@ -82,7 +89,7 @@
       "text": "조기 망명 (T≥45일 때만)"
     }
   ],
-  "queueCount": 12,
+  "queueCount": 13,
   "cargos": [
     {
       "id": "D20-1",
@@ -1176,7 +1183,61 @@
           "complaintP": 0.5,
           "editUsed": 1
         }
-      }
+      },
+      "hiddenLayers": [
+        {
+          "id": "D20-9.dialect",
+          "thread": "dictionary",
+          "side": "insert",
+          "cue": "메모 아래 작은 쪽지: 「연락은 단디 숨겨 두었소.」",
+          "requires": [],
+          "slangKey": "단디",
+          "content": "단디 = 단단히, 빈틈없이",
+          "cipher": null,
+          "onRevealFlags": {
+            "D20-9.방언확인": true
+          },
+          "reportable": true,
+          "outcomes": {
+            "delivered": {
+              "flags": {
+                "사전연락망.보호신호": true
+              },
+              "dictProtect": true
+            },
+            "seized": {
+              "flags": {},
+              "dictReport": false
+            },
+            "reported": {
+              "flags": {
+                "사전연락망.신고": true
+              },
+              "dictReport": true
+            },
+            "destroyed": {
+              "flags": {}
+            },
+            "unprocessed": {
+              "flags": {}
+            }
+          }
+        }
+      ],
+      "toolTriggers": [
+        {
+          "tool": "T06",
+          "layerId": "D20-9.dialect",
+          "action": "lookup",
+          "region": {
+            "x": 0.04,
+            "y": 0.72,
+            "w": 0.88,
+            "h": 0.18
+          },
+          "dwellMs": 0
+        }
+      ]
     },
     {
       "id": "D20-10",
@@ -1324,6 +1385,112 @@
           "editUsed": 1
         }
       }
+    },
+    {
+      "id": "D20-N1",
+      "visitor": "등불 (대필가 사과 편지)",
+      "charId": "citizen",
+      "greeting": "익명 발신인 「등불」이 유족들에게 보내는 사과 편지입니다.",
+      "kind": "개인 서신",
+      "format": "hand",
+      "origin": "제3구역",
+      "pages": 1,
+      "decl": {
+        "kind": "개인 서신",
+        "origin": "제3구역",
+        "pages": 1
+      },
+      "body": "받아 가시는 분들께. 이 편지의 값을 따로 받은 적은 없습니다.",
+      "violations": [],
+      "reactPass": "감사합니다. 잘 전하겠습니다.",
+      "reactDeny": "아… 유족이 기다리는데 아쉽군요.",
+      "expect": [],
+      "role": "story",
+      "editable": true,
+      "sims": [],
+      "verdict": {
+        "legal": true,
+        "accept": [
+          "PASS"
+        ],
+        "rules": []
+      },
+      "auditP": 0,
+      "react": {
+        "PASS": [
+          "고맙습니다. 꼭 전해 주겠습니다.",
+          "잘 전달하겠습니다."
+        ],
+        "DENY": [
+          "아… 유족이 기다리는데 아쉽군요.",
+          "…규칙이라면 어쩔 수 없지요."
+        ]
+      },
+      "stats": {
+        "PASS": {
+          "credit": 5
+        },
+        "DENY": {
+          "complaintP": 0.0
+        }
+      },
+      "senderName": "등불",
+      "handwritingId": "hw_deungbul",
+      "ghostwriterCargo": true,
+      "hiddenLayers": [
+        {
+          "id": "D20-N1.handwriting",
+          "thread": "ghostwriter",
+          "side": "front_margin",
+          "cue": "익명의 발신인 「등불」. 필체를 대조해 볼 수 있다.",
+          "requires": [],
+          "content": "필체 일치: D8-N1·D9-N1·D13-N1과 같은 손 — 돈을 받지 않은 위로 편지",
+          "senderName": "등불",
+          "handwritingRef": "hw_deungbul",
+          "cipher": null,
+          "onRevealFlags": {
+            "조사.D20-N1.handwriting": true,
+            "D20-N1.필체확인": true
+          },
+          "reportable": true,
+          "outcomes": {
+            "delivered": {
+              "flags": {
+                "등불.D20-N1.전달": true
+              }
+            },
+            "seized": {
+              "flags": {}
+            },
+            "reported": {
+              "flags": {
+                "등불.D20-N1.신고": true
+              },
+              "ghostReport": true
+            },
+            "destroyed": {
+              "flags": {}
+            },
+            "unprocessed": {
+              "flags": {}
+            }
+          }
+        }
+      ],
+      "toolTriggers": [
+        {
+          "tool": "T04",
+          "layerId": "D20-N1.handwriting",
+          "action": "compare",
+          "region": {
+            "x": 0.04,
+            "y": 0.72,
+            "w": 0.9,
+            "h": 0.2
+          },
+          "dwellMs": 0
+        }
+      ]
     },
     {
       "id": "D20-12",

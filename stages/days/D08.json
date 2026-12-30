@@ -55,7 +55,7 @@
    "text": "측정기 Lv2(₵45) vs 저축"
   }
  ],
- "queueCount": 10,
+ "queueCount": 11,
  "cargos": [
   {
    "id": "D8-1",
@@ -1732,6 +1732,66 @@
     },
     "DENY": {
      "credit": 5
+    }
+   }
+  },
+  {
+   "id": "D8-N1",
+   "visitor": "배정숙 (제3구역 요양소)",
+   "charId": "citizen",
+   "greeting": "제3구역 요양소에서 온 위로 편지입니다.",
+   "kind": "개인 서신",
+   "format": "hand",
+   "origin": "제3구역",
+   "pages": 1,
+   "decl": {
+    "kind": "개인 서신",
+    "origin": "제3구역",
+    "pages": 1
+   },
+   "body": "창가의 화분에 물을 자주 주렴. 겨울이 오면 안쪽으로 옮기고.",
+   "violations": [],
+   "reactPass": "감사합니다. 잘 전하겠습니다.",
+   "reactDeny": "아… 유족이 기다리는데 아쉽군요.",
+   "expect": [],
+   "role": "story",
+   "editable": true,
+   "sims": [],
+   "verdict": {
+    "legal": true,
+    "accept": [
+     "PASS"
+    ],
+    "rules": []
+   },
+   "auditP": 0,
+   "react": {
+    "PASS": [
+     "고맙습니다. 꼭 전해 주겠습니다.",
+     "잘 전달하겠습니다."
+    ],
+    "DENY": [
+     "아… 유족이 기다리는데 아쉽군요.",
+     "…규칙이라면 어쩔 수 없지요."
+    ]
+   },
+   "stats": {
+    "PASS": {
+     "credit": 5
+    },
+    "DENY": {
+     "complaintP": 0.0
+    }
+   },
+   "senderName": "배정숙",
+   "handwritingId": "hw_deungbul",
+   "ghostwriterCargo": true,
+   "hiddenLayers": [],
+   "setFlags": {
+    "onStamp": {
+     "등불.D8-N1.전달": {
+      "PASS": true
+     }
     }
    }
   },

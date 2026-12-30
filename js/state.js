@@ -34,10 +34,36 @@ function safeWriteJson(key, val) {
   } catch {}
 }
 
+export function createDefaultInvestigation() {
+  return {
+    unlockedTools: [],
+    toolUsesToday: {},
+    notebook: [],
+    cargoState: {},
+    handwritingArchive: [],
+    cipherAttempts: {},
+    toolsUsedInCampaign: [],
+    hazardsUsedInCampaign: [],
+    campaignDamageCount: 0,
+    chemSpentToday: 0,
+    emergencyVoucherGranted: false,
+    emergencyVoucherAvailable: false,
+    lateChecksDone: {}
+  };
+}
+
+export function getActiveSaveKey(st) {
+  const s = st || runtime.state;
+  if (s && s.sliceMode === 'd3-overhaul') return STORAGE_KEYS.SLICE_OVERHAUL;
+  if (s && s.sliceMode === 'd3-classic') return STORAGE_KEYS.SLICE_CLASSIC;
+  return STORAGE_KEYS.SAVE;
+}
+
 export function createFreshState(startDay = 1) {
   return {
     day: startDay,
     seed: Math.floor(Math.random() * 900000) + 100000,
+    sliceMode: null,
     credits: GAME_CONFIG.STARTING_CREDITS,
     rating: GAME_CONFIG.STARTING_RATING,
     S: 0,
@@ -100,7 +126,21 @@ export function createFreshState(startDay = 1) {
     familyMemos: [],
     seoyeonQueue: [],
     seoyeonNotes: [],
-    settings: { relaxed: false, linguist: false, quickFlow: false, plainHand: false, colorblind: false, fontSize: 'md', muted: false },
+    settings: { relaxed: false, linguist: false, quickFlow: false, plainHand: false, colorblind: false, fontSize: 'md', muted: false, d3Overhaul: true, manualDeliver: false, reduceShake: false, steppedHazard: false },
+    difficulty: 'normal',
+    winterGoalDays: 0,
+    medEverMissed: false,
+    d30ToolUsed: false,
+    finalDecisionChoice: null,
+    dayTornCount: 0,
+    investigation: createDefaultInvestigation(),
+    dayPortraitMap: {},
+    activeCargoId: null,
+    activeCargoOpened: false,
+    queueComplaintsShown: 0,
+    deadlineBellRung: false,
+    _pendingStampPos: null,
+    _actionMetrics: { procedural: 0, judgment: 0 },
     clockMins: 0,
     clockRunning: false,
     overtimeUsed: false,
@@ -178,6 +218,7 @@ export const runtime = {
   LOCALE_API: null,
   LOCALE: null,
   DAYS_DATA: {},
+  LATE_CHECKS: {},
   state: createFreshState(1),
   persistentDict: safeReadJson(STORAGE_KEYS.DICT, {}),
   unlockedEndings: safeReadJson(STORAGE_KEYS.ENDINGS, {}),
@@ -187,7 +228,11 @@ export const runtime = {
     intro: null,
     introStages: [],
     eveningType: null,
-    measure: null
+    measure: null,
+    flow: [],
+    uv: null,
+    candle: null,
+    steam: null
   },
   isComposingIME: false,
   settleDraft: { payRent: true, payFood: true },
@@ -221,7 +266,13 @@ export function saveBranchSnap(dayNum) {
     prevResPassed: s.prevResPassed, resCargosSeen: s.resCargosSeen,
     driftWords: Object.assign({}, s.driftWords), flags: Object.assign({}, s.flags),
     memos: (s.memos || []).slice(0, 40), familyMemos: (s.familyMemos || []).slice(0, 20),
-    seoyeonNotes: (s.seoyeonNotes || []).slice(0, 20)
+    seoyeonNotes: (s.seoyeonNotes || []).slice(0, 20),
+    investigation: JSON.parse(JSON.stringify(s.investigation || createDefaultInvestigation())),
+    dayPortraitMap: Object.assign({}, s.dayPortraitMap || {}),
+    difficulty: s.difficulty || 'normal',
+    winterGoalDays: s.winterGoalDays || 0,
+    medEverMissed: !!s.medEverMissed,
+    d30ToolUsed: !!s.d30ToolUsed
   };
   safeWriteJson(STORAGE_KEYS.BRANCH_SNAPS, runtime.branchSnaps);
 }
@@ -229,7 +280,7 @@ export function saveBranchSnap(dayNum) {
 export function saveProgress() {
   const s = runtime.state;
   const snap = {
-    day: s.day, seed: s.seed, credits: s.credits, rating: s.rating,
+    day: s.day, seed: s.seed, sliceMode: s.sliceMode || null, credits: s.credits, rating: s.rating,
     S: s.S, T: s.T, M: s.M, E: s.E, editPs: s.editPs,
     rentMissed: s.rentMissed, foodMissed: s.foodMissed, heatMissed: s.heatMissed,
     medMissed: s.medMissed, medGraceUsed: s.medGraceUsed, coldMedDue: s.coldMedDue,
@@ -263,13 +314,47 @@ export function saveProgress() {
     milestonesClaimed: s.milestonesClaimed || {},
     ranksClaimed: s.ranksClaimed || {},
     eveningAdviceNotes: s.eveningAdviceNotes, eveningMilestoneNotes: s.eveningMilestoneNotes || [],
-    eveningRankNotes: s.eveningRankNotes || []
+    eveningRankNotes: s.eveningRankNotes || [],
+    investigation: s.investigation || createDefaultInvestigation(),
+    dayPortraitMap: s.dayPortraitMap || {},
+    difficulty: s.difficulty || 'normal',
+    winterGoalDays: s.winterGoalDays || 0,
+    medEverMissed: !!s.medEverMissed,
+    d30ToolUsed: !!s.d30ToolUsed,
+    dayTornCount: s.dayTornCount || 0,
+    activeCargoId: s.activeCargoId || (s.currentCargo ? s.currentCargo.id : null),
+    activeCargoOpened: !!(s.activeCargoOpened || (s.currentCargo && s.envelopeOpened)),
+    queueComplaintsShown: s.queueComplaintsShown || 0,
+    deadlineBellRung: !!s.deadlineBellRung,
+    _actionMetrics: s._actionMetrics || { procedural: 0, judgment: 0 }
   };
-  safeWriteJson(STORAGE_KEYS.SAVE, snap);
+  safeWriteJson(getActiveSaveKey(s), snap);
 }
 
-export function loadProgress() {
-  return safeReadJson(STORAGE_KEYS.SAVE, null);
+export function loadProgress(modeOverride = null) {
+  const key = modeOverride === 'd3-overhaul'
+    ? STORAGE_KEYS.SLICE_OVERHAUL
+    : (modeOverride === 'd3-classic' ? STORAGE_KEYS.SLICE_CLASSIC : STORAGE_KEYS.SAVE);
+  const loaded = safeReadJson(key, null);
+  if (loaded) {
+    if (!loaded.investigation) loaded.investigation = createDefaultInvestigation();
+    if (!Array.isArray(loaded.investigation.handwritingArchive)) loaded.investigation.handwritingArchive = [];
+    if (!loaded.investigation.cipherAttempts || typeof loaded.investigation.cipherAttempts !== 'object') loaded.investigation.cipherAttempts = {};
+    if (!Array.isArray(loaded.investigation.toolsUsedInCampaign)) loaded.investigation.toolsUsedInCampaign = [];
+    if (!Array.isArray(loaded.investigation.hazardsUsedInCampaign)) loaded.investigation.hazardsUsedInCampaign = [];
+    if (typeof loaded.investigation.campaignDamageCount !== 'number') loaded.investigation.campaignDamageCount = 0;
+    if (typeof loaded.investigation.chemSpentToday !== 'number') loaded.investigation.chemSpentToday = 0;
+    if (typeof loaded.investigation.emergencyVoucherGranted !== 'boolean') loaded.investigation.emergencyVoucherGranted = false;
+    if (typeof loaded.investigation.emergencyVoucherAvailable !== 'boolean') loaded.investigation.emergencyVoucherAvailable = false;
+    if (!loaded.investigation.lateChecksDone || typeof loaded.investigation.lateChecksDone !== 'object') loaded.investigation.lateChecksDone = {};
+    if (!loaded.dayPortraitMap || typeof loaded.dayPortraitMap !== 'object') loaded.dayPortraitMap = {};
+    if (!loaded.difficulty) loaded.difficulty = 'normal';
+    if (typeof loaded.winterGoalDays !== 'number') loaded.winterGoalDays = 0;
+    if (typeof loaded.medEverMissed !== 'boolean') loaded.medEverMissed = false;
+    if (typeof loaded.d30ToolUsed !== 'boolean') loaded.d30ToolUsed = false;
+    if (loaded.settings && loaded.settings.steppedHazard === undefined) loaded.settings.steppedHazard = false;
+  }
+  return loaded;
 }
 
 export function resetDayState(dayNum) {
@@ -330,8 +415,19 @@ export function resetDayState(dayNum) {
     dayMeasureUsed: 0,
     _todayMercyLetters: [],
     // 16차 C안 B: 전날 저녁에 남은 해고 보류가 새 아침으로 새지 않게 아침에 지운다.
-    dismissalPending: false
+    dismissalPending: false,
+    activeCargoId: null,
+    activeCargoOpened: false,
+    queueComplaintsShown: 0,
+    deadlineBellRung: false,
+    _pendingStampPos: null,
+    _actionMetrics: { procedural: 0, judgment: 0 },
+    dayTornCount: 0,
+    dayBurnedCount: 0
   });
+  if (!s.investigation) s.investigation = createDefaultInvestigation();
+  s.investigation.toolUsesToday = {};
+  s.investigation.chemSpentToday = 0;
 }
 
 export function resetInteractionModes() {

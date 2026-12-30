@@ -1803,7 +1803,41 @@
      "complaintP": 0.5,
      "editUsed": 1
     }
-   }
+   },
+   "damageThreshold": {
+    "heatWarnSec": 2.8,
+    "burnSec": 3.5
+   },
+   "hiddenLayers": [
+    {
+     "id": "D12-11.heat",
+     "thread": "ghostwriter",
+     "side": "front_margin",
+     "cue": "엽서 하단에서 희미한 시큼한 냄새가 난다.",
+     "requires": [],
+     "content": "등불이 대신 씁니다",
+     "cipher": null,
+     "onRevealFlags": {
+      "D12-11.열반응확인": true
+     },
+     "reportable": false,
+     "outcomes": {}
+    }
+   ],
+   "toolTriggers": [
+    {
+     "tool": "T05",
+     "layerId": "D12-11.heat",
+     "action": "heat",
+     "region": {
+      "x": 0.04,
+      "y": 0.72,
+      "w": 0.88,
+      "h": 0.18
+     },
+     "dwellMs": 1200
+    }
+   ]
   },
   {
    "id": "D12-12",
@@ -1879,5 +1913,12 @@
  "eveningHook": {
   "s": "윤희",
   "t": "내일은 솔 엄마가 고향 사진을 보낸대. 바다 냄새가 나는 사진이래."
- }
+ },
+ "toolsUnlocked": [
+  "T05"
+ ],
+ "toolRestrictions": [],
+ "overhaulNoticeItems": [
+  "3. 조사 도구 지급 (촛불): 투명 잉크 확인용. 10게임분. 오래 대고 있으면 종이가 타서 소실되니 주의하라."
+ ]
 }

@@ -889,7 +889,134 @@
      "complaintP": 0.5,
      "editUsed": 1
     }
-   }
+   },
+   "handwritingId": "hw_cha_mugyeong",
+   "hiddenLayers": [
+    {
+     "id": "D10-5.stencil",
+     "thread": "arson",
+     "side": "insert",
+     "cue": "일기 사이에 작은 구멍 격자 종이가 끼워져 있다.",
+     "requires": [],
+     "content": "십일일 밤 · 이구역 약초 창고",
+     "insertGrid": [
+      [
+       "십",
+       "가",
+       "일",
+       "나",
+       "일",
+       "다"
+      ],
+      [
+       "라",
+       "밤",
+       "마",
+       "이구역",
+       "바",
+       "사"
+      ],
+      [
+       "약",
+       "아",
+       "초",
+       "창",
+       "자",
+       "고"
+      ]
+     ],
+     "stencilHoles": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       4
+      ],
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       3
+      ],
+      [
+       2,
+       0
+      ],
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       2,
+       5
+      ]
+     ],
+     "cipher": null,
+     "onRevealFlags": {
+      "D10-5.숨은글발견": true
+     },
+     "reportable": true,
+     "outcomes": {
+      "delivered": {
+       "flags": {
+        "방화.D11": "발생"
+       },
+       "arsonDetected": false
+      },
+      "seized": {
+       "flags": {
+        "방화.D11": "미수"
+       },
+       "arsonDetected": true
+      },
+      "reported": {
+       "flags": {
+        "방화.D11": "미수",
+        "방화.D10.신고": true
+       },
+       "arsonDetected": true
+      },
+      "destroyed": {
+       "flags": {
+        "방화.D11": "미전달"
+       },
+       "arsonDetected": false
+      },
+      "unprocessed": {
+       "flags": {
+        "방화.D11": "미전달"
+       },
+       "arsonDetected": false
+      }
+     }
+    }
+   ],
+   "toolTriggers": [
+    {
+     "tool": "T03",
+     "layerId": "D10-5.stencil",
+     "action": "align",
+     "region": {
+      "x": 0.04,
+      "y": 0.7,
+      "w": 0.9,
+      "h": 0.24
+     },
+     "dwellMs": 0
+    }
+   ]
   },
   {
    "id": "D10-6",
@@ -1532,5 +1659,62 @@
  "eveningHook": {
   "s": "서연",
   "t": "내일 아침, 창구 유리에 이마를 대는 사람이 있을 거야. 들어는 보렴."
- }
+ },
+ "stencil": {
+  "name": "D10 당국 구멍 판",
+  "rows": 3,
+  "cols": 6,
+  "holes": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    4
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    1,
+    3
+   ],
+   [
+    2,
+    0
+   ],
+   [
+    2,
+    2
+   ],
+   [
+    2,
+    3
+   ],
+   [
+    2,
+    5
+   ]
+  ]
+ },
+ "nextMorning": [
+  {
+   "when": "방화.D11=발생",
+   "headline": "제2구역 약초 창고 화재"
+  },
+  {
+   "when": "방화.D11=미수",
+   "headline": "방화 미수, 수상한 일기 압수"
+  },
+  {
+   "when": "방화.D11=미전달",
+   "headline": "제2구역 약초 창고, 평소대로 문을 열다"
+  }
+ ]
 }

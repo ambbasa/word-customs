@@ -1,0 +1,381 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const root = process.cwd();
+
+const B = require(path.join(root, 'stages/tools/build-data.js'));
+const LEX = require(path.join(root, 'stages/tools/lexicon.js'));
+const ENGINE = require(path.join(root, 'stages/tools/engine.js'));
+const LOCALE_API = require(path.join(root, 'stages/locales/adapter.js'));
+require(path.join(root, 'stages/locales/ko-KR.js')).createKoAdapter(LEX, ENGINE, LOCALE_API);
+require(path.join(root, 'stages/locales/en-US.js')).createEnAdapter(LOCALE_API);
+
+if (typeof localStorage === 'undefined') {
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: k => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: k => store.delete(k),
+    clear: () => store.clear()
+  };
+}
+
+const config = await import('../js/config.js');
+const { SFX } = await import('../js/sfx.js');
+const stateMod = await import('../js/state.js');
+const logic = await import('../js/logic.js');
+const ciphers = await import('../js/ciphers.js');
+const inspection = await import('../js/inspection.js');
+const achievements = await import('../js/achievements.js');
+
+const { runtime, createFreshState, resetDayState, applyJumpPreset } = stateMod;
+runtime.LEX = LEX;
+runtime.ENGINE = ENGINE;
+runtime.LOCALE_API = LOCALE_API;
+runtime.LOCALE = LOCALE_API.getLocale('ko-KR');
+for (let d = 1; d <= 30; d++) {
+  runtime.DAYS_DATA[d] = JSON.parse(fs.readFileSync(path.join(root, 'stages/days', `D${String(d).padStart(2, '0')}.json`), 'utf8'));
+}
+runtime.LATE_CHECKS = JSON.parse(fs.readFileSync(path.join(root, 'stages/late-checks.json'), 'utf8'));
+
+let passed = 0;
+function test(name, fn) {
+  fn();
+  passed++;
+  console.log(`  ✓ ${name}`);
+}
+
+console.log('=== Word Customs GDD v5 Stage 3 (Act 3, D21~D30 + §6) Tests ===');
+
+test('All 13 ES modules form an acyclic dependency graph', () => {
+  const jsFiles = [
+    'config.js', 'sfx.js', 'state.js', 'logic.js', 'ui-hud.js',
+    'cutscene.js', 'ciphers.js', 'achievements.js', 'inspection.js',
+    'desk-interaction.js', 'day-cycle.js', 'work.js', 'main.js'
+  ];
+  const graph = {};
+  for (const f of jsFiles) {
+    const src = fs.readFileSync(path.join(root, 'js', f), 'utf8');
+    graph[f] = [...src.matchAll(/from\s+['"]\.\/([^'"]+)['"]/g)].map(m => m[1]);
+  }
+  const visiting = new Set();
+  const visited = new Set();
+  function dfs(node) {
+    if (visiting.has(node)) throw new Error(`Circular dependency at ${node}`);
+    if (visited.has(node)) return;
+    visiting.add(node);
+    for (const dep of (graph[node] || [])) dfs(dep);
+    visiting.delete(node);
+    visited.add(node);
+  }
+  jsFiles.forEach(dfs);
+  assert.deepEqual(graph['achievements.js'].sort(), ['config.js', 'state.js']);
+});
+
+test('344 cargos total, 314 untouched & 48 memory/dilemma bodies match dd7b6fe, 9 new legal', () => {
+  const gitBin = process.platform === 'win32' ? 'C:\\Program Files\\Git\\mingw64\\bin\\git.exe' : 'git';
+  const allowedTargets = new Set([
+    'D2-4', 'D3-3', 'D4-7', 'D6-3', 'D7-6', 'D10-5', 'D12-11', 'D13-10', 'D14-6', 'D15-10',
+    'D16-8', 'D17-9', 'D19-4', 'D20-9', 'D21-8', 'D22-3', 'D24-12', 'D25-12', 'D26-11', 'D27-6', 'D29-3'
+  ]);
+  let total = 0, untouched = 0, memDil = 0;
+  for (let d = 1; d <= 30; d++) {
+    const raw = execFileSync(gitBin, ['show', `dd7b6fe:stages/days/D${String(d).padStart(2, '0')}.json`], { cwd: root, encoding: 'utf8' });
+    const baseDay = JSON.parse(raw);
+    const curMap = new Map(runtime.DAYS_DATA[d].cargos.map(c => [c.id, c]));
+    for (const bc of baseDay.cargos) {
+      const cc = curMap.get(bc.id);
+      assert.ok(cc, `Missing base cargo ${bc.id}`);
+      if (bc.memory || bc.dilemma) {
+        memDil++;
+        assert.equal(cc.body, bc.body, `Memory/dilemma body modified: ${bc.id}`);
+      }
+      if (allowedTargets.has(bc.id)) {
+        assert.equal(cc.body, bc.body);
+        assert.deepEqual(cc.verdict, bc.verdict);
+      } else {
+        assert.deepEqual(cc, bc, `Untouched cargo modified: ${bc.id}`);
+        untouched++;
+      }
+    }
+    for (const c of runtime.DAYS_DATA[d].cargos) {
+      total++;
+      if (/-N1$/.test(c.id)) {
+        assert.equal(logic.evaluateCargoDisplay(c, 'before').legal, true, `${c.id} must be legal before`);
+        assert.equal(logic.evaluateCargoDisplay(c, 'after').legal, true, `${c.id} must be legal after`);
+      }
+    }
+  }
+  assert.equal(total, 344);
+  assert.equal(untouched, 314);
+  assert.equal(memDil, 48);
+});
+
+test('late-checks.json covers 21 cargos and brings D11~D30 simple-pass ratio <= 60%', () => {
+  const checks = runtime.LATE_CHECKS.checks;
+  assert.equal(Object.keys(checks).length, 21);
+  const trues = Object.values(checks).filter(c => c.match).length;
+  assert.ok(trues >= 9 && trues <= 12, `Expected balanced match/mismatch ratio, got ${trues}/21`);
+  for (const id of ['D30-2', 'D30-5', 'D30-7']) {
+    assert.equal(checks[id].match, true, `${id} must be a benign check-in card`);
+  }
+  const hiddenIds = new Set([
+    'D2-4', 'D3-3', 'D4-7', 'D6-3', 'D7-6', 'D10-5', 'D12-11', 'D13-10', 'D14-6', 'D15-10',
+    'D16-8', 'D17-9', 'D19-4', 'D20-9', 'D21-8', 'D22-3', 'D24-12', 'D25-12', 'D26-11', 'D27-6', 'D29-3'
+  ]);
+  for (let d = 11; d <= 30; d++) {
+    const cargos = runtime.DAYS_DATA[d].cargos;
+    const simple = cargos.filter(c =>
+      c.verdict?.legal && !c.memory && !c.dilemma && !c.resistance
+      && !hiddenIds.has(c.id) && !/-N1$/.test(c.id) && !checks[c.id]
+    );
+    const ratio = simple.length / cargos.length;
+    assert.ok(ratio <= 0.6001, `D${d} simple-pass ratio ${(ratio * 100).toFixed(1)}% exceeds 60%`);
+  }
+});
+
+test('Tools T01~T13 + A01 unlock cumulatively; D23/D27/D30 restrictions apply accurately', () => {
+  runtime.state = createFreshState(28);
+  inspection.initDayTools(28, runtime.DAYS_DATA[28], runtime.state);
+  assert.deepEqual(
+    runtime.state.investigation.unlockedTools.sort(),
+    ['A01', 'T01', 'T02', 'T03', 'T04', 'T05', 'T06', 'T07', 'T08', 'T09', 'T10', 'T11', 'T12', 'T13']
+  );
+
+  // D23: T08 banned all day, T10 allowed
+  runtime.state = createFreshState(23);
+  inspection.initDayTools(23, runtime.DAYS_DATA[23], runtime.state);
+  const c23 = runtime.DAYS_DATA[23].cargos.find(c => c.id === 'D23-N1');
+  assert.equal(inspection.canUseToolOnCargo('T08', c23, runtime.state).ok, false);
+  assert.equal(inspection.canUseToolOnCargo('T10', c23, runtime.state).ok, true);
+
+  // D27: T11 & T13 banned from 10:00 (120m), T12 allowed
+  runtime.state = createFreshState(27);
+  inspection.initDayTools(27, runtime.DAYS_DATA[27], runtime.state);
+  const c27 = runtime.DAYS_DATA[27].cargos.find(c => c.id === 'D27-6');
+  runtime.state.clockMins = 119;
+  assert.equal(inspection.canUseToolOnCargo('T11', c27, runtime.state).ok, true);
+  runtime.state.clockMins = 120;
+  assert.equal(inspection.canUseToolOnCargo('T11', c27, runtime.state).ok, false);
+  assert.equal(inspection.canUseToolOnCargo('T13', c27, runtime.state).ok, false);
+  assert.equal(inspection.canUseToolOnCargo('T12', c27, runtime.state).ok, true);
+
+  // D30: every tool use adds S+2 up to daily cap +15
+  runtime.state = createFreshState(30);
+  runtime.state.credits = 100;
+  inspection.initDayTools(30, runtime.DAYS_DATA[30], runtime.state);
+  const c30 = runtime.DAYS_DATA[30].cargos[0];
+  for (let i = 0; i < 9; i++) {
+    const tId = ['T01', 'T02', 'T03', 'T04', 'T05', 'T06', 'T07', 'T08', 'T09'][i];
+    inspection.beginToolUseOnCargo(tId, c30, { state: runtime.state });
+  }
+  assert.equal(runtime.state.S, 15, 'D30 S+2 must respect daily cap +15');
+  assert.equal(runtime.state.d30ToolUsed, true);
+});
+
+test('C06 book cipher, C07 punct morse, and D22 C01 decode accurately', () => {
+  const c218 = runtime.DAYS_DATA[21].cargos.find(c => c.id === 'D21-8');
+  assert.equal(ciphers.decodeBookCipher(config.BOOK_CIPHER_GUIDE.pages, c218.hiddenLayers[1].cipher.refs), '요양소 기록을 보관한다');
+  const c2611 = runtime.DAYS_DATA[26].cargos.find(c => c.id === 'D26-11');
+  assert.equal(ciphers.decodePunctMorse(c2611.hiddenLayers[0].encoded), '305');
+  const c223 = runtime.DAYS_DATA[22].cargos.find(c => c.id === 'D22-3');
+  assert.equal(ciphers.shiftChosung(c223.hiddenLayers[0].encoded, -1), '기록과 조심');
+});
+
+test('D29-3 never exposes H_HIDDEN and preserves front memory/dilemma even after reveal', () => {
+  runtime.state = createFreshState(29);
+  const c293 = runtime.DAYS_DATA[29].cargos.find(c => c.id === 'D29-3');
+  inspection.revealHiddenLayer(c293, c293.hiddenLayers[0], runtime.state, 'T10');
+  assert.equal(runtime.state.flags['가족진실'], true);
+  assert.equal(inspection.hasRevealedHiddenEvidence(c293, runtime.state), false);
+  assert.equal(inspection.getRevealedReportableLayer(c293, runtime.state), null);
+  assert.equal(c293.memory, true);
+  assert.equal(c293.dilemma, '#13');
+});
+
+test('Extra endings X1 (6-cond) & X2 (4-cond) ablation, dual unlock, and early-end exclusion', () => {
+  const makeBase = () => {
+    const s = createFreshState(30);
+    s.S = 20;
+    s.flags['가족진실'] = true;
+    s.flags['조사.D18-N1.ir'] = true;
+    s.flags['방화.적발수'] = 2;
+    s.flags['사전연락망.신고'] = false;
+    s.flags['등불.D8-N1.전달'] = true;
+    s.flags['등불.D9-N1.전달'] = true;
+    s.flags['등불.D26-N1.전달'] = true;
+    s.flags['조사.D20-N1.handwriting'] = true;
+    s.flags['등불.체포'] = false;
+    return s;
+  };
+  const both = logic.evaluateExtraEndings(makeBase(), 'B');
+  assert.deepEqual(both.unlocked, ['X1', 'X2']);
+  assert.equal(logic.evaluateExtraEndings(makeBase(), 'D').x1, true);
+  assert.equal(logic.evaluateExtraEndings(makeBase(), 'A').x1, false);
+  assert.equal(logic.evaluateExtraEndings(makeBase(), 'C').x1, false);
+  assert.equal(logic.evaluateExtraEndings(makeBase(), null).unlocked.length, 0);
+
+  // X1 single-condition ablations
+  for (const mutate of [
+    s => { s.flags['가족진실'] = false; },
+    s => { s.flags['조사.D18-N1.ir'] = false; },
+    s => { s.flags['방화.적발수'] = 1; },
+    s => { s.flags['사전연락망.신고'] = true; },
+    s => { s.S = 70; }
+  ]) {
+    const st = makeBase();
+    mutate(st);
+    assert.equal(logic.evaluateExtraEndings(st, 'B').x1, false);
+  }
+  // X2 single-condition ablations
+  for (const mutate of [
+    s => { s.flags['등불.D8-N1.전달'] = false; s.flags['등불.D9-N1.전달'] = false; },
+    s => { s.flags['조사.D20-N1.handwriting'] = false; },
+    s => { s.flags['등불.D26-N1.전달'] = false; },
+    s => { s.flags['등불.체포'] = true; }
+  ]) {
+    const st = makeBase();
+    mutate(st);
+    assert.equal(logic.evaluateExtraEndings(st, 'B').x2, false);
+  }
+  // D30 morning summary never leaks undiscovered D29 back truth
+  const noLeak = logic.buildD30TrackingSummary({});
+  assert.ok(!noLeak.includes('오민재') && !noLeak.includes('도망'));
+});
+
+test('Base 20 endings regression unchanged', () => {
+  runtime.state = applyJumpPreset(createFreshState(30), 30);
+  runtime.state.S = 10;
+  assert.equal(logic.resolveEndingDecision('B').id, 'B1');
+  assert.equal(logic.resolveEndingDecision('D').id, 'D1');
+  runtime.state.S = 80;
+  assert.equal(logic.resolveEndingDecision('B').id, 'B5');
+  assert.equal(config.ENDINGS_CATALOG.length, 22);
+});
+
+test('Chemistry economy, voucher fallback, winter goal & difficulty rules', () => {
+  // Normal: UV 3, voucher allowed; Story: UV 4; Strict: UV 3, no voucher
+  const sStory = createFreshState(3); sStory.difficulty = 'story';
+  assert.equal(logic.getUvDailyUses(sStory), 4);
+  const sStrict = createFreshState(25); sStrict.difficulty = 'strict';
+  assert.equal(logic.getUvDailyUses(sStrict), 3);
+  assert.equal(logic.isEmergencyVoucherAllowed(sStrict), false);
+  assert.equal(logic.canChangeDifficultyInCampaign('story', 'normal'), false);
+  assert.equal(logic.canChangeDifficultyInCampaign('strict', 'normal'), true);
+
+  // Voucher lets T11 run at 0 credits without going negative
+  const sv = createFreshState(25);
+  sv.credits = 2;
+  inspection.initDayTools(25, runtime.DAYS_DATA[25], sv);
+  sv.investigation.emergencyVoucherAvailable = true;
+  const c25 = runtime.DAYS_DATA[25].cargos.find(c => c.id === 'D25-12');
+  const r = inspection.beginToolUseOnCargo('T11', c25, { state: sv });
+  assert.equal(r.ok, true);
+  assert.equal(sv.credits, 2);
+  assert.equal(sv.investigation.emergencyVoucherAvailable, false);
+
+  // Winter goal helper
+  assert.equal(logic.didPayAllRequiredToday({ rentCost: 30, foodCost: 15, heatCost: 10, medCost: 20 }, { payRent: true, payFood: true, payHeat: true, payMed: true }), true);
+  assert.equal(logic.didPayAllRequiredToday({ rentCost: 30, foodCost: 15, heatCost: 10, medCost: 20 }, { payRent: true, payFood: true, payHeat: true, payMed: false }), false);
+  assert.ok(logic.getWinterMilestoneLine(10, 10).includes('10/30'));
+  assert.ok(logic.getWinterMilestoneLine(30, 30).includes('완수'));
+});
+
+test('30 Achievements catalog & isolated persistent storage work correctly', () => {
+  localStorage.clear();
+  assert.equal(config.ACHIEVEMENTS_CATALOG.length, 30);
+  achievements.recordDraggedStamp('pass');
+  achievements.recordDraggedStamp('deny');
+  achievements.recordDraggedStamp('edit');
+  assert.equal(achievements.getUnlockedAchievementCount(), 0);
+  achievements.recordDraggedStamp('redact');
+  assert.equal(achievements.getUnlockedAchievementCount(), 1);
+  assert.equal(achievements.loadAchievements().unlocked.A02 !== undefined, true);
+  for (const c of ['C01', 'C02', 'C03', 'C04', 'C05', 'C06', 'C07']) {
+    achievements.recordDecodedCipher(c);
+  }
+  assert.equal(achievements.loadAchievements().unlocked.A20 !== undefined, true);
+  assert.equal(localStorage.getItem(config.STORAGE_KEYS.SAVE), null, 'Achievements must not touch campaign save');
+});
+
+test('All 28 portraits x 3 moods (84 WebP) exist, 아이->citizen_6, all citizen shares <= 15%', () => {
+  const keys = Object.keys(config.PORTRAIT_EXPRESSIONS);
+  assert.equal(keys.length, 28);
+  for (const k of keys) {
+    for (const mood of ['normal', 'relieved', 'angry']) {
+      const rel = config.PORTRAIT_EXPRESSIONS[k][mood];
+      assert.ok(fs.existsSync(path.join(root, rel)), `Missing portrait: ${rel}`);
+    }
+  }
+  const s19 = createFreshState(19);
+  const c194 = runtime.DAYS_DATA[19].cargos.find(c => c.id === 'D19-4');
+  assert.equal(logic.getCargoPortraitKey(c194, s19, null), 'citizen_6', '제3구역 아이 must map to citizen_6');
+
+  const s = createFreshState(1);
+  const counts = {};
+  let prev = null;
+  let totalAll = 0;
+  for (let d = 1; d <= 30; d++) {
+    s.day = d;
+    for (const c of runtime.DAYS_DATA[d].cargos) {
+      totalAll++;
+      const k = logic.getCargoPortraitKey(c, s, prev);
+      counts[k] = (counts[k] || 0) + 1;
+      if ((c.charId || 'citizen') === 'citizen' && d !== 3 && prev && config.CITIZEN_PORTRAIT_KEYS.includes(prev)) {
+        assert.notEqual(k, prev, `Adjacent duplicate citizen portrait at D${d} ${c.id}: ${k}`);
+      }
+      prev = k;
+    }
+  }
+  for (const ck of config.CITIZEN_PORTRAIT_KEYS) {
+    const share = (counts[ck] || 0) / totalAll;
+    assert.ok(share <= 0.15, `Citizen portrait ${ck} share ${(share * 100).toFixed(1)}% exceeds 15%`);
+  }
+});
+
+test('All 38 SFX WAV assets exist and Stage 3 SFX methods are Node-safe', () => {
+  const wavs = fs.readdirSync(path.join(root, 'assets/sfx')).filter(f => f.endsWith('.wav'));
+  assert.equal(wavs.length, 38, `Expected 38 WAV files, got ${wavs.length}`);
+  SFX.preloadStage3();
+  SFX.backlightSwitch();
+  SFX.pencilRub();
+  SFX.paperTear();
+  SFX.luminolSpray();
+  SFX.lampOff();
+  SFX.mirrorPlace();
+  SFX.scaleClink();
+  SFX.steamHiss();
+  SFX.stopAmbience();
+});
+
+test('resetDayState clears chemSpentToday & dayTornCount while preserving campaign counters', () => {
+  runtime.state = createFreshState(26);
+  runtime.state.investigation.chemSpentToday = 12;
+  runtime.state.investigation.toolsUsedInCampaign = ['T01', 'T11'];
+  runtime.state.investigation.campaignDamageCount = 1;
+  runtime.state.dayTornCount = 2;
+  resetDayState(27);
+  assert.equal(runtime.state.investigation.chemSpentToday, 0);
+  assert.equal(runtime.state.dayTornCount, 0);
+  assert.deepEqual(runtime.state.investigation.toolsUsedInCampaign, ['T01', 'T11']);
+  assert.equal(runtime.state.investigation.campaignDamageCount, 1);
+});
+
+test('D24 arson -> D25 morning headline and D28 arson -> D29 morning headline', () => {
+  const c24 = runtime.DAYS_DATA[24].cargos.find(c => c.id === 'D24-12');
+  const s24 = createFreshState(24);
+  inspection.applyHiddenLayerOutcome(c24, 'delivered', s24);
+  assert.equal(logic.getNextMorningNews(25, s24.flags), '제7창구 서류함 화재, 전임자 서류 일부 소실');
+  const c28 = runtime.DAYS_DATA[28].cargos.find(c => c.id === 'D28-N1');
+  const s28 = createFreshState(28);
+  inspection.revealHiddenLayer(c28, c28.hiddenLayers[0], s28, 'T13');
+  inspection.applyHiddenLayerOutcome(c28, 'seized', s28);
+  assert.equal(s28.flags['방화.적발수'], 1, 'D28 dual arson layers must increment 방화.적발수 only once');
+  assert.equal(logic.getNextMorningNews(29, s28.flags), '방화 용의자 차무경 체포');
+});
+
+console.log(`\nALL ${passed} STAGE 3 OVERHAUL TESTS PASSED!`);

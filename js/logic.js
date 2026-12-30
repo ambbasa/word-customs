@@ -1,7 +1,152 @@
 'use strict';
 
-import { GAME_CONFIG, REVISION_FALLBACK_TIME, GENERIC_GREETING_ALTS, getMeterSpec } from './config.js';
+import {
+  GAME_CONFIG,
+  ACT12_OVERHAUL_CONFIG,
+  D3_OVERHAUL_CONFIG,
+  D3_PORTRAIT_OVERRIDES,
+  CITIZEN_PORTRAIT_KEYS,
+  CITIZEN_VISITOR_HINTS,
+  PORTRAIT_EXPRESSIONS,
+  DIFFICULTY_SPECS,
+  EXTRA_ENDINGS_META,
+  REVISION_FALLBACK_TIME,
+  GENERIC_GREETING_ALTS,
+  getMeterSpec
+} from './config.js';
 import { runtime } from './state.js';
+
+export function isOverhaulActive(st) {
+  const s = st || runtime.state;
+  if (!s || !s.day || s.day < 1 || s.day > 30) return false;
+  if (s.day === 3 && s.sliceMode === 'd3-classic') return false;
+  if (s.settings && s.settings.d3Overhaul === false) return false;
+  return true;
+}
+
+export function isD3OverhaulActive(st) {
+  return isOverhaulActive(st);
+}
+
+export function getShiftMsPerMin(st) {
+  const s = st || runtime.state;
+  const relaxed = !!(s && s.settings && s.settings.relaxed);
+  if (isOverhaulActive(s) && s.day <= ACT12_OVERHAUL_CONFIG.EARLY_TUNING_MAX_DAY) {
+    return relaxed ? ACT12_OVERHAUL_CONFIG.MS_PER_MIN_RELAXED_EARLY : ACT12_OVERHAUL_CONFIG.MS_PER_MIN_NORMAL_EARLY;
+  }
+  return relaxed ? GAME_CONFIG.MS_PER_MIN_RELAXED : GAME_CONFIG.MS_PER_MIN_NORMAL;
+}
+
+export function getIntakeTimeMins(dayNum, queueIndex, st) {
+  const s = st || runtime.state;
+  const d = dayNum || (s && s.day) || 1;
+  if (!isOverhaulActive(Object.assign({}, s, { day: d }))) return 0;
+  if (d === 1) return (queueIndex >= 2) ? ACT12_OVERHAUL_CONFIG.INTAKE_MINS[1] : 0;
+  return ACT12_OVERHAUL_CONFIG.INTAKE_MINS[d] || 0;
+}
+
+function hashVisitorKey(str) {
+  const txt = String(str || '');
+  let h = 2166136261;
+  for (let i = 0; i < txt.length; i++) {
+    h ^= txt.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h);
+}
+
+export function getCargoPortraitKey(cargo, st, prevKey = null) {
+  const s = st || runtime.state;
+  if (!cargo) return 'citizen';
+  if (cargo.portraitId) return cargo.portraitId;
+  if (s && s.day === 3 && isOverhaulActive(s) && D3_PORTRAIT_OVERRIDES[cargo.id]) {
+    return D3_PORTRAIT_OVERRIDES[cargo.id];
+  }
+  const cid = cargo.charId || 'citizen';
+  if (cid !== 'citizen' && PORTRAIT_EXPRESSIONS[cid]) return cid;
+  if (!isOverhaulActive(s)) return cid;
+
+  const vis = String(cargo.visitor || cargo.id || 'citizen');
+  if (!s.dayPortraitMap || typeof s.dayPortraitMap !== 'object') s.dayPortraitMap = {};
+  let pick = s.dayPortraitMap[vis];
+  if (!pick || !CITIZEN_PORTRAIT_KEYS.includes(pick)) {
+    const hint = CITIZEN_VISITOR_HINTS.find(h => h.re.test(vis));
+    if (hint) {
+      pick = hint.key;
+    } else {
+      pick = CITIZEN_PORTRAIT_KEYS[hashVisitorKey(vis) % CITIZEN_PORTRAIT_KEYS.length];
+    }
+    if (prevKey && pick === prevKey) {
+      const idx = CITIZEN_PORTRAIT_KEYS.indexOf(pick);
+      pick = CITIZEN_PORTRAIT_KEYS[(idx + 1) % CITIZEN_PORTRAIT_KEYS.length];
+    }
+    s.dayPortraitMap[vis] = pick;
+  } else if (prevKey && pick === prevKey) {
+    const idx = CITIZEN_PORTRAIT_KEYS.indexOf(pick);
+    pick = CITIZEN_PORTRAIT_KEYS[(idx + 1) % CITIZEN_PORTRAIT_KEYS.length];
+  }
+  return pick;
+}
+
+export function getNextMorningNews(dayNum, flags) {
+  const prevDay = dayNum - 1;
+  const dObj = runtime.DAYS_DATA && runtime.DAYS_DATA[prevDay];
+  if (!dObj || !Array.isArray(dObj.nextMorning) || !dObj.nextMorning.length) return '';
+  const prevFlags = runtime.state ? runtime.state.flags : {};
+  const prevState = runtime.state;
+  const useFlags = flags || prevFlags || {};
+  const tmpState = prevState ? Object.assign({}, prevState, { flags: useFlags }) : { flags: useFlags };
+  const saved = runtime.state;
+  runtime.state = tmpState;
+  let found = '';
+  try {
+    for (const item of dObj.nextMorning) {
+      if (evalWhen(item.when)) {
+        found = item.headline || '';
+        break;
+      }
+    }
+  } finally {
+    runtime.state = saved;
+  }
+  return found;
+}
+
+export function resolveDenyMood(denyLine) {
+  const txt = String(denyLine || '');
+  if (/알겠습니다|어쩔 수 없죠|그렇군요|규칙이라면/.test(txt) && !/\?|!/.test(txt)) {
+    return 'normal';
+  }
+  if (/\?|!|곤란|압수라니|막으시|왜|못하는|다시 한 번/.test(txt)) {
+    return 'angry';
+  }
+  return 'normal';
+}
+
+export function estimateReactionHoldMs(text) {
+  const len = String(text || '').replace(/\s+/g, '').length;
+  const byLen = Math.round((len / 12) * 1000);
+  return Math.max(D3_OVERHAUL_CONFIG.REACT_BASE_MS, Math.min(D3_OVERHAUL_CONFIG.REACT_MAX_MS, byLen));
+}
+
+export function getD3DoorSlipNote(flags) {
+  const f = flags || {};
+  const revealed = !!(f['조사.D3-3.uv'] || f['D3-3.숨은글발견']);
+  if (revealed) {
+    return {
+      revealed: true,
+      title: '현관 문틈의 쪽지',
+      text: '현관 문틈으로 젖은 쪽지 한 장이 미끄러져 들어왔다. 흐릿한 잉크 사이로 「내일 새벽」이라는 네 글자가 또렷하다.',
+      highlight: '내일 새벽'
+    };
+  }
+  return {
+    revealed: false,
+    title: '현관 문틈의 쪽지',
+    text: '현관 문틈으로 젖은 쪽지 한 장이 미끄러져 들어왔다. 빗물에 번져 글자를 도무지 알아볼 수 없다.',
+    highlight: ''
+  };
+}
 
 export function escapeHtml(str) {
   return String(str)
@@ -13,6 +158,14 @@ export function escapeHtml(str) {
 
 export function getShiftMaxMins(dayNum) {
   const d = dayNum || runtime.state.day || 1;
+  if (d >= 1 && d <= 30 && isOverhaulActive(Object.assign({}, runtime.state, { day: d }))) {
+    const dObj = runtime.DAYS_DATA && runtime.DAYS_DATA[d];
+    if (dObj && typeof dObj.shiftEnd === 'string') {
+      const m = dObj.shiftEnd.match(/(\d{1,2}):(\d{2})/);
+      if (m) return (Number(m[1]) - 8) * 60 + Number(m[2]);
+    }
+    if (ACT12_OVERHAUL_CONFIG.SHIFT_ENDS_MINS[d]) return ACT12_OVERHAUL_CONFIG.SHIFT_ENDS_MINS[d];
+  }
   if (d <= 10) return 420; // 15:00
   if (d <= 20) return 510; // 16:30
   return 600;              // 18:00
@@ -973,4 +1126,117 @@ export function computeD30Settlement(s, dayData) {
     income, costs, paid, paidTotal,
     net: income - paidTotal
   };
+}
+
+// --- GDD v5 Stage 3: Difficulty, Winter Goal, Extra Endings (X1/X2) & D30 Tracking ---
+
+export function getDifficulty(st) {
+  const s = st || runtime.state;
+  const id = (s && s.difficulty) || 'normal';
+  return DIFFICULTY_SPECS[id] ? id : 'normal';
+}
+
+export function canChangeDifficultyInCampaign(cur, next) {
+  const cs = DIFFICULTY_SPECS[cur] || DIFFICULTY_SPECS.normal;
+  const ns = DIFFICULTY_SPECS[next];
+  if (!ns) return false;
+  return ns.rank <= cs.rank;
+}
+
+export function getUvDailyUses(st) {
+  const spec = DIFFICULTY_SPECS[getDifficulty(st)];
+  return spec ? spec.uvDailyUses : 3;
+}
+
+export function isEmergencyVoucherAllowed(st) {
+  const spec = DIFFICULTY_SPECS[getDifficulty(st)];
+  return spec ? !!spec.allowEmergencyVoucher : true;
+}
+
+export function didPayAllRequiredToday(costs, draft) {
+  if (!costs || !draft) return false;
+  const c = costs;
+  const needRent = (c.rentCost || 0) > 0;
+  const needFood = (c.foodCost || 0) > 0;
+  const needHeat = (c.heatCost || 0) > 0;
+  const needMed = (c.medCost || 0) > 0;
+  return (!needRent || !!draft.payRent)
+    && (!needFood || !!draft.payFood)
+    && (!needHeat || !!draft.payHeat)
+    && (!needMed || !!draft.payMed);
+}
+
+export function getWinterGoalProgress(st) {
+  const s = st || runtime.state;
+  const days = Math.max(0, Math.min(30, Number((s && s.winterGoalDays) || 0)));
+  const curDay = Math.max(1, Math.min(30, Number((s && s.day) || 1)));
+  return {
+    days,
+    total: 30,
+    remaining: Math.max(0, 30 - curDay),
+    pct: Math.round((days / 30) * 100)
+  };
+}
+
+export function getWinterMilestoneLine(day, daysPaid) {
+  if (day === 10) return '겨울나기 중간 점검(D10): ' + daysPaid + '/30일 달성. 남은 20일도 집의 불빛을 지키세요.';
+  if (day === 20) return '겨울나기 중간 점검(D20): ' + daysPaid + '/30일 달성. 마지막 열흘이 가장 춥습니다.';
+  if (day >= 30 && daysPaid >= 30) return '우리 집 겨울나기 완수! (30/30일 모든 생계비 납부)';
+  return '';
+}
+
+export function evaluateExtraEndings(st, finalChoice) {
+  const s = st || runtime.state;
+  const f = (s && s.flags) || {};
+  const isFinal = ['A', 'B', 'C', 'D'].includes(finalChoice);
+  if (!isFinal) {
+    return { x1: false, x2: false, unlocked: [], meta: EXTRA_ENDINGS_META };
+  }
+  const arsonCount = Number(f['방화.적발수'] || 0);
+  const x1 = !!f['가족진실']
+    && !!f['조사.D18-N1.ir']
+    && arsonCount >= 2
+    && !f['사전연락망.신고']
+    && (finalChoice === 'B' || finalChoice === 'D')
+    && Number(s.S || 0) < 70;
+
+  const ghostIds = ['D8-N1', 'D9-N1', 'D13-N1', 'D20-N1', 'D26-N1'];
+  const ghostDelivered = ghostIds.filter(id => !!f['등불.' + id + '.전달']).length;
+  const x2 = ghostDelivered >= 2
+    && !!f['조사.D20-N1.handwriting']
+    && !!f['등불.D26-N1.전달']
+    && !f['등불.체포'];
+
+  const unlocked = [];
+  if (x1) unlocked.push('X1');
+  if (x2) unlocked.push('X2');
+  return { x1, x2, unlocked, arsonCount, ghostDelivered, meta: EXTRA_ENDINGS_META };
+}
+
+export function buildThreadSummarySlide(st) {
+  const s = st || runtime.state;
+  const f = (s && s.flags) || {};
+  const ghostIds = ['D8-N1', 'D9-N1', 'D13-N1', 'D20-N1', 'D26-N1'];
+  const ghostDelivered = ghostIds.filter(id => !!f['등불.' + id + '.전달']).length;
+  const arsonCount = Number(f['방화.적발수'] || 0);
+  return [
+    '방화범 차무경 추적: 방화 예고 적발 ' + arsonCount + '/5건' + (f['방화.D28-N1.적발'] ? ' (체포)' : ''),
+    '대필가 「등불」: 유족 전달 ' + ghostDelivered + '/5건' + (f['등불.체포'] ? ' (체포)' : ''),
+    '「사전」 연락망: 보호 ' + Number(f['사전연락망.보호수'] || 0) + '건' + (f['사전연락망.신고'] ? ' · 신고 이력 있음' : ''),
+    '전임자 윤해원 기록: ' + (f['조사.D18-N1.ir'] ? '일지 사본 확인 완료' : '미확인'),
+    '서연의 마지막 편지 뒷면: ' + (f['가족진실'] ? '진실 확인 완료' : '봉인된 채 남음')
+  ];
+}
+
+export function buildD30TrackingSummary(flags) {
+  const f = flags || {};
+  const fires = ['D4', 'D11', 'D18', 'D25'].filter(d => f['방화.' + d] === '발생').length;
+  const thwarted = Number(f['방화.적발수'] || 0);
+  const parts = ['방화 적발 ' + thwarted + '건'];
+  if (fires > 0) parts.push('화재 발생 ' + fires + '건');
+  if (f['방화.D28-N1.적발']) parts.push('차무경 체포');
+  if (f['등불.체포']) parts.push('대필가 등불 체포');
+  if (f['사전연락망.신고']) parts.push('지하 연락망 일부 적발');
+  // GDD §5.5: 미발견 D29-3 뒷면 진실은 D30 아침 신문에서 절대 공개하지 않는다.
+  return '30일 추적 결산: ' + parts.join(' · ');
 }
