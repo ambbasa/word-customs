@@ -4458,524 +4458,899 @@ a:focus-visible,
 }
 
 /* ==========================================================================
-   ZERO-FLAT-BOX DIEGETIC BOOTH #7 OVERHAUL (#screen-work & .d3-overhaul)
-   Replaces all flat CSS boxes, neon stamp rectangles, purple tool cards,
-   and web-admin headers with hand-painted physical desk props & textures.
+   2087 BOOTH #7 — 16:9 UNIFIED SPATIAL STAGE ARCHITECTURE
+   Matches the approved 2087 cassette-futurist key-art 1:1 on desktop (>=900px)
+   while keeping mobile (<=899px) clean and responsive.
    ========================================================================== */
 
-/* 1. Riveted Cast-Iron & Brass Top Control Header (No flat web pills/buttons) */
-#screen-work .top-bar,
-#screen-work.d3-overhaul .top-bar {
+/* Title screen uses the 2087 booth backdrop too */
+#screen-title {
   background:
-    linear-gradient(180deg, rgba(16, 13, 10, 0.72) 0%, rgba(12, 10, 8, 0.84) 100%),
-    url('../assets/ui/metal_bar.webp') center center / cover no-repeat !important;
-  border-bottom: 3px solid #3B2D1F !important;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(212, 164, 76, 0.35) !important;
-  min-height: 50px;
+    radial-gradient(circle at 50% 45%, rgba(62, 180, 210, 0.14) 0%, rgba(8, 12, 16, 0.86) 74%),
+    url('../assets/ui/booth_2087_empty.webp') center center / cover no-repeat !important;
 }
 
-#screen-work .plate,
-#screen-work.d3-overhaul .plate {
-  background: rgba(18, 15, 12, 0.62) !important;
-  border: none !important;
-  border-bottom: 1.5px solid rgba(186, 146, 78, 0.45) !important;
+/* Mobile fallback keeps stage transparent */
+.booth-stage-16x9 {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Crisp dark ink on Pinboard paper cards everywhere */
+#screen-work .rulebook-col.pinboard-mode .pin-card {
+  background: linear-gradient(168deg, #F3EAD6 0%, #E7D9BC 100%) !important;
+  color: #1A1510 !important;
+  border: 1.5px solid #2A231B !important;
+  border-top: 3px solid #6E583D !important;
   border-radius: 2px !important;
-  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.65) !important;
-  color: #F3E5C8 !important;
-  padding: 3px 8px !important;
-  font-weight: 700;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55), inset 0 0 14px rgba(130, 108, 76, 0.18) !important;
+  padding: 6px 8px !important;
 }
-#screen-work #hud-day,
-#screen-work.d3-overhaul #hud-day {
-  background: linear-gradient(180deg, #3A2C1D 0%, #241A11 100%) !important;
-  border: 1px solid #9B7844 !important;
-  border-radius: 2px !important;
-  color: #FDE68A !important;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55) !important;
+#screen-work .rulebook-col.pinboard-mode .pin-card .rb-card-head,
+#screen-work .rulebook-col.pinboard-mode .pin-card .rb-card-title,
+#screen-work .rulebook-col.pinboard-mode .pin-card strong,
+#screen-work .rulebook-col.pinboard-mode .pin-rule-row,
+#screen-work .rulebook-col.pinboard-mode .pin-example-text {
+  color: #1A1510 !important;
 }
-#screen-work .plate-alert,
-#screen-work.d3-overhaul .plate-alert {
-  background: rgba(122, 28, 22, 0.86) !important;
-  border: 1px solid #E05246 !important;
-  color: #FEE2E2 !important;
+#screen-work .rulebook-col.pinboard-mode .pin-sub {
+  color: #463A2B !important;
 }
 
-#screen-work .clock-wrap,
-#screen-work.d3-overhaul .clock-wrap {
-  background:
-    url('../assets/ui/flip_board.webp') center / cover no-repeat,
-    #19140F !important;
-  border: 1.5px solid #8A6D43 !important;
-  border-radius: 3px !important;
-  box-shadow: inset 0 0 0 100px rgba(14, 11, 8, 0.68), 0 3px 10px rgba(0, 0, 0, 0.62) !important;
-  padding: 3px 9px !important;
-}
-
-#screen-work .top-btns button,
-#screen-work.d3-overhaul .top-btns button {
-  background: linear-gradient(180deg, #3B2E21 0%, #221A12 100%) !important;
-  border: 1.5px solid #7C623E !important;
-  border-radius: 3px !important;
-  color: #F4E6C8 !important;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 226, 168, 0.16) !important;
-  font-weight: 700;
-  transition: transform 0.1s ease, border-color 0.14s ease, filter 0.14s ease;
-}
-#screen-work .top-btns button:hover,
-#screen-work.d3-overhaul .top-btns button:hover {
-  border-color: #E8B954 !important;
-  filter: brightness(1.12);
-  transform: translateY(-1px);
-}
-#screen-work .top-btns button:active,
-#screen-work.d3-overhaul .top-btns button:active {
-  transform: translateY(1px);
-}
-
-/* 2. Booth Strip: Transparent over hand-painted stage, aged paper slip speech,
-      sticky-note tip, and frameless physical brass bell & intercom props */
-#screen-work.d3-overhaul .booth-col {
-  background:
-    linear-gradient(180deg, rgba(16, 13, 10, 0.72) 0%, rgba(22, 18, 14, 0.45) 100%) !important;
-  border-right: none !important;
-  border-bottom: 4px solid #2A2016 !important;
-  box-shadow: inset 0 -10px 24px rgba(0, 0, 0, 0.45) !important;
-  backdrop-filter: none !important;
-}
-
-#screen-work.d3-overhaul .booth-glass {
-  background: transparent !important;
-  border: 3px solid #3C2F21 !important;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), inset 0 0 16px rgba(0, 0, 0, 0.55) !important;
-}
-#screen-work.d3-overhaul .visitor-name {
-  background: linear-gradient(180deg, #2D2318 0%, #1B150E 100%) !important;
-  color: #F4E6C8 !important;
-  border-top: 1.5px solid #7C623E !important;
-}
-
-#screen-work.d3-overhaul #visitor-speech,
-#screen-work #visitor-speech {
-  background: url('../assets/ui/paper_sheet.webp') center / 100% 100% no-repeat !important;
-  background-color: transparent !important;
-  color: #1C150F !important;
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.58));
-  padding: 18px 24px !important;
-  font-family: var(--font-serif) !important;
-  font-weight: 700;
-}
-
-#screen-work.d3-overhaul .tutorial-tip,
-#screen-work.d3-overhaul .d1-guide,
-#screen-work .tutorial-tip,
-#screen-work .d1-guide {
-  background: url('../assets/ui/sticky_note.webp') center / 100% 100% no-repeat !important;
-  background-color: transparent !important;
-  color: #241B10 !important;
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.58));
-  padding: 24px 18px 14px !important;
-  transform: rotate(-0.8deg);
-}
-#screen-work .tutorial-tip button,
-#screen-work .d1-guide button {
-  background: #2C2117 !important;
-  color: #FEF3C7 !important;
-  border: 1px solid #7C623E !important;
-}
-
-/* Frameless Physical Brass Bell & Intercom Microphone Props */
-#screen-work .diegetic-prop-btn,
-#screen-work.d3-overhaul .diegetic-prop-btn,
-#screen-work.d3-overhaul .bell-btn,
-#screen-work.d3-overhaul .question-btn {
-  background: transparent !important;
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  display: inline-flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 3px !important;
-  width: 96px !important;
-  padding: 4px !important;
-  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease !important;
-}
-#screen-work .diegetic-prop-btn:hover:not(:disabled),
-#screen-work.d3-overhaul .bell-btn:hover:not(:disabled),
-#screen-work.d3-overhaul .question-btn:hover:not(:disabled) {
-  transform: translateY(-4px) scale(1.06) !important;
-  filter: drop-shadow(0 8px 12px rgba(244, 185, 66, 0.35));
-}
-#screen-work .diegetic-prop-btn:active:not(:disabled),
-#screen-work.d3-overhaul .bell-btn:active:not(:disabled),
-#screen-work.d3-overhaul .question-btn:active:not(:disabled) {
-  transform: translateY(3px) scale(0.95) !important;
-}
-#screen-work .diegetic-prop-btn:disabled {
-  opacity: 0.45 !important;
-  filter: grayscale(0.55);
-}
-.bell-sprite {
-  width: 66px !important;
-  height: 66px !important;
-  object-fit: contain;
-  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.8));
-}
-.intercom-sprite {
-  width: 58px !important;
-  height: 58px !important;
-  object-fit: contain;
-  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.8));
-}
-.prop-tag {
-  background: rgba(24, 18, 12, 0.88);
-  color: #F6E6C2;
-  border: 1px solid #8A6D43;
-  border-radius: 2px;
-  padding: 1px 7px;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.65);
-}
-#screen-work .bell-btn.pulse .bell-sprite {
-  animation: bell-prop-glow 1.8s ease-in-out infinite;
-}
-@keyframes bell-prop-glow {
-  0%, 100% { filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.8)) drop-shadow(0 0 6px rgba(244, 185, 66, 0.45)); }
-  50% { filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.8)) drop-shadow(0 0 18px rgba(244, 185, 66, 0.95)); }
-}
-
-/* 3. Desk & Documents: Zero inner border box, real hand-inked aged paper sheets */
-#screen-work .desk-col,
-#screen-work.d3-overhaul .desk-col {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-}
-#screen-work .desk-surface,
-#screen-work.d3-overhaul .desk-surface {
-  background: transparent !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-  margin: 0 !important;
-}
-#screen-work .cargo-paper,
-#screen-work.d3-overhaul .cargo-paper {
-  background: url('../assets/ui/paper_sheet.webp') center / 100% 100% no-repeat !important;
-  background-color: transparent !important;
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.68));
-  padding: 32px 42px 50px !important;
-  color: #1D1610 !important;
-}
-#screen-work .doc-decl,
-#screen-work .doc-permit,
-#screen-work.d3-overhaul .doc-decl,
-#screen-work.d3-overhaul .doc-permit {
-  background: url('../assets/ui/paper_sheet.webp') center / 100% 100% no-repeat !important;
-  background-color: transparent !important;
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.62));
-  padding: 16px 20px !important;
-  color: #1D1610 !important;
-}
-#screen-work .doc-decl { transform: rotate(-0.5deg); }
-#screen-work .doc-permit { transform: rotate(0.45deg); }
-
-#screen-work .envelope-card,
-#screen-work.d3-overhaul .envelope-card {
-  background: url('../assets/ui/envelope.webp') center / contain no-repeat !important;
-  background-color: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.68));
-  color: #20170E !important;
-}
-
-#screen-work .desk-keepsakes,
-#screen-work.d3-overhaul .desk-keepsakes {
-  background: rgba(24, 18, 12, 0.72) !important;
-  border: 1px solid #6E5536 !important;
-  border-radius: 3px !important;
-  color: #E8D7B4 !important;
-}
-
-/* 4. Right Oak & Riveted Steel Workbench (Zero flat #2C333B sidebar,
-      Zero purple tool boxes, Zero giant neon stamp rectangles) */
-#screen-work.d3-overhaul .bottom-dock {
-  background: url('../assets/ui/wood_tray.webp') center / 100% 100% no-repeat !important;
-  border-left: 3px solid #2A1F14 !important;
-  box-shadow: -8px 0 28px rgba(0, 0, 0, 0.75) !important;
-}
-#screen-work.d3-overhaul .stamp-rack {
-  background: transparent !important;
-  padding: 16px 14px 12px !important;
-}
-#screen-work.d3-overhaul .rack-top-bar {
-  background: rgba(20, 15, 10, 0.78) !important;
-  border: 1px solid #7C623E !important;
-  border-radius: 2px !important;
-  color: #F4E6C8 !important;
-  padding: 3px 10px !important;
-  font-weight: 800;
-}
-
-/* Frameless Physical Tools Resting Directly on the Wooden Rack */
-#screen-work.d3-overhaul .overhaul-tray {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  padding: 4px 2px !important;
-}
-#screen-work.d3-overhaul .tray-section-head {
-  color: #F0DEC0 !important;
-  text-shadow: 0 1px 3px #000;
-}
-#screen-work.d3-overhaul .tray-notebook-btn {
-  background: url('../assets/ui/paper_sheet.webp') center / 100% 100% no-repeat !important;
-  background-color: transparent !important;
-  border: none !important;
-  color: #1E160F !important;
-  font-weight: 800 !important;
-  padding: 4px 10px !important;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
-}
-#screen-work.d3-overhaul .tray-tools-grid {
-  display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 8px !important;
-}
-#screen-work.d3-overhaul .tool-card {
-  background: transparent !important;
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  animation: none !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 3px !important;
-  padding: 6px 4px !important;
-  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease !important;
-}
-#screen-work.d3-overhaul .tool-card:hover:not(:disabled) {
-  background: transparent !important;
-  transform: translateY(-5px) scale(1.07) !important;
-  filter: drop-shadow(0 8px 10px rgba(244, 185, 66, 0.45));
-}
-#screen-work.d3-overhaul .tool-card.armed {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  transform: translateY(-6px) scale(1.09) !important;
-  filter: drop-shadow(0 0 14px rgba(196, 181, 253, 0.95));
-}
-#screen-work.d3-overhaul .tool-card.depleted {
-  background: transparent !important;
-  border: none !important;
-  opacity: 0.48 !important;
-  filter: grayscale(0.65);
-}
-#screen-work.d3-overhaul .tool-sprite-img {
-  width: 54px !important;
-  height: 54px !important;
-  object-fit: contain;
-  filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.85));
-}
-#screen-work.d3-overhaul .tool-name {
-  background: rgba(20, 15, 10, 0.86);
-  color: #F6E6C2 !important;
-  border: 1px solid #7C623E;
-  border-radius: 2px;
-  padding: 1px 7px;
-  font-size: 0.74rem !important;
-  font-weight: 800;
-}
-#screen-work.d3-overhaul .tool-cost {
-  margin-left: 0 !important;
-  font-size: 0.68rem !important;
-  color: #E2CFA8 !important;
-  text-shadow: 0 1px 3px #000;
-}
-
-/* Frameless Physical Wooden Rubber Stamps (Zero Neon Green/Red/Blue/Black Boxes) */
-#screen-work .rack-plates,
-#screen-work.d3-overhaul .rack-plates {
-  gap: 10px 8px !important;
-  padding: 8px 4px !important;
-}
-#screen-work .stamp-plate,
-#screen-work .stamp-plate.pass,
-#screen-work .stamp-plate.deny,
-#screen-work .stamp-plate.edit,
-#screen-work .stamp-plate.redact,
-#screen-work.d3-overhaul .stamp-plate,
-#screen-work.d3-overhaul .stamp-plate.pass,
-#screen-work.d3-overhaul .stamp-plate.deny,
-#screen-work.d3-overhaul .stamp-plate.edit,
-#screen-work.d3-overhaul .stamp-plate.redact {
-  background: transparent !important;
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  outline: none !important;
-  height: auto !important;
-  min-height: 112px !important;
-  padding: 4px 2px !important;
-  position: relative;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 4px !important;
-  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease !important;
-}
-#screen-work .stamp-plate:hover:not(:disabled),
-#screen-work.d3-overhaul .stamp-plate:hover:not(:disabled) {
-  transform: translateY(-7px) scale(1.07) !important;
-  border: none !important;
-  box-shadow: none !important;
-  filter: drop-shadow(0 12px 10px rgba(0, 0, 0, 0.85));
-}
-#screen-work .stamp-plate:active:not(:disabled),
-#screen-work.d3-overhaul .stamp-plate:active:not(:disabled) {
-  transform: translateY(3px) scale(0.94) !important;
-}
-#screen-work .stamp-plate.active-tool,
-#screen-work.d3-overhaul .stamp-plate.active-tool {
-  outline: none !important;
-  filter: drop-shadow(0 0 14px rgba(244, 185, 66, 0.92)) !important;
-  transform: translateY(-5px) scale(1.06) !important;
-}
-#screen-work .stamp-sprite,
-#screen-work.d3-overhaul .stamp-sprite {
-  width: 78px !important;
-  height: 78px !important;
-  object-fit: contain;
-  filter: drop-shadow(0 7px 8px rgba(0, 0, 0, 0.88));
-}
-#screen-work .stamp-key,
-#screen-work.d3-overhaul .stamp-key {
-  position: absolute;
-  top: 4px;
-  left: 12px;
-  background: rgba(24, 18, 12, 0.92) !important;
-  color: #F4B942 !important;
-  border: 1px solid #8A6D43 !important;
-  border-radius: 50% !important;
-  width: 20px;
-  height: 20px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.7rem !important;
-  font-weight: 800;
-}
-#screen-work .stamp-name,
-#screen-work.d3-overhaul .stamp-name {
-  display: inline-block;
-  padding: 2px 12px !important;
-  border-radius: 2px !important;
-  font-family: var(--font-stamp) !important;
-  font-size: 0.92rem !important;
-  letter-spacing: 0.04em;
-  color: #FAF3E3 !important;
-  border: 1px solid rgba(244, 214, 154, 0.45) !important;
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.7);
-}
-#screen-work .stamp-name.pass { background: #214E38 !important; }
-#screen-work .stamp-name.deny { background: #7D231D !important; }
-#screen-work .stamp-name.edit { background: #24476E !important; }
-#screen-work .stamp-plate.redact .stamp-name { background: #232220 !important; }
-
-/* Physical Meter Device Trigger & Brass Action Plaques */
-#screen-work.d3-overhaul .rack-actions {
-  margin-top: auto;
-  padding-top: 6px;
-}
-#screen-work .rack-actions button,
-#screen-work.d3-overhaul .rack-actions button {
-  background: linear-gradient(180deg, #3A2D1F 0%, #201810 100%) !important;
-  border: 1.5px solid #8A6D43 !important;
-  border-radius: 3px !important;
-  color: #F6E6C2 !important;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.65) !important;
-  font-weight: 800 !important;
-  display: inline-flex !important;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 40px;
-}
-.meter-mini-sprite {
-  width: 28px;
-  height: 22px;
-  object-fit: contain;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8));
-  pointer-events: none;
-}
-
-/* 5. Always-Visible Cork Pinboard ('오늘의 요약 보드') on Wide Desktop (>= 1340px)
-      in d3-overhaul mode so players never have to click a button to read rules! */
-@media (min-width: 1340px) {
-  #screen-work.d3-overhaul .work-grid {
-    grid-template-columns: minmax(0, 1fr) 268px 336px !important;
-    grid-template-rows: 214px minmax(0, 1fr) !important;
-    grid-template-areas:
-      "booth booth booth"
-      "desk pinboard tray" !important;
+/* ==========================================================================
+   DESKTOP 16:9 SPATIAL STAGE (>= 900px)
+   Every interactive element is mapped in exact % coordinates onto
+   assets/ui/booth_2087_empty.webp with ZERO web-admin chrome.
+   ========================================================================== */
+@media (min-width: 900px) {
+  #screen-work.active,
+  #screen-work.d3-overhaul.active {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: #080B0E !important;
+    padding: 0 !important;
+    overflow: hidden !important;
   }
+
+  #screen-work #booth-stage.booth-stage-16x9 {
+    position: relative !important;
+    width: min(100vw, calc(100vh * 16 / 9)) !important;
+    height: min(100vh, calc(100vw * 9 / 16)) !important;
+    background: url('../assets/ui/booth_2087_empty.webp') center / 100% 100% no-repeat !important;
+    box-shadow: 0 0 60px rgba(0, 0, 0, 0.92);
+    overflow: hidden !important;
+    display: block !important;
+  }
+
+  /* Flatten legacy HTML layout wrappers so every physical prop positions directly on the 16:9 stage */
+  #screen-work .top-bar,
+  #screen-work.d3-overhaul .top-bar,
+  #screen-work .work-grid,
+  #screen-work.d3-overhaul .work-grid,
+  #screen-work .booth-col,
+  #screen-work.d3-overhaul .booth-col,
+  #screen-work .booth-scroll,
+  #screen-work.d3-overhaul .booth-scroll,
+  #screen-work .desk-col,
+  #screen-work.d3-overhaul .desk-col,
+  #screen-work .bottom-dock,
+  #screen-work.d3-overhaul .bottom-dock,
+  #screen-work .stamp-rack,
+  #screen-work.d3-overhaul .stamp-rack {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    display: block !important;
+    overflow: visible !important;
+    pointer-events: none !important;
+  }
+  #screen-work .top-bar::before,
+  #screen-work .booth-label,
+  #screen-work .window-strip,
+  #screen-work .queue-street-window,
+  #screen-work .rack-top-bar {
+    display: none !important;
+  }
+
+  /* ------------------------------------------------------------------------
+     1. WALL-MOUNTED 2087 DIGITAL STATUS TERMINAL (left: 53.6%, top: 10.7%)
+     ------------------------------------------------------------------------ */
+  #screen-work .top-group,
+  #screen-work.d3-overhaul .top-group {
+    position: absolute !important;
+    left: 53.6% !important;
+    top: 10.8% !important;
+    width: 20.1% !important;
+    height: 9.8% !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    align-content: center !important;
+    justify-content: space-between !important;
+    gap: 2px 5px !important;
+    padding: 4px 8px !important;
+    pointer-events: auto !important;
+    z-index: 30 !important;
+    overflow: hidden !important;
+  }
+  #screen-work .top-group .plate,
+  #screen-work .top-group #hud-day,
+  #screen-work .top-group .clock-wrap {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 2px !important;
+    margin: 0 !important;
+    font-family: var(--font-mono) !important;
+    font-size: clamp(9px, 0.72vw, 12.5px) !important;
+    line-height: 1.2 !important;
+    color: #F4D37B !important;
+    text-shadow: 0 0 6px rgba(244, 211, 123, 0.42);
+    white-space: nowrap;
+  }
+  #screen-work .top-group #hud-day {
+    color: #7EE8FA !important;
+    font-weight: 800 !important;
+    text-shadow: 0 0 7px rgba(126, 232, 250, 0.5);
+  }
+  #screen-work .top-group .clock-bar {
+    width: 34px !important;
+    height: 4px !important;
+    background: rgba(126, 232, 250, 0.16) !important;
+    border: 1px solid rgba(126, 232, 250, 0.35) !important;
+  }
+  #screen-work .top-group .clock-fill {
+    background: #7EE8FA !important;
+  }
+  #screen-work .top-group #hud-clock-end {
+    display: none !important;
+  }
+  #screen-work .top-group .plate strong {
+    color: #FFF4D4 !important;
+  }
+  #screen-work .top-group .plate-alert {
+    background: rgba(168, 34, 26, 0.88) !important;
+    border: 1px solid #F87171 !important;
+    border-radius: 2px !important;
+    padding: 0 4px !important;
+    color: #FEE2E2 !important;
+  }
+
+  /* Top-Right Corner Compact Brass Controls (matching concept top-right icons) */
+  #screen-work .top-btns,
+  #screen-work.d3-overhaul .top-btns {
+    position: absolute !important;
+    right: 1.2% !important;
+    top: 1.2% !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    z-index: 60 !important;
+    pointer-events: auto !important;
+  }
+  #screen-work .top-btns #btn-mobile-rb {
+    display: none !important;
+  }
+  #screen-work .top-btns button,
+  #screen-work.d3-overhaul .top-btns button {
+    background: rgba(24, 28, 32, 0.82) !important;
+    border: 1.5px solid #8A714B !important;
+    border-radius: 4px !important;
+    color: #EED9AC !important;
+    padding: 3px 7px !important;
+    font-size: clamp(10px, 0.72vw, 12px) !important;
+    font-weight: 700 !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65) !important;
+    cursor: pointer;
+    transition: transform 0.1s ease, border-color 0.14s ease, background 0.14s ease;
+  }
+  #screen-work .top-btns button:hover {
+    border-color: #F4C465 !important;
+    background: rgba(44, 38, 28, 0.92) !important;
+    transform: translateY(-1px);
+  }
+
+  /* ------------------------------------------------------------------------
+     2. BOOTH WINDOW CENTER PANE: VISITOR PORTRAIT (left: 16.9%, top: 10.6%)
+     ------------------------------------------------------------------------ */
+  #screen-work .booth-glass,
+  #screen-work.d3-overhaul .booth-glass {
+    position: absolute !important;
+    left: 16.9% !important;
+    top: 10.6% !important;
+    width: 19.3% !important;
+    height: 37.8% !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-end !important;
+    overflow: hidden !important;
+    z-index: 12 !important;
+    pointer-events: auto !important;
+  }
+  #screen-work #visitor-portrait {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+  }
+  #screen-work #visitor-portrait .portrait-frame {
+    width: 100% !important;
+    height: 100% !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: inset 0 0 22px rgba(8, 16, 22, 0.72) !important;
+  }
+  #screen-work #visitor-portrait .portrait-img,
+  #screen-work #visitor-portrait img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: center top !important;
+    filter: contrast(1.03) saturate(0.92);
+    opacity: 0.94;
+  }
+  #screen-work .visitor-name,
+  #screen-work.d3-overhaul .visitor-name {
+    position: relative !important;
+    z-index: 4 !important;
+    background: rgba(16, 20, 24, 0.84) !important;
+    color: #EBDAB8 !important;
+    border-top: 1px solid rgba(154, 130, 92, 0.55) !important;
+    font-size: clamp(10px, 0.78vw, 13px) !important;
+    padding: 2px 8px !important;
+    text-align: center !important;
+  }
+
+  /* Clipped Paper Dialogue Slip right below the windowsill */
+  #screen-work #visitor-speech,
+  #screen-work.d3-overhaul #visitor-speech {
+    position: absolute !important;
+    left: 17.5% !important;
+    top: 52.0% !important;
+    width: 24.5% !important;
+    min-width: 0 !important;
+    max-height: 9.8% !important;
+    overflow-y: auto !important;
+    background: linear-gradient(172deg, #F3E9D2 0%, #E6D8B8 100%) !important;
+    color: #1A1510 !important;
+    border: 1.5px solid #2A231B !important;
+    border-radius: 2px !important;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.72), inset 0 0 12px rgba(128, 102, 66, 0.2) !important;
+    transform: rotate(-0.7deg) !important;
+    padding: 8px 14px !important;
+    font-family: var(--font-serif) !important;
+    font-size: clamp(11px, 0.92vw, 15.5px) !important;
+    line-height: 1.38 !important;
+    font-weight: 700 !important;
+    z-index: 28 !important;
+    pointer-events: auto !important;
+    filter: none !important;
+  }
+  #screen-work #visitor-speech::before {
+    content: '';
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 24px;
+    height: 10px;
+    background: #2C3136;
+    border: 1.5px solid #7C8791;
+    border-radius: 2px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+  }
+
+  /* D1 Guide & Tutorial Tip tucked cleanly in empty wall area below terminal */
+  #screen-work .tutorial-tip,
+  #screen-work .d1-guide,
+  #screen-work.d3-overhaul .tutorial-tip,
+  #screen-work.d3-overhaul .d1-guide {
+    position: absolute !important;
+    left: 48.2% !important;
+    top: 23.6% !important;
+    width: 26.8% !important;
+    max-width: none !important;
+    background: linear-gradient(168deg, #F6E9B8 0%, #E7D28E 100%) !important;
+    color: #20170C !important;
+    border: 1.5px solid #4A3B22 !important;
+    border-radius: 2px !important;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.68) !important;
+    padding: 9px 12px !important;
+    font-size: clamp(10.5px, 0.8vw, 13.5px) !important;
+    line-height: 1.4 !important;
+    transform: rotate(-0.6deg) !important;
+    z-index: 45 !important;
+    pointer-events: auto !important;
+    filter: none !important;
+  }
+
+  /* Physical Call Bell Hotspot (over painted metal bell on windowsill) */
+  #screen-work #btn-bell,
+  #screen-work.d3-overhaul #btn-bell {
+    position: absolute !important;
+    left: 7.4% !important;
+    top: 43.2% !important;
+    width: 7.6% !important;
+    height: 11.4% !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    z-index: 32 !important;
+    pointer-events: auto !important;
+    cursor: pointer;
+  }
+  #screen-work #btn-bell .bell-sprite,
+  #screen-work #btn-question .intercom-sprite {
+    display: none !important;
+  }
+  #screen-work #btn-bell.pulse::before {
+    content: '';
+    position: absolute;
+    inset: 4px 10px 16px;
+    border-radius: 50%;
+    box-shadow: 0 0 18px 4px rgba(244, 196, 86, 0.72), inset 0 0 12px rgba(244, 196, 86, 0.45);
+    animation: bell-prop-glow 1.6s ease-in-out infinite;
+    pointer-events: none;
+  }
+  #screen-work #btn-bell:hover:not(:disabled) {
+    transform: translateY(-2px) !important;
+    filter: drop-shadow(0 0 10px rgba(244, 196, 86, 0.75));
+  }
+
+  /* Physical Intercom Hotspot (over painted armored intercom on left desk) */
+  #screen-work #btn-question,
+  #screen-work.d3-overhaul #btn-question {
+    position: absolute !important;
+    left: 2.2% !important;
+    top: 53.0% !important;
+    width: 10.2% !important;
+    height: 22.0% !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    z-index: 32 !important;
+    pointer-events: auto !important;
+    cursor: pointer;
+  }
+  #screen-work #btn-question:not(:disabled)::before {
+    content: '';
+    position: absolute;
+    inset: 10% 14% 20%;
+    border-radius: 6px;
+    border: 1.5px solid rgba(126, 232, 250, 0.65);
+    box-shadow: 0 0 14px rgba(126, 232, 250, 0.4);
+    pointer-events: none;
+  }
+  #screen-work .prop-tag {
+    background: rgba(14, 18, 22, 0.9);
+    color: #F4E4BE;
+    border: 1px solid #8A714B;
+    border-radius: 2px;
+    padding: 1px 6px;
+    font-size: clamp(9.5px, 0.72vw, 12px);
+    font-weight: 800;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
+  }
+
+  /* ------------------------------------------------------------------------
+     3. DARK ETCHED METRIC DESK MAT: PHYSICAL PAPERS (left: 8.5%, top: 62.2%)
+     ------------------------------------------------------------------------ */
+  #screen-work .desk-surface,
+  #screen-work.d3-overhaul .desk-surface {
+    position: absolute !important;
+    left: 8.2% !important;
+    top: 62.4% !important;
+    width: 50.8% !important;
+    height: 36.2% !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    padding: 6px 10px 10px !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    z-index: 24 !important;
+    pointer-events: auto !important;
+  }
+  #screen-work .desk-empty {
+    background: rgba(12, 16, 20, 0.62) !important;
+    color: #CBD5E1 !important;
+    border: 1px dashed rgba(126, 232, 250, 0.35) !important;
+    border-radius: 4px !important;
+    padding: 14px 22px !important;
+    margin-top: 12% !important;
+    font-size: clamp(12px, 0.95vw, 15px) !important;
+  }
+  #screen-work .desk-docs-wrap,
+  #screen-work.d3-overhaul .desk-docs-wrap {
+    width: 100% !important;
+    max-width: none !important;
+    gap: 8px !important;
+  }
+  #screen-work .cargo-paper,
+  #screen-work.d3-overhaul .cargo-paper {
+    background:
+      radial-gradient(ellipse at 20% 15%, rgba(255, 252, 240, 0.72) 0%, transparent 65%),
+      linear-gradient(166deg, #F4EBD6 0%, #E7D9BC 68%, #DCCAA4 100%) !important;
+    color: #1A1510 !important;
+    border: 1.5px solid #2A231B !important;
+    border-radius: 2px !important;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.72), inset 0 0 28px rgba(122, 98, 62, 0.24) !important;
+    filter: none !important;
+    min-height: 170px !important;
+    padding: 14px 20px 24px !important;
+    transform: rotate(-0.45deg);
+  }
+  #screen-work .cargo-body,
+  #screen-work.d3-overhaul .cargo-body {
+    font-size: clamp(15px, 1.25vw, 22px) !important;
+    line-height: 1.5 !important;
+    color: #1A1510 !important;
+  }
+  #screen-work .cargo-body.handwriting,
+  #screen-work.d3-overhaul .cargo-body.handwriting {
+    font-size: clamp(18px, 1.55vw, 27px) !important;
+    line-height: 1.55 !important;
+  }
+  #screen-work .doc-decl,
+  #screen-work .doc-permit,
+  #screen-work.d3-overhaul .doc-decl,
+  #screen-work.d3-overhaul .doc-permit {
+    background: linear-gradient(170deg, #EFE5CE 0%, #E2D3B2 100%) !important;
+    color: #1A1510 !important;
+    border: 1.5px solid #2A231B !important;
+    border-radius: 2px !important;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.65) !important;
+    filter: none !important;
+    padding: 8px 12px !important;
+    font-size: clamp(10.5px, 0.8vw, 13px) !important;
+  }
+  #screen-work .envelope-card,
+  #screen-work.d3-overhaul .envelope-card {
+    background: url('../assets/ui/envelope.webp') center / contain no-repeat !important;
+    background-color: transparent !important;
+    min-height: 190px !important;
+    width: 78% !important;
+    padding: 20px !important;
+    filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.78)) !important;
+  }
+  #screen-work .desk-keepsakes,
+  #screen-work.d3-overhaul .desk-keepsakes {
+    position: absolute !important;
+    left: 1.0% !important;
+    bottom: 1.0% !important;
+    z-index: 26 !important;
+    pointer-events: auto !important;
+    background: rgba(14, 18, 22, 0.82) !important;
+    border: 1px solid #5B6670 !important;
+    color: #CBD5E1 !important;
+    font-size: clamp(9.5px, 0.72vw, 11.5px) !important;
+    padding: 2px 8px !important;
+  }
+
+  /* ------------------------------------------------------------------------
+     4. STEEL MAGNETIC NOTICE BOARD + LEATHER RULEBOOK SHELF
+     ------------------------------------------------------------------------ */
+  #screen-work #rulebook-col,
   #screen-work.d3-overhaul #rulebook-col {
     display: flex !important;
-    position: relative !important;
-    grid-area: pinboard !important;
-    top: auto !important;
-    right: auto !important;
-    bottom: auto !important;
-    width: 100% !important;
-    z-index: 25 !important;
+    flex-direction: column !important;
+    position: absolute !important;
+    left: 78.2% !important;
+    top: 10.2% !important;
+    width: 19.3% !important;
+    height: 35.0% !important;
+    background: transparent !important;
     border: none !important;
-    border-left: 3px solid #3B2D1F !important;
-    box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.55) !important;
+    box-shadow: none !important;
+    padding: 6px !important;
+    z-index: 30 !important;
+    pointer-events: auto !important;
+    overflow: visible !important;
   }
-  #screen-work.d3-overhaul .bottom-dock {
-    top: 264px !important;
-    right: 0 !important;
-    bottom: 0 !important;
-    width: 336px !important;
+  #screen-work #rulebook-col.pinboard-mode .rb-content {
+    overflow-y: auto !important;
+    max-height: 100% !important;
+    padding: 2px !important;
   }
-  #screen-work.d3-overhaul #meter-row {
-    right: 344px !important;
+  #screen-work #rulebook-col.pinboard-mode .pinboard-cards {
+    gap: 5px !important;
   }
-}
+  #screen-work #rulebook-col.pinboard-mode .pin-card {
+    padding: 5px 7px !important;
+    font-size: clamp(9.5px, 0.72vw, 11.5px) !important;
+  }
+  #screen-work #rulebook-col.pinboard-mode .pin-chip {
+    font-size: clamp(9px, 0.68vw, 11px) !important;
+    padding: 1px 5px !important;
+  }
+  #screen-work #rulebook-col.pinboard-mode .pin-rule-row,
+  #screen-work #rulebook-col.pinboard-mode .pin-example-text {
+    font-size: clamp(9.5px, 0.7vw, 11.5px) !important;
+  }
 
-/* Cork Pinboard Pinned Paper Cards (Authentic aged paper slips, no flat boxes) */
-#screen-work .rulebook-col.pinboard-mode .pin-card {
-  background: url('../assets/ui/paper_sheet.webp') center / 100% 100% no-repeat !important;
-  background-color: transparent !important;
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.58));
-  padding: 12px 14px !important;
-}
-#screen-work .rulebook-col.pinboard-mode .pin-card:nth-child(odd) {
-  transform: rotate(-0.6deg);
-}
-#screen-work .rulebook-col.pinboard-mode .pin-card:nth-child(even) {
-  transform: rotate(0.5deg);
+  /* Leather Rulebook Binder Button sits right over the painted book on the steel shelf! */
+  #screen-work #rulebook-col.pinboard-mode .rb-mode-bar {
+    position: absolute !important;
+    left: -16% !important;
+    top: 101% !important;
+    width: 112% !important;
+    height: 33% !important;
+    margin: 0 !important;
+    z-index: 35 !important;
+  }
+  #screen-work #rulebook-col.pinboard-mode .rb-binder-btn {
+    width: 100% !important;
+    height: 100% !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    display: flex !important;
+    align-items: flex-end !important;
+    justify-content: center !important;
+    padding-bottom: 4px !important;
+    cursor: pointer;
+  }
+  #screen-work #rulebook-col.pinboard-mode .rb-binder-sprite {
+    display: none !important;
+  }
+  #screen-work #rulebook-col.pinboard-mode #rb-binder-btn-label {
+    background: rgba(18, 14, 10, 0.88);
+    color: #F4D89A;
+    border: 1px solid #9B7844;
+    border-radius: 2px;
+    padding: 1px 8px;
+    font-size: clamp(9.5px, 0.72vw, 11.5px);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
+  }
+  #screen-work #rulebook-col.pinboard-mode .rb-binder-btn:hover #rb-binder-btn-label {
+    border-color: #F4C465;
+    color: #FFF4D4;
+  }
+
+  /* Expanded Full 4-Tab Rulebook Overlay when leather book is clicked ([R]) */
+  #screen-work #rulebook-col:not(.pinboard-mode),
+  #screen-work.d3-overhaul #rulebook-col:not(.pinboard-mode) {
+    left: 59.5% !important;
+    top: 6.5% !important;
+    width: 38.5% !important;
+    height: 86.5% !important;
+    background: linear-gradient(180deg, rgba(22, 26, 30, 0.96) 0%, rgba(15, 18, 22, 0.98) 100%) !important;
+    border: 2px solid #8A714B !important;
+    border-radius: 4px !important;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.88) !important;
+    padding: 12px !important;
+    z-index: 140 !important;
+    overflow: hidden !important;
+  }
+  #screen-work #rulebook-col:not(.pinboard-mode) .rb-mode-bar {
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    margin-bottom: 8px !important;
+  }
+  #screen-work #rulebook-col:not(.pinboard-mode) .rb-binder-btn {
+    background: linear-gradient(180deg, #3A2D1F 0%, #221A12 100%) !important;
+    border: 1.5px solid #9B7844 !important;
+    padding: 6px 12px !important;
+  }
+
+  /* ------------------------------------------------------------------------
+     5. NULL LINGUISTIC ANALYZER (SIMILARITY METER) HOTSPOT + DRAWER
+     ------------------------------------------------------------------------ */
+  #screen-work #btn-mobile-meter {
+    display: none !important;
+  }
+  #screen-work #btn-meter-drawer {
+    position: absolute !important;
+    left: 53.4% !important;
+    top: 52.4% !important;
+    width: 19.6% !important;
+    height: 22.0% !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 0 4px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    z-index: 32 !important;
+    pointer-events: auto !important;
+    cursor: pointer;
+  }
+  #screen-work #btn-meter-drawer .meter-mini-sprite {
+    display: none !important;
+  }
+  #screen-work #btn-meter-drawer span {
+    background: rgba(12, 18, 22, 0.9);
+    color: #7EE8FA;
+    border: 1px solid rgba(126, 232, 250, 0.65);
+    border-radius: 2px;
+    padding: 1px 8px;
+    font-size: clamp(9.5px, 0.72vw, 12px);
+    font-weight: 800;
+    box-shadow: 0 0 10px rgba(126, 232, 250, 0.3);
+  }
+  #screen-work #btn-meter-drawer:hover span,
+  #screen-work #btn-meter-drawer.active span {
+    background: #143642;
+    color: #E0FAFF;
+    border-color: #7EE8FA;
+    box-shadow: 0 0 14px rgba(126, 232, 250, 0.75);
+  }
+
+  /* Live Similarity Meter CRT Drawer opens cleanly above the analyzer */
+  #screen-work #meter-row,
+  #screen-work.d3-overhaul #meter-row {
+    display: none !important;
+    position: absolute !important;
+    left: 43.0% !important;
+    top: 23.0% !important;
+    right: auto !important;
+    width: 34.5% !important;
+    max-height: 52.0% !important;
+    background: linear-gradient(180deg, rgba(16, 24, 30, 0.97) 0%, rgba(11, 16, 20, 0.98) 100%) !important;
+    border: 2px solid #5B9AA9 !important;
+    border-radius: 4px !important;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.85), 0 0 18px rgba(126, 232, 250, 0.2) !important;
+    z-index: 110 !important;
+    pointer-events: auto !important;
+    overflow-y: auto !important;
+    padding: 10px !important;
+  }
+  #screen-work.meter-drawer-open #meter-row,
+  #screen-work.d3-overhaul.meter-drawer-open #meter-row,
+  #screen-work #meter-row.mobile-open {
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  /* ------------------------------------------------------------------------
+     6. BRUSHED-STEEL TOOL TRAY (left: 60.2%, top: 75.8%, width: 22.8%, height: 19.8%)
+     ------------------------------------------------------------------------ */
+  #screen-work #overhaul-tray,
+  #screen-work.d3-overhaul #overhaul-tray {
+    position: absolute !important;
+    left: 60.2% !important;
+    top: 75.5% !important;
+    width: 22.6% !important;
+    height: 19.8% !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 4px 8px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    z-index: 30 !important;
+    pointer-events: auto !important;
+    overflow: hidden !important;
+  }
+  #screen-work #overhaul-tray .tray-section-head {
+    font-size: clamp(9px, 0.68vw, 11px) !important;
+    color: #B8CDD8 !important;
+  }
+  #screen-work #overhaul-tray .tray-hint {
+    display: none !important;
+  }
+  #screen-work #overhaul-tray .tray-tools-grid {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    max-height: 100% !important;
+    overflow-y: auto !important;
+  }
+  #screen-work #overhaul-tray .tool-card {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    animation: none !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 2px 4px !important;
+    gap: 1px !important;
+    cursor: pointer;
+    transition: transform 0.14s ease, filter 0.16s ease !important;
+  }
+  #screen-work #overhaul-tray .tool-card:hover:not(:disabled) {
+    transform: translateY(-4px) scale(1.08) !important;
+    filter: drop-shadow(0 6px 10px rgba(126, 232, 250, 0.55));
+  }
+  #screen-work #overhaul-tray .tool-card.armed {
+    transform: translateY(-5px) scale(1.1) !important;
+    filter: drop-shadow(0 0 12px rgba(196, 181, 253, 0.95));
+  }
+  #screen-work #overhaul-tray .tool-sprite-img {
+    width: clamp(36px, 3.2vw, 56px) !important;
+    height: clamp(36px, 3.2vw, 56px) !important;
+    object-fit: contain;
+    filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.9));
+  }
+  #screen-work #overhaul-tray .tool-name {
+    background: rgba(14, 18, 22, 0.88);
+    color: #E2F1F8 !important;
+    border: 1px solid #5B6E7A;
+    border-radius: 2px;
+    padding: 0 5px;
+    font-size: clamp(9px, 0.66vw, 11px) !important;
+  }
+  #screen-work #overhaul-tray .tool-cost {
+    margin-left: 0 !important;
+    font-size: clamp(8.5px, 0.62vw, 10px) !important;
+    color: #94B4C6 !important;
+  }
+
+  /* ------------------------------------------------------------------------
+     7. ANGLED 4-SLOT STAMP DOCK (left: 74.2%, top: 61.5%, width: 23.6%, height: 32.0%)
+     ------------------------------------------------------------------------ */
+  #screen-work .rack-plates,
+  #screen-work.d3-overhaul .rack-plates {
+    position: absolute !important;
+    left: 74.2% !important;
+    top: 61.5% !important;
+    width: 23.6% !important;
+    height: 31.8% !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    align-items: center !important;
+    justify-items: center !important;
+    gap: 2px 6px !important;
+    padding: 4px !important;
+    z-index: 34 !important;
+    pointer-events: auto !important;
+  }
+  #screen-work .stamp-plate,
+  #screen-work .stamp-plate.pass,
+  #screen-work .stamp-plate.deny,
+  #screen-work .stamp-plate.edit,
+  #screen-work .stamp-plate.redact,
+  #screen-work.d3-overhaul .stamp-plate,
+  #screen-work.d3-overhaul .stamp-plate.pass,
+  #screen-work.d3-overhaul .stamp-plate.deny,
+  #screen-work.d3-overhaul .stamp-plate.edit,
+  #screen-work.d3-overhaul .stamp-plate.redact {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    outline: none !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    width: 100% !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    position: relative !important;
+    cursor: pointer;
+    transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease !important;
+  }
+  #screen-work .stamp-plate:hover:not(:disabled) {
+    transform: translateY(-7px) scale(1.08) !important;
+    filter: drop-shadow(0 12px 10px rgba(0, 0, 0, 0.92));
+  }
+  #screen-work .stamp-plate:active:not(:disabled) {
+    transform: translateY(3px) scale(0.94) !important;
+  }
+  #screen-work .stamp-plate.active-tool {
+    filter: drop-shadow(0 0 14px rgba(244, 196, 86, 0.95)) !important;
+    transform: translateY(-5px) scale(1.08) !important;
+  }
+  #screen-work .stamp-sprite {
+    width: clamp(50px, 4.4vw, 76px) !important;
+    height: clamp(50px, 4.4vw, 76px) !important;
+    object-fit: contain;
+    filter: drop-shadow(0 7px 8px rgba(0, 0, 0, 0.92));
+  }
+  #screen-work .stamp-key {
+    position: absolute !important;
+    top: 2px !important;
+    left: 10% !important;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: rgba(14, 18, 22, 0.92) !important;
+    color: #F4C465 !important;
+    border: 1px solid #8A714B !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.66rem !important;
+    font-weight: 800;
+  }
+  #screen-work .stamp-name {
+    padding: 1px 10px !important;
+    border-radius: 2px !important;
+    font-family: var(--font-stamp) !important;
+    font-size: clamp(10.5px, 0.85vw, 14px) !important;
+    color: #FAF3E3 !important;
+    border: 1px solid rgba(244, 214, 154, 0.5) !important;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.78);
+  }
+  #screen-work .stamp-name.pass { background: #1E4E36 !important; }
+  #screen-work .stamp-name.deny { background: #7D231D !important; }
+  #screen-work .stamp-name.edit { background: #22466C !important; }
+  #screen-work .stamp-plate.redact .stamp-name { background: #1F2226 !important; }
+
+  /* Full-stage transparent .rack-actions so #btn-meter-drawer positions directly onto the 16:9 analyzer */
+  #screen-work .rack-actions,
+  #screen-work.d3-overhaul .rack-actions {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    display: block !important;
+    pointer-events: none !important;
+    z-index: 35 !important;
+  }
+  #screen-work .rack-actions button:not(#btn-meter-drawer):not(#btn-mobile-meter) {
+    position: absolute !important;
+    bottom: 1.0% !important;
+    min-height: 26px !important;
+    padding: 3px 10px !important;
+    background: rgba(18, 24, 30, 0.92) !important;
+    border: 1.5px solid #6E8290 !important;
+    border-radius: 3px !important;
+    color: #E2F1F8 !important;
+    font-size: clamp(10px, 0.72vw, 12px) !important;
+    font-weight: 800 !important;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.78) !important;
+    pointer-events: auto !important;
+    z-index: 38 !important;
+  }
+  #screen-work .rack-actions #btn-compare { left: 60.2% !important; }
+  #screen-work .rack-actions #btn-highlight-first { left: 70.0% !important; }
+  #screen-work .rack-actions #btn-end-shift-early { right: 1.4% !important; }
+  #screen-work .rack-actions #btn-end-shift-early {
+    background: #2C5A8C !important;
+    border-color: #F4C465 !important;
+    color: #FEF3C7 !important;
+  }
+
+  /* Sticky note overlay floats naturally over desk corner when toggled */
+  #screen-work .sticky-note-panel {
+    position: absolute !important;
+    left: 10% !important;
+    top: 12% !important;
+    z-index: 125 !important;
+    pointer-events: auto !important;
+  }
 }
