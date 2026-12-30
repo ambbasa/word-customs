@@ -26,7 +26,7 @@ import {
 } from './ui-hud.js';
 import { isUvArmed, getActiveTool, disarmActiveTool, disarmUvTool } from './inspection.js';
 import { shouldSuppressStampClick } from './desk-interaction.js';
-import { openAchievementsModal, getUnlockedAchievementCount, setAchievementToast } from './achievements.js';
+import { openAchievementsModal, getUnlockedAchievementCount, setAchievementToast, registerAchievementBackend } from './achievements.js';
 import {
   playIntro,
   stopIntro,
@@ -118,6 +118,9 @@ async function bootStages() {
     runtime.LATE_CHECKS = lateChecksObj || {};
     dayResponses.forEach((dObj, i) => { runtime.DAYS_DATA[i + 1] = dObj; });
     setAchievementToast(toast);
+    if (typeof window !== 'undefined' && window.wordCustomsSteam) {
+      registerAchievementBackend(window.wordCustomsSteam);
+    }
     if ($('btn-open-timeline-title')) $('btn-open-timeline-title').textContent = '분기 타임라인 · 엔딩(22)';
     syncTitleStage3Ui();
 

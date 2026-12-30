@@ -12,10 +12,10 @@
   --stamp-pass: #2C5A8C;
   --stamp-deny: #C4462E;
   --stamp-edit: #3B3B3B;
-  --font-ui: 'Nanum Gothic Coding', monospace;
-  --font-serif: 'Nanum Myeongjo', Georgia, serif;
-  --font-hand: 'Nanum Pen Script', 'Nanum Myeongjo', cursive;
-  --font-stamp: 'Black Han Sans', sans-serif;
+  --font-ui: 'Nanum Gothic Coding', 'D2Coding', 'Apple SD Gothic Neo', 'Malgun Gothic', monospace;
+  --font-serif: 'Nanum Myeongjo', 'AppleMyungjo', 'Batang', Georgia, serif;
+  --font-hand: 'Nanum Pen Script', 'Nanum Myeongjo', 'AppleMyungjo', 'Batang', cursive;
+  --font-stamp: 'Black Han Sans', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   --scale: 1;
 }
 

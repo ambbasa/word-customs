@@ -1,0 +1,44 @@
+{
+  "name": "word-customs-desktop",
+  "version": "5.0.0",
+  "private": true,
+  "description": "Word Customs (단어 세관) Steam Desktop Wrapper (Electron + optional steamworks.js)",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "fonts": "node ../scripts/fetch-fonts.mjs",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
+    "dist:linux": "electron-builder --linux"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "optionalDependencies": {
+    "steamworks.js": "^0.3.1"
+  },
+  "build": {
+    "appId": "com.ambbasa.wordcustoms",
+    "productName": "Word Customs",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "steam-achievements-map.json",
+      "package.json"
+    ],
+    "extraResources": [
+      { "from": "../index.html", "to": "web/index.html" },
+      { "from": "../css", "to": "web/css" },
+      { "from": "../js", "to": "web/js" },
+      { "from": "../stages", "to": "web/stages" },
+      { "from": "../assets", "to": "web/assets" }
+    ],
+    "win": { "target": ["dir", "nsis"] },
+    "mac": { "target": ["dir", "dmg"] },
+    "linux": { "target": ["dir", "AppImage"] }
+  }
+}

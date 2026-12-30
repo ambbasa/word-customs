@@ -446,4 +446,21 @@ test('registerAchievementBackend syncs existing unlocks and forwards new unlocks
   achievements.registerAchievementBackend(null);
 });
 
+test('Steam desktop wrapper achievement map matches all 30 ACHIEVEMENTS_CATALOG entries 1-to-1', () => {
+  const mapData = JSON.parse(fs.readFileSync(path.join(root, 'desktop/steam-achievements-map.json'), 'utf8'));
+  const entries = mapData.achievements || [];
+  assert.equal(entries.length, config.ACHIEVEMENTS_CATALOG.length);
+  const apiNames = new Set();
+  for (const cat of config.ACHIEVEMENTS_CATALOG) {
+    const m = entries.find(e => e.id === cat.id);
+    assert.ok(m, `Missing Steam mapping for ${cat.id}`);
+    assert.equal(m.hidden, cat.hidden, `Hidden flag mismatch for ${cat.id}`);
+    assert.ok(/^ACH_\d{2}_[A-Z0-9_]+$/.test(m.steamApiName), `Invalid Steam API name: ${m.steamApiName}`);
+    assert.ok(!apiNames.has(m.steamApiName), `Duplicate Steam API name: ${m.steamApiName}`);
+    apiNames.add(m.steamApiName);
+  }
+  const mainSrc = fs.readFileSync(path.join(root, 'js/main.js'), 'utf8');
+  assert.ok(mainSrc.includes('registerAchievementBackend(window.wordCustomsSteam)'), 'main.js must auto-register window.wordCustomsSteam');
+});
+
 console.log(`\nALL ${passed} STAGE 3 OVERHAUL TESTS PASSED!`);
