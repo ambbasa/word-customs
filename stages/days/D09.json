@@ -56,7 +56,7 @@
    "text": "두더지의 뇌물 (엽서 D9-4·D9-5)"
   }
  ],
- "queueCount": 10,
+ "queueCount": 11,
  "cargos": [
   {
    "id": "D9-1",
@@ -1094,6 +1094,111 @@
    }
   },
   {
+   "id": "D9-N1",
+   "visitor": "배정숙 (제3구역 요양소)",
+   "charId": "citizen",
+   "greeting": "어제에 이어 요양소에서 온 배정숙 씨 편지입니다.",
+   "kind": "개인 서신",
+   "format": "hand",
+   "origin": "제3구역",
+   "pages": 1,
+   "decl": {
+    "kind": "개인 서신",
+    "origin": "제3구역",
+    "pages": 1
+   },
+   "body": "저녁마다 거실 불을 켜 두면 돌아오는 길이 덜 춥겠구나.",
+   "violations": [],
+   "reactPass": "감사합니다. 잘 전하겠습니다.",
+   "reactDeny": "아… 유족이 기다리는데 아쉽군요.",
+   "expect": [],
+   "role": "story",
+   "editable": true,
+   "sims": [],
+   "verdict": {
+    "legal": true,
+    "accept": [
+     "PASS"
+    ],
+    "rules": []
+   },
+   "auditP": 0,
+   "react": {
+    "PASS": [
+     "고맙습니다. 꼭 전해 주겠습니다.",
+     "잘 전달하겠습니다."
+    ],
+    "DENY": [
+     "아… 유족이 기다리는데 아쉽군요.",
+     "…규칙이라면 어쩔 수 없지요."
+    ]
+   },
+   "stats": {
+    "PASS": {
+     "credit": 5
+    },
+    "DENY": {
+     "complaintP": 0.0
+    }
+   },
+   "senderName": "배정숙",
+   "handwritingId": "hw_deungbul",
+   "ghostwriterCargo": true,
+   "hiddenLayers": [
+    {
+     "id": "D9-N1.handwriting",
+     "thread": "ghostwriter",
+     "side": "front_margin",
+     "cue": "발신인 「배정숙」. 어제 본 편지와 필체가 닮아 보인다.",
+     "requires": [],
+     "content": "명부 대조: 배정숙(10월 사망) · D8-N1과 같은 손(등불)",
+     "senderName": "배정숙",
+     "handwritingRef": "hw_deungbul",
+     "cipher": null,
+     "onRevealFlags": {
+      "D9-N1.필체확인": true
+     },
+     "reportable": true,
+     "outcomes": {
+      "delivered": {
+       "flags": {
+        "등불.D9-N1.전달": true
+       }
+      },
+      "seized": {
+       "flags": {}
+      },
+      "reported": {
+       "flags": {
+        "등불.D9-N1.신고": true
+       },
+       "ghostReport": true
+      },
+      "destroyed": {
+       "flags": {}
+      },
+      "unprocessed": {
+       "flags": {}
+      }
+     }
+    }
+   ],
+   "toolTriggers": [
+    {
+     "tool": "T04",
+     "layerId": "D9-N1.handwriting",
+     "action": "compare",
+     "region": {
+      "x": 0.04,
+      "y": 0.72,
+      "w": 0.9,
+      "h": 0.2
+     },
+     "dwellMs": 0
+    }
+   ]
+  },
+  {
    "id": "D9-10",
    "visitor": "제1구역 반장",
    "charId": "citizen",
@@ -1174,5 +1279,19 @@
  "eveningHook": {
   "s": "윤희",
   "t": "내일은 국장 면담이래. 첫눈도 온다던데… 무슨 말을 할지 모르겠어."
- }
+ },
+ "toolsUnlocked": [
+  "T04"
+ ],
+ "toolRestrictions": [
+  {
+   "tool": "T02",
+   "from": "08:00",
+   "mode": "flavor",
+   "reason": "감찰관 고윤이 자외선 등 사용을 메모판에 한 줄 적었다."
+  }
+ ],
+ "overhaulNoticeItems": [
+  "3. 조사 도구 지급 (필체 대조판·발신인 명부): 보관 사본과 필체를 대조하고 발신인의 사망·수배 여부를 확인한다. (15게임분 · 재판정 무료)."
+ ]
 }

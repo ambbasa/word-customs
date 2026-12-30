@@ -1522,7 +1522,61 @@
      "complaintP": 0.5,
      "editUsed": 1
     }
-   }
+   },
+   "hiddenLayers": [
+    {
+     "id": "D15-10.slang",
+     "thread": "dictionary",
+     "side": "front_margin",
+     "cue": "「국수 수레」라는 낱말이 은어처럼 쓰인 흔적이 보인다.",
+     "requires": [],
+     "slangKey": "국수 수레",
+     "content": "국수 수레 = 「사전」 연락 장소",
+     "cipher": null,
+     "onRevealFlags": {
+      "D15-10.은어확인": true
+     },
+     "reportable": true,
+     "outcomes": {
+      "delivered": {
+       "flags": {
+        "사전연락망.보호신호": true
+       },
+       "dictProtect": true
+      },
+      "seized": {
+       "flags": {},
+       "dictReport": false
+      },
+      "reported": {
+       "flags": {
+        "사전연락망.신고": true
+       },
+       "dictReport": true
+      },
+      "destroyed": {
+       "flags": {}
+      },
+      "unprocessed": {
+       "flags": {}
+      }
+     }
+    }
+   ],
+   "toolTriggers": [
+    {
+     "tool": "T06",
+     "layerId": "D15-10.slang",
+     "action": "lookup",
+     "region": {
+      "x": 0.04,
+      "y": 0.72,
+      "w": 0.88,
+      "h": 0.18
+     },
+     "dwellMs": 0
+    }
+   ]
   },
   {
    "id": "D15-11",
@@ -1671,5 +1725,16 @@
  "eveningHook": {
   "s": "하람",
   "t": "내일 광장에 이상한 엽서가 붙는대요. 'ㅈㅇ'라고만 적힌…"
- }
+ },
+ "toolRestrictions": [
+  {
+   "tool": "T02",
+   "from": "08:00",
+   "mode": "ban",
+   "reason": "감찰관 고윤 지시로 오늘 자외선 등이 봉인되었습니다."
+  }
+ ],
+ "overhaulNoticeItems": [
+  "3. [감찰 지시] 금일 하루 자외선 등(T02) 사용이 봉인된다. 의심 은어는 은어 수첩(T06)으로 대조하라."
+ ]
 }

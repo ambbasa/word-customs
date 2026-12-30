@@ -84,11 +84,26 @@ export const STORAGE_KEYS = Object.freeze({
 });
 
 export const INSPECTION_TOOLS = Object.freeze({
+  T01: {
+    id: 'T01',
+    name: '돋보기',
+    shortName: '돋보기',
+    icon: 'MG',
+    category: '비추기',
+    unlockDay: 2,
+    timeMins: 10,
+    creditCost: 0,
+    dailyUses: 0,
+    radiusPx: 96,
+    dwellMs: 400,
+    desc: '미세 글씨와 가장자리 바늘구멍을 2.5배로 확대한다.'
+  },
   T02: {
     id: 'T02',
     name: '자외선 등',
     shortName: 'UV',
     icon: 'UV',
+    category: '비추기',
     unlockDay: 3,
     timeMins: 15,
     creditCost: 0,
@@ -96,7 +111,99 @@ export const INSPECTION_TOOLS = Object.freeze({
     radiusPx: 140,
     dwellMs: 350,
     desc: '형광 잉크 숨은 글과 용지 확인 표시를 비춘다.'
+  },
+  T03: {
+    id: 'T03',
+    name: '구멍 판',
+    shortName: '구멍판',
+    icon: 'ST',
+    category: '대조',
+    unlockDay: 6,
+    timeMins: 10,
+    creditCost: 0,
+    dailyUses: 0,
+    radiusPx: 0,
+    dwellMs: 0,
+    desc: '별도 첨부 격자에 구멍 판을 맞춰 숨은 문구를 읽는다.'
+  },
+  T04: {
+    id: 'T04',
+    name: '필체 대조판',
+    shortName: '필체·명부',
+    icon: 'HW',
+    category: '대조',
+    unlockDay: 9,
+    timeMins: 15,
+    creditCost: 0,
+    dailyUses: 0,
+    radiusPx: 0,
+    dwellMs: 0,
+    desc: '보관 사본과 필체를 대조하고 발신인 명부를 확인한다.'
+  },
+  T05: {
+    id: 'T05',
+    name: '촛불',
+    shortName: '촛불',
+    icon: 'CD',
+    category: '약품',
+    unlockDay: 12,
+    timeMins: 10,
+    creditCost: 0,
+    dailyUses: 0,
+    radiusPx: 88,
+    dwellMs: 1200,
+    desc: '투명 잉크를 드러낸다. 오래 대면 종이가 탄다.'
+  },
+  T06: {
+    id: 'T06',
+    name: '은어 수첩',
+    shortName: '은어',
+    icon: 'SL',
+    category: '대조',
+    unlockDay: 14,
+    timeMins: 5,
+    creditCost: 0,
+    dailyUses: 0,
+    radiusPx: 0,
+    dwellMs: 0,
+    desc: '수상한 낱말의 은어·방언 뜻을 조회한다.'
+  },
+  T07: {
+    id: 'T07',
+    name: '읽기 자',
+    shortName: '읽기자',
+    icon: 'RL',
+    category: '대조',
+    unlockDay: 16,
+    timeMins: 10,
+    creditCost: 0,
+    dailyUses: 0,
+    radiusPx: 0,
+    dwellMs: 0,
+    desc: '첨부 글의 첫·끝·대각선 글자를 정렬해 읽는다.'
+  },
+  T08: {
+    id: 'T08',
+    name: '적외선 램프',
+    shortName: 'IR',
+    icon: 'IR',
+    category: '비추기',
+    unlockDay: 18,
+    timeMins: 15,
+    creditCost: 0,
+    dailyUses: 0,
+    radiusPx: 125,
+    dwellMs: 350,
+    desc: '먹칠·줄 그은 부분 아래 원래 글씨를 비춘다.'
   }
+});
+
+export const ACT12_OVERHAUL_CONFIG = Object.freeze({
+  SHIFT_ENDS_MINS: Object.freeze({ 1: 240, 2: 300, 3: 360 }), // D1 12:00, D2 13:00, D3 14:00
+  INTAKE_MINS: Object.freeze({ 1: 10, 2: 12, 3: 10 }), // D1: 3rd cargo only; D4~D20: 0
+  MS_PER_MIN_NORMAL_EARLY: 840,
+  MS_PER_MIN_RELAXED_EARLY: 1200,
+  EARLY_TUNING_MAX_DAY: 3
 });
 
 export const D3_OVERHAUL_CONFIG = Object.freeze({
@@ -124,38 +231,93 @@ export const D3_PORTRAIT_OVERRIDES = Object.freeze({
   'D3-7': 'citizen_1'
 });
 
+export const CITIZEN_PORTRAIT_KEYS = Object.freeze([
+  'citizen_1', 'citizen_2', 'citizen_3', 'citizen_4',
+  'citizen_5', 'citizen_6', 'citizen_7', 'citizen_8'
+]);
+
+export const CITIZEN_VISITOR_HINTS = Object.freeze([
+  { re: /신혼|부부/, key: 'citizen_2' },
+  { re: /할아버지|노인|어르신/, key: 'citizen_3' },
+  { re: /보호자|모자/, key: 'citizen_6' },
+  { re: /배급원|이송/, key: 'citizen_8' }
+]);
+
+const makeExpr = (k) => ({
+  normal: 'assets/portraits/' + k + '_normal.webp',
+  relieved: 'assets/portraits/' + k + '_relieved.webp',
+  angry: 'assets/portraits/' + k + '_angry.webp'
+});
+
 export const PORTRAIT_EXPRESSIONS = Object.freeze({
-  hajun: {
-    normal: 'assets/portraits/hajun_normal.webp',
-    relieved: 'assets/portraits/hajun_relieved.webp',
-    angry: 'assets/portraits/hajun_angry.webp'
+  hajun: makeExpr('hajun'),
+  director: makeExpr('director'),
+  park: makeExpr('park'),
+  goyoon: makeExpr('goyoon'),
+  mori: makeExpr('mori'),
+  noeul: makeExpr('noeul'),
+  hangyeol: makeExpr('hangyeol'),
+  seoyeon: makeExpr('seoyeon'),
+  okbun: makeExpr('okbun'),
+  geumsun: makeExpr('geumsun'),
+  elder: makeExpr('elder'),
+  daon: makeExpr('daon'),
+  dudeoji: makeExpr('dudeoji'),
+  mijeong: makeExpr('mijeong'),
+  park_bro: makeExpr('park_bro'),
+  sol: makeExpr('sol'),
+  citizen_1: makeExpr('citizen_1'),
+  citizen_2: makeExpr('citizen_2'),
+  citizen_3: makeExpr('citizen_3'),
+  citizen_4: makeExpr('citizen_4'),
+  citizen_5: makeExpr('citizen_5'),
+  citizen_6: makeExpr('citizen_6'),
+  citizen_7: makeExpr('citizen_7'),
+  citizen_8: makeExpr('citizen_8')
+});
+
+export const HANDWRITING_SAMPLES = Object.freeze({
+  hw_deungbul: {
+    id: 'hw_deungbul',
+    label: '대필 견본 「등불」',
+    strokeStart: '첫 획이 둥글게 말려 내려감',
+    slant: '오른쪽 6° 완만한 기울기',
+    strokeEnd: '종결 어미 끝을 가볍게 말아 올림',
+    sample: '저녁 불을 켜 두면 돌아오는 길이 덜 춥겠구나.'
   },
-  citizen_1: {
-    normal: 'assets/portraits/citizen_1_normal.webp',
-    relieved: 'assets/portraits/citizen_1_relieved.webp',
-    angry: 'assets/portraits/citizen_1_angry.webp'
+  hw_cha_mugyeong: {
+    id: 'hw_cha_mugyeong',
+    label: '압수 견본 「차무경」',
+    strokeStart: '세로획을 강하게 눌러 시작',
+    slant: '거의 수직(0~1°)',
+    strokeEnd: '받침 획 끝이 짧고 날카롭게 끊김',
+    sample: '사일 새벽 · 삼구역 배급소 뒷문'
   },
-  citizen_2: {
-    normal: 'assets/portraits/citizen_2_normal.webp',
-    relieved: 'assets/portraits/citizen_2_relieved.webp',
-    angry: 'assets/portraits/citizen_2_angry.webp'
-  },
-  citizen_4: {
-    normal: 'assets/portraits/citizen_4_normal.webp',
-    relieved: 'assets/portraits/citizen_4_relieved.webp',
-    angry: 'assets/portraits/citizen_4_angry.webp'
-  },
-  citizen_5: {
-    normal: 'assets/portraits/citizen_5_normal.webp',
-    relieved: 'assets/portraits/citizen_5_relieved.webp',
-    angry: 'assets/portraits/citizen_5_angry.webp'
-  },
-  citizen_7: {
-    normal: 'assets/portraits/citizen_7_normal.webp',
-    relieved: 'assets/portraits/citizen_7_relieved.webp',
-    angry: 'assets/portraits/citizen_7_angry.webp'
+  hw_citizen_a: {
+    id: 'hw_citizen_a',
+    label: '일반 필체 A',
+    strokeStart: '가볍고 일정한 속도로 진입',
+    slant: '왼쪽 2° 미세 기울기',
+    strokeEnd: '자연스럽게 수평으로 뺌',
+    sample: '오늘 저녁에 국수 한 그릇 합시다.'
   }
 });
+
+export const SENDER_REGISTRY = Object.freeze([
+  { name: '배정숙', zone: '제3구역 요양소', status: '사망 (2087년 10월)', note: '요양소 사망자 명부 등재' },
+  { name: '장태식', zone: '제3구역 요양소', status: '사망 (2087년 9월)', note: '요양소 사망자 명부 등재' },
+  { name: '차무경', zone: '제2구역', status: '수배 (방화 용의)', note: '시계 수리공 · 7일 간격 편지 혐의' },
+  { name: '등불', zone: '미상', status: '미등록 익명', note: '사망자 명의 대필 의심' },
+  { name: '김동호', zone: '제1구역', status: '정상 생존', note: '철물점 상인' }
+]);
+
+export const SLANG_GLOSSARY = Object.freeze([
+  { term: '국수 수레', kind: '은어', meaning: '레지스탕스 「사전」 연락망의 임시 접선 장소.', thread: 'dictionary' },
+  { term: '단디', kind: '방언', meaning: '단단히, 빈틈없이. (사투리 — 연락 수단을 단단히 숨겼다는 뜻)', thread: 'dictionary' },
+  { term: '밀가루', kind: '은어', meaning: '감시망을 피해 옮기는 금지 낱장 또는 종이 묶음.', thread: 'info' },
+  { term: '하얀 밤', kind: '은어', meaning: '야간 통금 해제 소문(미확인).', thread: 'decoy' },
+  { term: '빈 주전자', kind: '은어', meaning: '배급소 재고 소진을 알리는 시장 말.', thread: 'decoy' }
+]);
 
 export const MEMORY_IMG = Object.freeze({
   'D3-5': 'assets/mem_mother.jpg',

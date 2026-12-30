@@ -70,6 +70,7 @@ export function applySettings() {
   if ($('opt-quick-flow')) $('opt-quick-flow').checked = !!s.settings.quickFlow;
   if ($('opt-d3-overhaul')) $('opt-d3-overhaul').checked = s.settings.d3Overhaul !== false;
   if ($('opt-manual-deliver')) $('opt-manual-deliver').checked = !!s.settings.manualDeliver;
+  if (document.getElementById('opt-stepped-hazard')) document.getElementById('opt-stepped-hazard').checked = !!s.settings.steppedHazard;
   document.body.classList.toggle('reduce-shake', !!s.settings.reduceShake);
   $('opt-plain-hand').checked = !!s.settings.plainHand;
   $('opt-colorblind').checked = !!s.settings.colorblind;
@@ -98,8 +99,11 @@ function normalizePortraitMood(mood) {
   return 'normal';
 }
 
+let _lastPortraitKey = null;
+
 export function renderPortraitSVG(charId, mood = 'normal', opts = {}) {
-  const key = (opts && opts.cargo) ? getCargoPortraitKey(opts.cargo) : charId;
+  const key = (opts && opts.cargo) ? getCargoPortraitKey(opts.cargo, runtime.state, _lastPortraitKey) : charId;
+  if (opts && opts.cargo && key) _lastPortraitKey = key;
   const exprSet = isD3OverhaulActive() ? PORTRAIT_EXPRESSIONS[key] : null;
   if (exprSet) {
     const nm = normalizePortraitMood(mood);
@@ -120,7 +124,12 @@ export function renderPortraitSVG(charId, mood = 'normal', opts = {}) {
 export function setVisitorPortrait(charId, mood = 'normal', opts = {}) {
   const container = $('visitor-portrait');
   if (!container) return;
-  const key = (opts && opts.cargo) ? getCargoPortraitKey(opts.cargo) : charId;
+  const existingFrame = container.querySelector('.portrait-overhaul');
+  const existingKey = existingFrame ? existingFrame.dataset.portraitKey : null;
+  const key = (opts && opts.cargo)
+    ? (opts.keepSame ? existingKey || getCargoPortraitKey(opts.cargo, runtime.state, _lastPortraitKey) : getCargoPortraitKey(opts.cargo, runtime.state, _lastPortraitKey))
+    : charId;
+  if (opts && opts.cargo && !opts.keepSame && key) _lastPortraitKey = key;
   const exprSet = isD3OverhaulActive() ? PORTRAIT_EXPRESSIONS[key] : null;
   if (!exprSet) {
     container.innerHTML = renderPortraitSVG(charId, mood, opts);

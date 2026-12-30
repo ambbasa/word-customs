@@ -39,7 +39,9 @@ export function createDefaultInvestigation() {
     unlockedTools: [],
     toolUsesToday: {},
     notebook: [],
-    cargoState: {}
+    cargoState: {},
+    handwritingArchive: [],
+    cipherAttempts: {}
   };
 }
 
@@ -117,8 +119,9 @@ export function createFreshState(startDay = 1) {
     familyMemos: [],
     seoyeonQueue: [],
     seoyeonNotes: [],
-    settings: { relaxed: false, linguist: false, quickFlow: false, plainHand: false, colorblind: false, fontSize: 'md', muted: false, d3Overhaul: true, manualDeliver: false, reduceShake: false },
+    settings: { relaxed: false, linguist: false, quickFlow: false, plainHand: false, colorblind: false, fontSize: 'md', muted: false, d3Overhaul: true, manualDeliver: false, reduceShake: false, steppedHazard: false },
     investigation: createDefaultInvestigation(),
+    dayPortraitMap: {},
     activeCargoId: null,
     activeCargoOpened: false,
     queueComplaintsShown: 0,
@@ -213,7 +216,8 @@ export const runtime = {
     eveningType: null,
     measure: null,
     flow: [],
-    uv: null
+    uv: null,
+    candle: null
   },
   isComposingIME: false,
   settleDraft: { payRent: true, payFood: true },
@@ -248,7 +252,8 @@ export function saveBranchSnap(dayNum) {
     driftWords: Object.assign({}, s.driftWords), flags: Object.assign({}, s.flags),
     memos: (s.memos || []).slice(0, 40), familyMemos: (s.familyMemos || []).slice(0, 20),
     seoyeonNotes: (s.seoyeonNotes || []).slice(0, 20),
-    investigation: JSON.parse(JSON.stringify(s.investigation || createDefaultInvestigation()))
+    investigation: JSON.parse(JSON.stringify(s.investigation || createDefaultInvestigation())),
+    dayPortraitMap: Object.assign({}, s.dayPortraitMap || {})
   };
   safeWriteJson(STORAGE_KEYS.BRANCH_SNAPS, runtime.branchSnaps);
 }
@@ -292,6 +297,7 @@ export function saveProgress() {
     eveningAdviceNotes: s.eveningAdviceNotes, eveningMilestoneNotes: s.eveningMilestoneNotes || [],
     eveningRankNotes: s.eveningRankNotes || [],
     investigation: s.investigation || createDefaultInvestigation(),
+    dayPortraitMap: s.dayPortraitMap || {},
     activeCargoId: s.activeCargoId || (s.currentCargo ? s.currentCargo.id : null),
     activeCargoOpened: !!(s.activeCargoOpened || (s.currentCargo && s.envelopeOpened)),
     queueComplaintsShown: s.queueComplaintsShown || 0,
@@ -306,7 +312,13 @@ export function loadProgress(modeOverride = null) {
     ? STORAGE_KEYS.SLICE_OVERHAUL
     : (modeOverride === 'd3-classic' ? STORAGE_KEYS.SLICE_CLASSIC : STORAGE_KEYS.SAVE);
   const loaded = safeReadJson(key, null);
-  if (loaded && !loaded.investigation) loaded.investigation = createDefaultInvestigation();
+  if (loaded) {
+    if (!loaded.investigation) loaded.investigation = createDefaultInvestigation();
+    if (!Array.isArray(loaded.investigation.handwritingArchive)) loaded.investigation.handwritingArchive = [];
+    if (!loaded.investigation.cipherAttempts || typeof loaded.investigation.cipherAttempts !== 'object') loaded.investigation.cipherAttempts = {};
+    if (!loaded.dayPortraitMap || typeof loaded.dayPortraitMap !== 'object') loaded.dayPortraitMap = {};
+    if (loaded.settings && loaded.settings.steppedHazard === undefined) loaded.settings.steppedHazard = false;
+  }
   return loaded;
 }
 

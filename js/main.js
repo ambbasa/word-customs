@@ -24,7 +24,7 @@ import {
   renderTitleProgress,
   confirmModal
 } from './ui-hud.js';
-import { isUvArmed, disarmUvTool } from './inspection.js';
+import { isUvArmed, getActiveTool, disarmActiveTool, disarmUvTool } from './inspection.js';
 import { shouldSuppressStampClick } from './desk-interaction.js';
 import {
   playIntro,
@@ -246,6 +246,13 @@ function maybeBootSliceFromUrl() {
     startD3Slice('d3-classic', { resumeIfSaved: !fresh });
   } else if (d3Param === 'overhaul' || sliceParam === 'd3') {
     startD3Slice('d3-overhaul', { resumeIfSaved: !fresh });
+  } else if (params.get('day')) {
+    const dNum = Math.max(1, Math.min(30, Number(params.get('day')) || 1));
+    const prevSettings = Object.assign({}, runtime.state.settings);
+    runtime.state = applyJumpPreset(createFreshState(dNum), dNum);
+    runtime.state.settings = Object.assign(prevSettings, { d3Overhaul: true });
+    applySettings();
+    startDayMorning(dNum);
   }
 }
 
@@ -449,6 +456,22 @@ function bindModalAndSettingsEvents() {
     applySettings();
     saveProgress();
   });
+  // GDD §4.3: 위험 도구 단계식 조작 접근성 옵션 (index.html 500줄 미만 유지 위해 동적 주입)
+  if ($('opt-manual-deliver') && !document.getElementById('opt-stepped-hazard')) {
+    const wrap = $('opt-manual-deliver').closest('label');
+    if (wrap && wrap.parentNode) {
+      const lbl = document.createElement('label');
+      lbl.className = wrap.className || '';
+      lbl.style.cssText = 'display:flex;align-items:center;gap:8px;font-size:0.86rem;margin-top:6px;cursor:pointer;';
+      lbl.innerHTML = '<input type="checkbox" id="opt-stepped-hazard"><span>위험 도구 단계식 조작 (촛불 경고 시 자동 정지)</span>';
+      wrap.parentNode.insertBefore(lbl, wrap.nextSibling);
+      lbl.querySelector('#opt-stepped-hazard').addEventListener('change', e => {
+        runtime.state.settings.steppedHazard = e.target.checked;
+        applySettings();
+        saveProgress();
+      });
+    }
+  }
   $('opt-plain-hand').addEventListener('change', e => { runtime.state.settings.plainHand = e.target.checked; applySettings(); });
   $('opt-colorblind').addEventListener('change', e => { runtime.state.settings.colorblind = e.target.checked; applySettings(); });
   document.querySelectorAll('.opt-font-btn').forEach(b => {
@@ -465,8 +488,12 @@ function bindKeyboardShortcuts() {
     if (e.key === 'Escape') {
       const s = runtime.state;
       if (s.activeEditWord) { s.activeEditWord = null; renderDeskCargo(); }
-      else if (isUvArmed()) { disarmUvTool(); if (isD3OverhaulActive(s) && s.envelopeOpened) renderDeskCargo(); }
-      else if (document.getElementById('modal-notebook') && document.getElementById('modal-notebook').classList.contains('active')) document.getElementById('modal-notebook').remove();
+      else if (getActiveTool() || isUvArmed()) { disarmActiveTool(); if (isD3OverhaulActive(s) && s.envelopeOpened) renderDeskCargo(); }
+      else if (['modal-notebook', 'modal-stencil', 'modal-handwriting', 'modal-slang', 'modal-ruler'].some(mid => {
+        const el = document.getElementById(mid);
+        if (el && el.classList.contains('active')) { el.remove(); return true; }
+        return false;
+      })) { /* 조사 모달 닫음 */ }
       else if ($('modal-confirm') && $('modal-confirm').classList.contains('active')) $('modal-confirm').classList.remove('active');
       else if ($('sticky-note-panel') && $('sticky-note-panel').classList.contains('open')) { s.stickyOpen = false; $('sticky-note-panel').classList.remove('open'); }
       else if ($('modal-timeline') && $('modal-timeline').classList.contains('active')) $('modal-timeline').classList.remove('active');

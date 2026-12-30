@@ -34,6 +34,7 @@ import {
   buildEndingCallbacks,
   isD30FinalCargo,
   isD3OverhaulActive,
+  getNextMorningNews,
   getD3DoorSlipNote,
   computeD30Settlement,
   auditHitSIncrease,
@@ -265,8 +266,23 @@ export function startDayMorning(dayNum) {
   const hlEl = $('newspaper-headline');
   if (newsEl && hlEl) {
     const hl = getMorningHeadline(dayNum);
-    newsEl.style.display = hl ? 'block' : 'none';
+    const evLine = (!s.sliceMode && isD3OverhaulActive(Object.assign({}, s, { day: dayNum - 1 }))) ? getNextMorningNews(dayNum, s.flags) : '';
+    newsEl.style.display = (hl || evLine) ? 'block' : 'none';
     if (hl) hlEl.textContent = hl;
+    let subEl = document.getElementById('newspaper-subline');
+    if (evLine) {
+      if (!subEl) {
+        subEl = document.createElement('div');
+        subEl.id = 'newspaper-subline';
+        subEl.className = 'newspaper-subline';
+        newsEl.appendChild(subEl);
+      }
+      subEl.textContent = '▶ [속보] ' + evLine;
+      subEl.style.display = 'block';
+    } else if (subEl) {
+      subEl.style.display = 'none';
+      subEl.textContent = '';
+    }
   }
 
   if (s.seoyeonSadDays > 0) s.seoyeonSadDays--;
@@ -310,6 +326,16 @@ export function startDayMorning(dayNum) {
   } else if (s.S < 60 && s.flags['auditPreviewActive']) {
     s.flags['auditPreviewActive'] = false;
     saveProgress();
+  }
+
+  // GDD §6.5: 어제 결과 답장 1통 (방화 > 손상 민원 > 이름 있는 인물 > 일반 답장)
+  if (!s.sliceMode && isD3OverhaulActive(Object.assign({}, s, { day: dayNum - 1 })) && dayNum > 1) {
+    const evReply = getNextMorningNews(dayNum, s.flags);
+    const burnedReply = s.prevDayStats && s.prevDayStats.burnedCount > 0 ? '어제 창구에서 종이 소실 민원이 접수되었습니다. (촛불 과열 주의)' : '';
+    const replyLine = evReply ? ('어제의 사건 결과: ' + evReply) : (burnedReply || ((s.pendingMercyLetters && s.pendingMercyLetters[0]) ? s.pendingMercyLetters[0].text : ''));
+    if (replyLine) {
+      $('notice-body').innerHTML += '<div class="notice-section morning-reply-card"><strong>[어제 창구의 여운]</strong> ' + escapeHtml(replyLine) + '</div>';
+    }
   }
 
   $('notice-seoyeon').style.display = notesToShow.length > 0 ? 'block' : 'none';

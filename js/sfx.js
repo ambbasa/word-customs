@@ -21,7 +21,16 @@ const SFX_FILES = Object.freeze({
   clue_found: 'assets/sfx/clue_found.wav',
   rain_loop: 'assets/sfx/rain_loop.wav',
   queue_murmur: 'assets/sfx/queue_murmur.wav',
-  note_slip: 'assets/sfx/note_slip.wav'
+  note_slip: 'assets/sfx/note_slip.wav',
+  magnifier_slide: 'assets/sfx/magnifier_slide.wav',
+  stencil_place: 'assets/sfx/stencil_place.wav',
+  handwriting_flip: 'assets/sfx/handwriting_flip.wav',
+  candle_light: 'assets/sfx/candle_light.wav',
+  candle_burn: 'assets/sfx/candle_burn.wav',
+  slang_page: 'assets/sfx/slang_page.wav',
+  ruler_slide: 'assets/sfx/ruler_slide.wav',
+  ir_hum: 'assets/sfx/ir_hum.wav',
+  inspector_steps: 'assets/sfx/inspector_steps.wav'
 });
 
 export const SFX = {
@@ -39,6 +48,7 @@ export const SFX = {
   _ambTimer: null,
   _rainSrc: null,
   _uvHumSrc: null,
+  _irHumSrc: null,
 
   ensure() {
     if (this.muted || typeof window === 'undefined') return null;
@@ -80,6 +90,9 @@ export const SFX = {
   preloadStage1() {
     if (typeof window === 'undefined' || this.muted) return;
     Object.keys(SFX_FILES).forEach(k => { void this._loadBuffer(k); });
+  },
+  preloadStage2() {
+    this.preloadStage1();
   },
 
   _nextVariant(group, keys) {
@@ -237,6 +250,55 @@ export const SFX = {
   noteSlip() {
     this._playSample('note_slip', 0.62, { fallback: () => this.paper() });
   },
+  magnifierSlide() {
+    this._playSample('magnifier_slide', 0.50, { fallback: () => this.tone(740, 0.06, 'sine', 0.03) });
+  },
+  stencilPlace() {
+    this._playSample('stencil_place', 0.62, { fallback: () => this.tone(260, 0.08, 'triangle', 0.05) });
+  },
+  handwritingFlip() {
+    this._playSample('handwriting_flip', 0.58, { fallback: () => this.paper() });
+  },
+  candleLight() {
+    this._playSample('candle_light', 0.56, { fallback: () => this.tone(320, 0.09, 'sawtooth', 0.03) });
+  },
+  candleBurn() {
+    this._playSample('candle_burn', 0.72, { fallback: () => this.warn() });
+  },
+  slangPage() {
+    this._playSample('slang_page', 0.56, { fallback: () => this.paper() });
+  },
+  rulerSlide() {
+    this._playSample('ruler_slide', 0.54, { fallback: () => this.tone(430, 0.06, 'triangle', 0.035) });
+  },
+  irHum(on) {
+    if (!on || this.muted || typeof window === 'undefined') {
+      if (this._irHumSrc) {
+        try { this._irHumSrc.stop(); } catch {}
+        this._irHumSrc = null;
+      }
+      return;
+    }
+    const ctx = this.ensure();
+    if (!ctx || this._irHumSrc) return;
+    const startLoop = (buf) => {
+      if (!buf || this.muted || this._irHumSrc) return;
+      const src = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      src.buffer = buf;
+      src.loop = true;
+      gain.gain.setValueAtTime(0.09, ctx.currentTime);
+      src.connect(gain);
+      gain.connect(this.sfxGain || ctx.destination);
+      src.start();
+      this._irHumSrc = src;
+    };
+    if (this._buffers.ir_hum) startLoop(this._buffers.ir_hum);
+    else void this._loadBuffer('ir_hum').then(startLoop);
+  },
+  inspectorSteps() {
+    this._playSample('inspector_steps', 0.65, { channel: 'ambience', fallback: () => this.tone(110, 0.14, 'triangle', 0.05) });
+  },
   meterResult(displayedVal) {
     this.tone(110, 0.16, 'sawtooth', 0.03);
     const pitch = 240 + Math.max(0, Math.min(100, displayedVal)) * 5.2;
@@ -347,6 +409,7 @@ export const SFX = {
       this._rainSrc = null;
     }
     this.uvHum(false);
+    this.irHum(false);
     this._ambDucked = false;
   }
 };

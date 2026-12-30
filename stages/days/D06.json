@@ -255,7 +255,86 @@
      "complaintP": 0.5,
      "editUsed": 1
     }
-   }
+   },
+   "hiddenLayers": [
+    {
+     "id": "D6-3.stencil",
+     "thread": "practice",
+     "side": "insert",
+     "cue": "봉투 안에 격자가 그려진 쪽지가 함께 들어 있다.",
+     "requires": [],
+     "content": "다음 주 수요일",
+     "insertGrid": [
+      [
+       "가",
+       "다",
+       "나",
+       "음",
+       "라"
+      ],
+      [
+       "주",
+       "마",
+       "수",
+       "바",
+       "사"
+      ],
+      [
+       "아",
+       "요",
+       "자",
+       "차",
+       "일"
+      ]
+     ],
+     "stencilHoles": [
+      [
+       0,
+       1
+      ],
+      [
+       0,
+       3
+      ],
+      [
+       1,
+       0
+      ],
+      [
+       1,
+       2
+      ],
+      [
+       2,
+       1
+      ],
+      [
+       2,
+       4
+      ]
+     ],
+     "cipher": null,
+     "onRevealFlags": {
+      "D6-3.구멍판연습": true
+     },
+     "reportable": false,
+     "outcomes": {}
+    }
+   ],
+   "toolTriggers": [
+    {
+     "tool": "T03",
+     "layerId": "D6-3.stencil",
+     "action": "align",
+     "region": {
+      "x": 0.04,
+      "y": 0.7,
+      "w": 0.9,
+      "h": 0.24
+     },
+     "dwellMs": 0
+    }
+   ]
   },
   {
    "id": "D6-4",
@@ -945,5 +1024,43 @@
  "eveningHook": {
   "s": "윤희",
   "t": "내일부터 구역마다 기준이 달라진대. 헷갈리지 않게 조심해."
+ },
+ "toolsUnlocked": [
+  "T03"
+ ],
+ "toolRestrictions": [],
+ "overhaulNoticeItems": [
+  "3. 조사 도구 지급 (구멍 판): 별도 첨부 격자에 구멍 판을 대어 숨은 문구를 확인한다. (10게임분 · 위치 오정렬 시 비용 없음)."
+ ],
+ "stencil": {
+  "name": "D6 당국 구멍 판",
+  "rows": 3,
+  "cols": 5,
+  "holes": [
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    3
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    1,
+    2
+   ],
+   [
+    2,
+    1
+   ],
+   [
+    2,
+    4
+   ]
+  ]
  }
 }

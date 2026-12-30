@@ -318,7 +318,37 @@
     "DENY": {
      "credit": 5
     }
-   }
+   },
+   "hiddenLayers": [
+    {
+     "id": "D2-4.pinhole",
+     "thread": "coverup",
+     "side": "front_margin",
+     "cue": "일기 가장자리에 바늘구멍 같은 점들이 찍혀 있다.",
+     "requires": [],
+     "content": "일곱",
+     "cipher": null,
+     "onRevealFlags": {
+      "D2-4.바늘구멍발견": true
+     },
+     "reportable": false,
+     "outcomes": {}
+    }
+   ],
+   "toolTriggers": [
+    {
+     "tool": "T01",
+     "layerId": "D2-4.pinhole",
+     "action": "magnify",
+     "region": {
+      "x": 0.04,
+      "y": 0.72,
+      "w": 0.88,
+      "h": 0.18
+     },
+     "dwellMs": 400
+    }
+   ]
   },
   {
    "id": "D2-5",
@@ -463,5 +493,13 @@
  "eveningHook": {
   "s": "서연",
   "t": "내일이면… 엄마가 남긴 편지가 올 거야. 마음 단단히 먹어."
- }
+ },
+ "shiftEnd": "13:00",
+ "toolsUnlocked": [
+  "T01"
+ ],
+ "toolRestrictions": [],
+ "overhaulNoticeItems": [
+  "3. 조사 도구 지급 (돋보기): 미세 글씨·바늘구멍 확인용 돋보기를 지급한다. (10게임분 · 횟수 제한 없음)."
+ ]
 }

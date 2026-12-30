@@ -26,6 +26,7 @@ import {
   cargoPhase,
   isD30FinalCargo,
   isD3OverhaulActive,
+  getIntakeTimeMins,
   isMeasureRequired,
   resolveDenyMood,
   estimateReactionHoldMs,
@@ -89,6 +90,10 @@ import {
   applyHiddenLayerOutcome,
   renderInspectionTray,
   renderHiddenLayerCueHtml,
+  renderAttachedInsertsHtml,
+  bindAttachedInserts,
+  abortRestrictedActiveTools,
+  disarmActiveTool,
   disarmUvTool
 } from './inspection.js';
 import {
@@ -137,9 +142,28 @@ function applyIntakeTimeIfOverhaul() {
   const s = runtime.state;
   if (!isD3OverhaulActive(s)) return;
   if (isLinguistActive()) return;
+  const intake = getIntakeTimeMins(s.day, s.queueIndex, s);
+  if (intake <= 0) return;
   const maxM = getShiftMaxMins(s.day);
-  s.clockMins = Math.min(maxM + GAME_CONFIG.OVERTIME_MINS, s.clockMins + D3_OVERHAUL_CONFIG.INTAKE_TIME_MINS);
+  s.clockMins = Math.min(maxM + GAME_CONFIG.OVERTIME_MINS, s.clockMins + intake);
   updateClockUI();
+}
+
+function handleBurnedCargo(cargo) {
+  const s = runtime.state;
+  if (!cargo || s.stamped) return;
+  s.dayProcessed++;
+  s.dayBurnedCount = (s.dayBurnedCount || 0) + 1;
+  s.dayComplaints.push(cargo.visitor + ': 촛불 과열로 화물 소실');
+  s.rating = Math.max(0, s.rating - 3);
+  applyHiddenLayerOutcome(cargo, 'destroyed', s);
+  s.dayReviewLog.push({ visitor: cargo.visitor, action: '소실(촛불)', expected: '전달 불가', ok: false });
+  s.stamped = { type: 'deny', summary: '🔥 종이가 타서 소실되었습니다. (전달 불가 · 민원 +1 · 평정 -3)' };
+  recordCargoFlags(cargo, 'DENY');
+  updateWorkHUD();
+  updateToolButtons();
+  renderDeskCargo();
+  scheduleQuickFlowAdvance(cargo);
 }
 
 function getD35Index(dayObj) {
@@ -188,8 +212,9 @@ export function startWorkShift(opts = {}) {
   const d = runtime.DAYS_DATA[s.day];
   if (isD3OverhaulActive(s)) {
     initDayTools(s.day, d, s);
-    SFX.preloadStage1();
+    SFX.preloadStage2();
     SFX.rainAmbience();
+    if (INSPECTOR_DAYS_SET.has(s.day)) SFX.inspectorSteps();
     SFX.setAmbienceDucked(false);
     initStampInteractions({
       onPass: () => stampPass(),
@@ -199,7 +224,8 @@ export function startWorkShift(opts = {}) {
     });
     renderInspectionTray(document.getElementById('overhaul-tray'), null, {
       onJudgmentAction: recordJudgmentAction,
-      spendGameMinutes
+      spendGameMinutes,
+      onBurn: handleBurnedCargo
     });
   }
 
@@ -303,6 +329,11 @@ function updateD1GuideHighlight() {
   (lesson.highlights[s.tutorialStep - 1] || []).forEach(id => {
     const el = $(id);
     if (el) el.classList.add('guide-highlight');
+    if (id === 'meter-row' && isD3OverhaulActive(s) && $('screen-work')) {
+      $('screen-work').classList.add('meter-drawer-open');
+      const mt = document.getElementById('overhaul-meter-toggle');
+      if (mt) mt.classList.add('active');
+    }
   });
 }
 
@@ -531,6 +562,7 @@ export function advanceClock(deltaMins) {
   s.clockMins = Math.min(cap, s.clockMins + deltaMins);
 
   const d = runtime.DAYS_DATA[s.day];
+  abortRestrictedActiveTools(d, s.clockMins);
   const revMins = parseRevisionMins(d);
   if (revMins !== null && !s.revisionArrived && s.clockMins >= revMins) {
     triggerRevisionNotice(d.revision);
@@ -706,7 +738,8 @@ export function callNextVisitor(opts = {}) {
   if (isD3OverhaulActive(s)) {
     renderInspectionTray(document.getElementById('overhaul-tray'), cargo, {
       onJudgmentAction: recordJudgmentAction,
-      spendGameMinutes
+      spendGameMinutes,
+      onBurn: handleBurnedCargo
     });
   }
 
@@ -1105,16 +1138,28 @@ export function renderDeskCargo() {
     + revTag + sealTag + acrosticTag + r15Tag + '</div>'
     + '<div class="cargo-body ' + (c.format === 'printed' ? 'printed' : 'handwriting') + '">' + renderCargoBodyHtml(c) + '</div>'
     + renderHiddenLayerCueHtml(c, s)
+    + renderAttachedInsertsHtml(c, s)
     + inlineEditHtml + '</div>'
     + renderSubDocsHtml(c)
     + renderDeskBarsHtml(c)
     + '</div>';
 
   if (isD3OverhaulActive(s)) {
-    renderInspectionTray(document.getElementById('overhaul-tray'), c, {
+    const trayEl = document.getElementById('overhaul-tray');
+    const trayHandlers = {
       onJudgmentAction: recordJudgmentAction,
       spendGameMinutes,
+      onBurn: handleBurnedCargo,
       onRefresh: () => updateWorkHUD()
+    };
+    renderInspectionTray(trayEl, c, trayHandlers);
+    bindAttachedInserts(surf, c, {
+      spendGameMinutes,
+      onJudgmentAction: recordJudgmentAction,
+      onRefresh: () => {
+        updateWorkHUD();
+        renderInspectionTray(trayEl, c, trayHandlers);
+      }
     });
   }
 
@@ -2185,7 +2230,7 @@ function scheduleQuickFlowAdvance(cargo) {
   if (isD30FinalCargo(cargo)) return;
   if (isD3OverhaulActive(s)) {
     if (s.settings && s.settings.manualDeliver) return;
-    if (s.dilemmaOpen) return;
+    if (s.dilemmaOpen || (s.day === 1 && s.tipActive)) return;
     const speechTxt = ($('visitor-speech') && $('visitor-speech').textContent) || '';
     const holdMs = estimateReactionHoldMs(speechTxt);
     clearFlowTimers();

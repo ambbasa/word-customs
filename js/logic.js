@@ -1,33 +1,113 @@
 'use strict';
 
-import { GAME_CONFIG, D3_OVERHAUL_CONFIG, D3_PORTRAIT_OVERRIDES, REVISION_FALLBACK_TIME, GENERIC_GREETING_ALTS, getMeterSpec } from './config.js';
+import {
+  GAME_CONFIG,
+  ACT12_OVERHAUL_CONFIG,
+  D3_OVERHAUL_CONFIG,
+  D3_PORTRAIT_OVERRIDES,
+  CITIZEN_PORTRAIT_KEYS,
+  CITIZEN_VISITOR_HINTS,
+  PORTRAIT_EXPRESSIONS,
+  REVISION_FALLBACK_TIME,
+  GENERIC_GREETING_ALTS,
+  getMeterSpec
+} from './config.js';
 import { runtime } from './state.js';
 
-export function isD3OverhaulActive(st) {
+export function isOverhaulActive(st) {
   const s = st || runtime.state;
-  if (!s || s.day !== 3) return false;
-  if (s.sliceMode === 'd3-classic') return false;
+  if (!s || !s.day || s.day < 1 || s.day > 20) return false;
+  if (s.day === 3 && s.sliceMode === 'd3-classic') return false;
   if (s.settings && s.settings.d3Overhaul === false) return false;
   return true;
+}
+
+export function isD3OverhaulActive(st) {
+  return isOverhaulActive(st);
 }
 
 export function getShiftMsPerMin(st) {
   const s = st || runtime.state;
   const relaxed = !!(s && s.settings && s.settings.relaxed);
-  if (isD3OverhaulActive(s)) {
-    return relaxed ? D3_OVERHAUL_CONFIG.MS_PER_MIN_RELAXED : D3_OVERHAUL_CONFIG.MS_PER_MIN_NORMAL;
+  if (isOverhaulActive(s) && s.day <= ACT12_OVERHAUL_CONFIG.EARLY_TUNING_MAX_DAY) {
+    return relaxed ? ACT12_OVERHAUL_CONFIG.MS_PER_MIN_RELAXED_EARLY : ACT12_OVERHAUL_CONFIG.MS_PER_MIN_NORMAL_EARLY;
   }
   return relaxed ? GAME_CONFIG.MS_PER_MIN_RELAXED : GAME_CONFIG.MS_PER_MIN_NORMAL;
 }
 
-export function getCargoPortraitKey(cargo, st) {
+export function getIntakeTimeMins(dayNum, queueIndex, st) {
+  const s = st || runtime.state;
+  const d = dayNum || (s && s.day) || 1;
+  if (!isOverhaulActive(Object.assign({}, s, { day: d }))) return 0;
+  if (d === 1) return (queueIndex >= 2) ? ACT12_OVERHAUL_CONFIG.INTAKE_MINS[1] : 0;
+  return ACT12_OVERHAUL_CONFIG.INTAKE_MINS[d] || 0;
+}
+
+function hashVisitorKey(str) {
+  const txt = String(str || '');
+  let h = 2166136261;
+  for (let i = 0; i < txt.length; i++) {
+    h ^= txt.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h);
+}
+
+export function getCargoPortraitKey(cargo, st, prevKey = null) {
   const s = st || runtime.state;
   if (!cargo) return 'citizen';
   if (cargo.portraitId) return cargo.portraitId;
-  if (isD3OverhaulActive(s) && D3_PORTRAIT_OVERRIDES[cargo.id]) {
+  if (s && s.day === 3 && isOverhaulActive(s) && D3_PORTRAIT_OVERRIDES[cargo.id]) {
     return D3_PORTRAIT_OVERRIDES[cargo.id];
   }
-  return cargo.charId || 'citizen';
+  const cid = cargo.charId || 'citizen';
+  if (cid !== 'citizen' && PORTRAIT_EXPRESSIONS[cid]) return cid;
+  if (!isOverhaulActive(s)) return cid;
+
+  const vis = String(cargo.visitor || cargo.id || 'citizen');
+  if (!s.dayPortraitMap || typeof s.dayPortraitMap !== 'object') s.dayPortraitMap = {};
+  let pick = s.dayPortraitMap[vis];
+  if (!pick || !CITIZEN_PORTRAIT_KEYS.includes(pick)) {
+    const hint = CITIZEN_VISITOR_HINTS.find(h => h.re.test(vis));
+    if (hint) {
+      pick = hint.key;
+    } else {
+      pick = CITIZEN_PORTRAIT_KEYS[hashVisitorKey(vis) % CITIZEN_PORTRAIT_KEYS.length];
+    }
+    if (prevKey && pick === prevKey) {
+      const idx = CITIZEN_PORTRAIT_KEYS.indexOf(pick);
+      pick = CITIZEN_PORTRAIT_KEYS[(idx + 1) % CITIZEN_PORTRAIT_KEYS.length];
+    }
+    s.dayPortraitMap[vis] = pick;
+  } else if (prevKey && pick === prevKey) {
+    const idx = CITIZEN_PORTRAIT_KEYS.indexOf(pick);
+    pick = CITIZEN_PORTRAIT_KEYS[(idx + 1) % CITIZEN_PORTRAIT_KEYS.length];
+  }
+  return pick;
+}
+
+export function getNextMorningNews(dayNum, flags) {
+  const prevDay = dayNum - 1;
+  const dObj = runtime.DAYS_DATA && runtime.DAYS_DATA[prevDay];
+  if (!dObj || !Array.isArray(dObj.nextMorning) || !dObj.nextMorning.length) return '';
+  const prevFlags = runtime.state ? runtime.state.flags : {};
+  const prevState = runtime.state;
+  const useFlags = flags || prevFlags || {};
+  const tmpState = prevState ? Object.assign({}, prevState, { flags: useFlags }) : { flags: useFlags };
+  const saved = runtime.state;
+  runtime.state = tmpState;
+  let found = '';
+  try {
+    for (const item of dObj.nextMorning) {
+      if (evalWhen(item.when)) {
+        found = item.headline || '';
+        break;
+      }
+    }
+  } finally {
+    runtime.state = saved;
+  }
+  return found;
 }
 
 export function resolveDenyMood(denyLine) {
@@ -76,13 +156,13 @@ export function escapeHtml(str) {
 
 export function getShiftMaxMins(dayNum) {
   const d = dayNum || runtime.state.day || 1;
-  if (d === 3 && isD3OverhaulActive()) {
-    const dObj = runtime.DAYS_DATA && runtime.DAYS_DATA[3];
+  if (d >= 1 && d <= 20 && isOverhaulActive(Object.assign({}, runtime.state, { day: d }))) {
+    const dObj = runtime.DAYS_DATA && runtime.DAYS_DATA[d];
     if (dObj && typeof dObj.shiftEnd === 'string') {
       const m = dObj.shiftEnd.match(/(\d{1,2}):(\d{2})/);
       if (m) return (Number(m[1]) - 8) * 60 + Number(m[2]);
     }
-    return D3_OVERHAUL_CONFIG.SHIFT_END_MINS;
+    if (ACT12_OVERHAUL_CONFIG.SHIFT_ENDS_MINS[d]) return ACT12_OVERHAUL_CONFIG.SHIFT_ENDS_MINS[d];
   }
   if (d <= 10) return 420; // 15:00
   if (d <= 20) return 510; // 16:30

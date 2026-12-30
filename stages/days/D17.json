@@ -1246,7 +1246,127 @@
      "complaintP": 0.5,
      "editUsed": 1
     }
-   }
+   },
+   "handwritingId": "hw_cha_mugyeong",
+   "hiddenLayers": [
+    {
+     "id": "D17-9.stencil",
+     "thread": "arson",
+     "side": "insert",
+     "cue": "엽서 뒷주머니에 구멍 판용 격자 메모가 들어 있다.",
+     "requires": [],
+     "content": "십팔일 · 일구역 우편 분류소",
+     "insertGrid": [
+      [
+       "십",
+       "가",
+       "팔",
+       "나",
+       "일"
+      ],
+      [
+       "다",
+       "일구역",
+       "라",
+       "우편",
+       "마"
+      ],
+      [
+       "분",
+       "바",
+       "류",
+       "사",
+       "소"
+      ]
+     ],
+     "stencilHoles": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       4
+      ],
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       3
+      ],
+      [
+       2,
+       0
+      ],
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       4
+      ]
+     ],
+     "cipher": null,
+     "onRevealFlags": {
+      "D17-9.숨은글발견": true
+     },
+     "reportable": true,
+     "outcomes": {
+      "delivered": {
+       "flags": {
+        "방화.D18": "발생"
+       },
+       "arsonDetected": false
+      },
+      "seized": {
+       "flags": {
+        "방화.D18": "미수"
+       },
+       "arsonDetected": true
+      },
+      "reported": {
+       "flags": {
+        "방화.D18": "미수",
+        "방화.D17.신고": true
+       },
+       "arsonDetected": true
+      },
+      "destroyed": {
+       "flags": {
+        "방화.D18": "미전달"
+       },
+       "arsonDetected": false
+      },
+      "unprocessed": {
+       "flags": {
+        "방화.D18": "미전달"
+       },
+       "arsonDetected": false
+      }
+     }
+    }
+   ],
+   "toolTriggers": [
+    {
+     "tool": "T03",
+     "layerId": "D17-9.stencil",
+     "action": "align",
+     "region": {
+      "x": 0.04,
+      "y": 0.7,
+      "w": 0.9,
+      "h": 0.24
+     },
+     "dwellMs": 0
+    }
+   ]
   },
   {
    "id": "D17-10",
@@ -1631,5 +1751,58 @@
  "eveningHook": {
   "s": "서연",
   "t": "하준이가 다시 올 거야. 저번 일, 어떻게 됐는지 물어보렴."
- }
+ },
+ "stencil": {
+  "name": "D17 당국 구멍 판",
+  "rows": 3,
+  "cols": 5,
+  "holes": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    4
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    1,
+    3
+   ],
+   [
+    2,
+    0
+   ],
+   [
+    2,
+    2
+   ],
+   [
+    2,
+    4
+   ]
+  ]
+ },
+ "nextMorning": [
+  {
+   "when": "방화.D18=발생",
+   "headline": "제1구역 우편 분류소 화재"
+  },
+  {
+   "when": "방화.D18=미수",
+   "headline": "방화 미수, 수상한 엽서 압수"
+  },
+  {
+   "when": "방화.D18=미전달",
+   "headline": "제1구역 우편 분류소, 정상 가동"
+  }
+ ]
 }

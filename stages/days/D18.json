@@ -33,7 +33,7 @@
       "text": "하준의 부탁 (분기별 상이)"
     }
   ],
-  "queueCount": 12,
+  "queueCount": 13,
   "cargos": [
     {
       "id": "D18-1",
@@ -1424,6 +1424,84 @@
       }
     },
     {
+      "id": "D18-N1",
+      "visitor": "세관 자료 이송",
+      "charId": "citizen",
+      "greeting": "지난달 제7창구 근무 일지 사본을 이송합니다.",
+      "kind": "업무 사본",
+      "format": "printed",
+      "origin": "중앙구",
+      "pages": 1,
+      "decl": {
+        "kind": "업무 사본",
+        "origin": "중앙구",
+        "pages": 1
+      },
+      "body": "지난달 제7창구 근무 일지 사본을 이송합니다.",
+      "violations": [],
+      "reactPass": "인수 확인했습니다.",
+      "reactDeny": "보관 처리로 기록하겠습니다.",
+      "expect": [],
+      "role": "story",
+      "editable": false,
+      "sims": [],
+      "verdict": {
+        "legal": true,
+        "accept": [
+          "PASS"
+        ],
+        "rules": []
+      },
+      "auditP": 0,
+      "react": {
+        "PASS": [
+          "인수 확인했습니다. 수고하십시오."
+        ],
+        "DENY": [
+          "보관 처리로 기록하겠습니다."
+        ]
+      },
+      "stats": {
+        "PASS": {
+          "credit": 5
+        },
+        "DENY": {
+          "complaintP": 0.0
+        }
+      },
+      "hiddenLayers": [
+        {
+          "id": "D18-N1.ir",
+          "thread": "coverup",
+          "side": "insert",
+          "cue": "사본 하단이 두꺼운 검은 먹칠 띠로 덮여 있다.",
+          "requires": [],
+          "content": "차무경 편지, 구멍 판으로 확인. 통과시키지 말 것. / 통과 처리 — 기록과",
+          "cipher": null,
+          "onRevealFlags": {
+            "조사.D18-N1.ir": true,
+            "D18-N1.먹칠확인": true
+          },
+          "reportable": false,
+          "outcomes": {}
+        }
+      ],
+      "toolTriggers": [
+        {
+          "tool": "T08",
+          "layerId": "D18-N1.ir",
+          "action": "ir",
+          "region": {
+            "x": 0.04,
+            "y": 0.68,
+            "w": 0.9,
+            "h": 0.24
+          },
+          "dwellMs": 350
+        }
+      ]
+    },
+    {
       "id": "D18-12",
       "visitor": "제1구역 이웃",
       "charId": "citizen",
@@ -1497,5 +1575,12 @@
   "eveningHook": {
     "s": "윤희",
     "t": "내일은 국장이 직접 편지를 들고 온대. 자기 아들한테 쓰는 편지래."
-  }
+  },
+  "toolsUnlocked": [
+    "T08"
+  ],
+  "toolRestrictions": [],
+  "overhaulNoticeItems": [
+    "3. 조사 도구 지급 (적외선 램프): 먹칠·줄 그은 부분 아래 원래 글씨를 비춘다. (15게임분 · 횟수 제한 없음)."
+  ]
 }

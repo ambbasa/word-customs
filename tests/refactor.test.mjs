@@ -114,7 +114,7 @@ test('All 30 days JSON (335 cargos) match ENGINE.evaluate with 0 mismatches', ()
       assert.equal(ev.violations.length, jsonViols.length, `Mismatch on ${c.id}`);
     }
   }
-  assert.equal(total, 335); // D1 튜토리얼 날 재구성(4건→3건)으로 336→335
+  assert.equal(total, 341); // D1 튜토리얼(335) + Stage 2 신규 화물 6건(D8/D9/D13/D14/D18/D20-N1)
 });
 
 test('evalWhen handles composite OR expressions and story flags accurately', () => {
@@ -202,7 +202,7 @@ test('Economy simulation with GAME_CONFIG stays solvent across D1~D30', () => {
     minBal = Math.min(minBal, bal);
   }
   assert(minBal >= 20, `Min balance too low: ${minBal}`);
-  assert.equal(bal, 80);
+  assert.equal(bal, 110); // Stage 2 신규 화물 6건 × ₵5 = +₵30 (80 → 110)
 });
 
 test('SFX & state helpers run safely without browser globals', () => {
@@ -1406,7 +1406,7 @@ test('Round 26: 판정 변경 0건 — 전 화물 적법 여부가 저장 데이
       }
     }
   }
-  assert.equal(checked, 670, '335 cargos x 2 phases');
+  assert.equal(checked, 682, '341 cargos x 2 phases');
 });
 
 test('Round 24: 판정 변경 3건은 이미 위반이던 화물에만 R02를 추가하고, 뒤집혔던 7건은 다시 적법', () => {

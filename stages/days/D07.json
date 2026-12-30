@@ -588,7 +588,37 @@
      "complaintP": 0.5,
      "editUsed": 1
     }
-   }
+   },
+   "hiddenLayers": [
+    {
+     "id": "D7-6.micro",
+     "thread": "practice",
+     "side": "front_margin",
+     "cue": "우표 테두리 옆에 깨알 같은 잉크 줄이 보인다.",
+     "requires": [],
+     "content": "운동화 수선: 제1구역 북쪽 4번지",
+     "cipher": null,
+     "onRevealFlags": {
+      "D7-6.미세글씨": true
+     },
+     "reportable": false,
+     "outcomes": {}
+    }
+   ],
+   "toolTriggers": [
+    {
+     "tool": "T01",
+     "layerId": "D7-6.micro",
+     "action": "magnify",
+     "region": {
+      "x": 0.04,
+      "y": 0.72,
+      "w": 0.88,
+      "h": 0.18
+     },
+     "dwellMs": 400
+    }
+   ]
   },
   {
    "id": "D7-7",
