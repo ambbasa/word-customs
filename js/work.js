@@ -80,7 +80,8 @@ import {
   renderMeterDial,
   renderRulebook,
   confirmModal,
-  triggerFirstTimeGuide
+  triggerFirstTimeGuide,
+  syncStageHomographies
 } from './ui-hud.js';
 import { addWarning, openSettlement, showEnding } from './day-cycle.js';
 import { playCutscene, getD30Cutscene } from './cutscene.js';
@@ -731,6 +732,7 @@ export function callNextVisitor(opts = {}) {
   s.compareFirst = null;
   s.compareMarked = {};
   s.dilemmaOpen = false;
+  s._paperFlatZoom = false;
   cargo._pageIdx = 0;
   cargo._seenPages = { 0: true };
   if (isD3OverhaulActive(s)) SFX.setAmbienceDucked(cargo.id === 'D3-5');
@@ -1165,6 +1167,7 @@ function bindPaperSwipeDelivery() {
     down = true;
     px = e.clientX;
     py = e.clientY;
+    paper.dataset.swiping = '1';
     paper.style.transition = 'none';
   });
   paper.addEventListener('pointermove', (e) => {
@@ -1175,8 +1178,10 @@ function bindPaperSwipeDelivery() {
     }
   });
   const resetTransform = () => {
+    delete paper.dataset.swiping;
     paper.style.transition = 'transform 0.16s ease';
     paper.style.transform = '';
+    syncStageHomographies();
   };
   paper.addEventListener('pointercancel', () => {
     if (!down) return;
@@ -1240,6 +1245,18 @@ function bindDeskCargoEvents(surf, c) {
   if ($('btn-page-prev')) $('btn-page-prev').addEventListener('click', (e) => { e.stopPropagation(); turnCargoPage(-1); });
   if ($('btn-page-next')) $('btn-page-next').addEventListener('click', (e) => { e.stopPropagation(); turnCargoPage(1); });
   if ($('btn-page-corner')) $('btn-page-corner').addEventListener('click', (e) => { e.stopPropagation(); turnCargoPage(1); });
+  if ($('btn-paper-zoom')) {
+    $('btn-paper-zoom').addEventListener('click', (e) => {
+      e.stopPropagation();
+      s._paperFlatZoom = !s._paperFlatZoom;
+      const pEl = $('cargo-paper');
+      if (pEl) pEl.classList.toggle('flat-zoom', !!s._paperFlatZoom);
+      $('btn-paper-zoom').classList.toggle('active', !!s._paperFlatZoom);
+      $('btn-paper-zoom').textContent = s._paperFlatZoom ? '⤡' : '⤢';
+      $('btn-paper-zoom').title = s._paperFlatZoom ? '책상 위로 내려놓기 (Z)' : '편지지 정면 확대/복귀 (Z)';
+      syncStageHomographies();
+    });
+  }
 
   const auxCol = surf.querySelector('.desk-aux-col');
   if (auxCol) {
@@ -1251,6 +1268,7 @@ function bindDeskCargoEvents(surf, c) {
         const wasFocused = card.classList.contains('aux-focused');
         auxCards.forEach(x => x.classList.remove('aux-focused'));
         if (!wasFocused) card.classList.add('aux-focused');
+        syncStageHomographies();
       });
     });
   }
@@ -1380,7 +1398,11 @@ export function renderDeskCargo(opts = {}) {
   const hasAux = !!auxContent;
   const barsHtml = renderDeskBarsHtml(c);
 
-  const paperHtml = '<div id="cargo-paper" class="cargo-paper ' + foldCls + mediaCls + multiCls + '">'
+  const zoomCls = s._paperFlatZoom ? ' flat-zoom' : '';
+  const zoomBtnHtml = '<button type="button" id="btn-paper-zoom" class="paper-zoom-btn' + (s._paperFlatZoom ? ' active' : '') + '" title="' + (s._paperFlatZoom ? '책상 위로 내려놓기 (Z)' : '편지지 정면 확대/복귀 (Z)') + '" aria-label="정면 확대">' + (s._paperFlatZoom ? '⤡' : '⤢') + '</button>';
+
+  const paperHtml = '<div id="cargo-paper" class="cargo-paper ' + foldCls + mediaCls + multiCls + zoomCls + '">'
+    + zoomBtnHtml
     + (s.stamped ? renderStampOverlay(s.stamped) : '')
     + '<div class="cargo-meta-bar">'
     + '<span class="' + mkMetaCls('kind') + '" data-cmp-side="doc" data-cmp-key="kind">종류: <strong>' + escapeHtml(c.kind) + '</strong></span>'
@@ -1423,6 +1445,8 @@ export function renderDeskCargo(opts = {}) {
 
   if (runtime.state.day >= 2) triggerFirstTimeGuide('ux_question', { targetSelector: '#btn-question' });
   bindDeskCargoEvents(surf, c);
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => syncStageHomographies());
+  else syncStageHomographies();
 }
 
 export function toggleCompareMode() {

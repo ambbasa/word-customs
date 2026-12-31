@@ -52,6 +52,11 @@ export function showScreen(id) {
   $(id).classList.add('active');
   if (id !== 'screen-work') document.body.classList.remove('d30-final');
   document.body.classList.toggle('d3-overhaul-active', id === 'screen-work' && isD3OverhaulActive());
+  if (id === 'screen-work') {
+    ensureStageHomographyObserver();
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => syncStageHomographies());
+    else syncStageHomographies();
+  }
 }
 
 // 14차 P2-6: 타이틀 "이어하기" 진행 상황 한 줄을 저장 스냅샷 값으로 갱신한다.
@@ -302,6 +307,14 @@ export function syncOverhaulWorkChrome() {
     if (plates) rack.insertBefore(tray, plates);
     else rack.appendChild(tray);
   }
+  const existingTray = document.getElementById('overhaul-tray');
+  if (existingTray && !existingTray.dataset.homogBound) {
+    existingTray.dataset.homogBound = '1';
+    existingTray.addEventListener('click', () => {
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => syncStageHomographies());
+      else syncStageHomographies();
+    });
+  }
 
   const shelfMeterBtn = document.getElementById('btn-meter-drawer');
   if (shelfMeterBtn && !shelfMeterBtn.dataset.bound) {
@@ -377,6 +390,9 @@ export function syncOverhaulWorkChrome() {
     if (progPlate) progPlate.textContent = '처리 ' + (s.dayProcessed || 0) + '/' + total;
     renderQueueSilhouettes(Math.max(0, total - s.queueIndex - (s.currentCargo ? 1 : 0)));
   }
+  ensureStageHomographyObserver();
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => syncStageHomographies());
+  else syncStageHomographies();
 }
 
 export function bouncePaper() {
@@ -458,6 +474,8 @@ export function updateWorkHUD() {
     stickyBtn.classList.toggle('sticky-danger', INSPECTOR_DAYS_SET.has(s.day) && !!s.stickyOpen);
   }
   updateClockUI();
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => syncStageHomographies());
+  else syncStageHomographies();
 }
 
 export function updateToolButtons() {
@@ -943,8 +961,12 @@ export function renderRulebook() {
 
   if (!isDetail) {
     box.innerHTML = renderRulebookSummaryBoard(ph);
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => syncStageHomographies());
+    else syncStageHomographies();
     return;
   }
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => syncStageHomographies());
+  else syncStageHomographies();
 
   document.querySelectorAll('.rb-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
 
@@ -1271,5 +1293,202 @@ export function initModalFocusAndEsc() {
       e.preventDefault();
       first.focus();
     }
+  });
+}
+
+/* ==========================================================================
+   Phase 4: Dynamic 4-Corner Projective Homography Engine (CSS matrix3d)
+   Glues trapezoidal 2D DOM surfaces pixel-exact onto stage_booth_interior.webp
+   at any desktop viewport (> 760px); clears transforms on mobile (<= 760px).
+   ========================================================================== */
+const STAGE_QUADS = Object.freeze({
+  billboard:    [[29.8, 29.8], [36.2, 25.3], [36.2, 30.4], [29.8, 33.8]],
+  pinboard:     [[84.8, 31.2], [96.6, 35.2], [96.6, 59.2], [84.8, 51.4]],
+  dial:         [[57.2, 55.6], [66.2, 55.4], [67.2, 62.9], [58.0, 63.1]],
+  slit:         [[58.1, 63.8], [67.3, 63.4], [67.8, 66.8], [58.6, 67.2]],
+  keycaps:      [[67.9, 54.9], [81.4, 54.4], [83.6, 65.6], [69.4, 66.2]],
+  editLcd:      [[59.2, 71.4], [66.4, 70.8], [67.8, 76.2], [60.2, 76.8]],
+  drawerTabs:   [[60.6, 80.6], [88.6, 77.8], [89.4, 80.8], [61.1, 83.6]],
+  drawerBays:   [[62.6, 84.4], [91.4, 80.8], [96.8, 93.8], [66.4, 98.6]],
+  speech:       [[28.6, 50.6], [42.6, 50.4], [44.0, 54.4], [29.2, 54.8]],
+  letterHasAux: [[6.2, 63.2],  [35.4, 63.2], [37.4, 86.4], [4.2, 86.4]],
+  letterSolo:   [[5.5, 62.5],  [40.2, 62.5], [42.6, 86.4], [3.8, 86.4]],
+  form87:       [[38.6, 63.4], [52.6, 64.0], [56.2, 86.2], [40.4, 86.0]]
+});
+
+function computeHomographyMatrix3d(w, h, dstPts) {
+  if (!Number.isFinite(w) || !Number.isFinite(h) || w < 2 || h < 2 || !dstPts || dstPts.length !== 4) return '';
+  const src = [[0, 0], [w, 0], [w, h], [0, h]];
+  const A = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = src[i];
+    const [X, Y] = dstPts[i];
+    A.push([x, y, 1, 0, 0, 0, -x * X, -y * X, X]);
+    A.push([0, 0, 0, x, y, 1, -x * Y, -y * Y, Y]);
+  }
+  const n = 8;
+  for (let col = 0; col < n; col++) {
+    let pivot = col;
+    let maxAbs = Math.abs(A[col][col]);
+    for (let r = col + 1; r < n; r++) {
+      const av = Math.abs(A[r][col]);
+      if (av > maxAbs) { maxAbs = av; pivot = r; }
+    }
+    if (maxAbs < 1e-10) return '';
+    if (pivot !== col) { const tmp = A[col]; A[col] = A[pivot]; A[pivot] = tmp; }
+    const diag = A[col][col];
+    for (let r = col + 1; r < n; r++) {
+      const f = A[r][col] / diag;
+      for (let c = col; c <= n; c++) A[r][c] -= f * A[col][c];
+    }
+  }
+  const xSol = new Array(n).fill(0);
+  for (let r = n - 1; r >= 0; r--) {
+    let sum = A[r][n];
+    for (let c = r + 1; c < n; c++) sum -= A[r][c] * xSol[c];
+    xSol[r] = sum / A[r][r];
+  }
+  const [a, b, c, d, e, f, g, hh] = xSol;
+  if (![a, b, c, d, e, f, g, hh].every(Number.isFinite)) return '';
+  const vals = [a, d, 0, g, b, e, 0, hh, 0, 0, 1, 0, c, f, 0, 1]
+    .map(v => Math.abs(v) < 1e-12 ? 0 : Number(v.toFixed(6)));
+  return 'matrix3d(' + vals.join(',') + ')';
+}
+
+function getUnTransformedOffsetInStage(el, stage) {
+  let ox = 0;
+  let oy = 0;
+  let p = el;
+  while (p && p !== stage) {
+    ox += p.offsetLeft - (p.scrollLeft || 0);
+    oy += p.offsetTop - (p.scrollTop || 0);
+    p = p.offsetParent;
+  }
+  if (p !== stage) return null;
+  return [ox, oy];
+}
+
+function clearElHomography(el) {
+  if (!el) return;
+  if (el.dataset.homogApplied) {
+    el.style.transform = '';
+    el.style.transformOrigin = '';
+    delete el.dataset.homogApplied;
+  }
+}
+
+function applyQuadToEl(el, stage, quadPct, W, H) {
+  if (!el) return;
+  const off = getUnTransformedOffsetInStage(el, stage);
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  if (!off || w < 2 || h < 2) { clearElHomography(el); return; }
+  const [ox, oy] = off;
+  const dst = quadPct.map(([px, py]) => [(px / 100) * W - ox, (py / 100) * H - oy]);
+  const mat = computeHomographyMatrix3d(w, h, dst);
+  if (!mat) { clearElHomography(el); return; }
+  el.style.transformOrigin = '0 0';
+  el.style.transform = mat;
+  el.dataset.homogApplied = '1';
+}
+
+export function syncStageHomographies() {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return;
+  const stage = document.getElementById('booth-stage');
+  const work = document.getElementById('screen-work');
+  const billboardEl = document.querySelector('#window-strip #billboard');
+  const pinBinderEl = document.querySelector('#rulebook-col.pinboard-mode .rb-binder');
+  const anyBinderEl = document.querySelector('#rulebook-col .rb-binder');
+  const dialEl = document.querySelector('#meter-row .meter-dial-wrap');
+  const slitEl = document.querySelector('#meter-row .meter-readout');
+  const keycapsEl = document.querySelector('#meter-row .meter-left');
+  const editLcdEl = document.querySelector('.rack-top-bar');
+  const drawerTabsEl = document.querySelector('#overhaul-tray .tray-tabs');
+  const drawerGridEl = document.querySelector('#overhaul-tray .tray-tools-grid');
+  const speechEl = document.getElementById('visitor-speech');
+  const paperEl = document.getElementById('cargo-paper');
+  const auxColEl = document.querySelector('#desk-surface .desk-aux-col');
+
+  const allTargets = [billboardEl, anyBinderEl, dialEl, slitEl, keycapsEl, editLcdEl, drawerTabsEl, drawerGridEl, speechEl, paperEl, auxColEl];
+  if (window.innerWidth <= 760 || !stage || !work || !work.classList.contains('active') || stage.offsetWidth < 100 || stage.offsetHeight < 100) {
+    allTargets.forEach(clearElHomography);
+    return;
+  }
+
+  const W = stage.offsetWidth;
+  const H = stage.offsetHeight;
+
+  applyQuadToEl(billboardEl, stage, STAGE_QUADS.billboard, W, H);
+  if (pinBinderEl) applyQuadToEl(pinBinderEl, stage, STAGE_QUADS.pinboard, W, H);
+  else clearElHomography(anyBinderEl);
+
+  const meterLocked = document.getElementById('meter-row')?.classList.contains('locked');
+  if (!meterLocked) {
+    applyQuadToEl(dialEl, stage, STAGE_QUADS.dial, W, H);
+    applyQuadToEl(slitEl, stage, STAGE_QUADS.slit, W, H);
+    applyQuadToEl(keycapsEl, stage, STAGE_QUADS.keycaps, W, H);
+  } else {
+    clearElHomography(dialEl);
+    clearElHomography(slitEl);
+    clearElHomography(keycapsEl);
+  }
+
+  applyQuadToEl(editLcdEl, stage, STAGE_QUADS.editLcd, W, H);
+  applyQuadToEl(drawerTabsEl, stage, STAGE_QUADS.drawerTabs, W, H);
+
+  if (drawerGridEl && drawerGridEl.querySelectorAll('.tool-card').length <= 4) {
+    applyQuadToEl(drawerGridEl, stage, STAGE_QUADS.drawerBays, W, H);
+  } else {
+    clearElHomography(drawerGridEl);
+  }
+
+  applyQuadToEl(speechEl, stage, STAGE_QUADS.speech, W, H);
+
+  const skipPaperHomog = !paperEl
+    || paperEl.classList.contains('flat-zoom')
+    || !!paperEl.querySelector('.inline-edit-box')
+    || paperEl.dataset.swiping === '1';
+  if (!skipPaperHomog) {
+    const hasAux = !!document.querySelector('#desk-surface .desk-docs-wrap.has-aux');
+    applyQuadToEl(paperEl, stage, hasAux ? STAGE_QUADS.letterHasAux : STAGE_QUADS.letterSolo, W, H);
+  } else {
+    clearElHomography(paperEl);
+  }
+
+  const skipAuxHomog = !auxColEl || !!auxColEl.querySelector('.aux-focused');
+  if (!skipAuxHomog) {
+    applyQuadToEl(auxColEl, stage, STAGE_QUADS.form87, W, H);
+  } else {
+    clearElHomography(auxColEl);
+  }
+}
+
+let _homogObserverBound = false;
+let _homogRaf = 0;
+function _scheduleHomogSync() {
+  if (_homogRaf) return;
+  const run = () => { _homogRaf = 0; syncStageHomographies(); };
+  if (typeof requestAnimationFrame === 'function') _homogRaf = requestAnimationFrame(run);
+  else run();
+}
+
+export function ensureStageHomographyObserver() {
+  if (typeof document === 'undefined' || typeof window === 'undefined' || _homogObserverBound) return;
+  _homogObserverBound = true;
+  const stage = document.getElementById('booth-stage');
+  if (stage && typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(_scheduleHomogSync);
+    ro.observe(stage);
+  }
+  window.addEventListener('resize', _scheduleHomogSync);
+  window.addEventListener('keydown', (e) => {
+    if (e.isComposing || e.keyCode === 229 || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key !== 'z' && e.key !== 'Z') return;
+    const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    const work = document.getElementById('screen-work');
+    if (!work || !work.classList.contains('active')) return;
+    const zBtn = document.getElementById('btn-paper-zoom');
+    if (zBtn) { e.preventDefault(); zBtn.click(); }
   });
 }

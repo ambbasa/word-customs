@@ -374,7 +374,7 @@ html body #screen-morning .notice-memo-seoyeon {
     top: 0 !important;
     width: 100% !important;
     height: 100% !important;
-    transform: skewY(-18deg) rotate(-1deg) !important;
+    transform: none;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -385,11 +385,11 @@ html body #screen-morning .notice-memo-seoyeon {
   html body #screen-work #window-strip #billboard .billboard-ad {
     display: inline-block !important;
     font-family: var(--font-stamp) !important;
-    font-size: clamp(13px, 1.45vw, 24px) !important;
+    font-size: clamp(16px, 1.78vw, 29px) !important;
     font-weight: 900 !important;
-    color: #F2FFFF !important;
-    letter-spacing: 0.06em !important;
-    text-shadow: 0 0 3px #0A6878, 0 0 10px rgba(34, 211, 238, 0.92), 0 0 18px rgba(56, 189, 248, 0.72) !important;
+    color: #F4FFFF !important;
+    letter-spacing: 0.08em !important;
+    text-shadow: 0 0 4px #0A7080, 0 0 12px rgba(34, 211, 238, 0.96), 0 0 24px rgba(56, 189, 248, 0.82) !important;
     animation: billboard-flicker 5s linear infinite !important;
   }
 
@@ -420,7 +420,17 @@ html body #screen-morning .notice-memo-seoyeon {
     object-fit: contain !important;
     object-position: center bottom !important;
     background: transparent !important;
-    filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.62)) contrast(1.06) saturate(0.8) brightness(0.9);
+    filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.76)) contrast(1.07) saturate(0.76) brightness(0.86);
+  }
+  html body #screen-work #visitor-portrait::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(180deg, rgba(16, 26, 32, 0.14) 0%, transparent 24%, transparent 72%, rgba(8, 12, 16, 0.56) 100%),
+      linear-gradient(115deg, rgba(180, 224, 236, 0.06) 0%, transparent 32%, rgba(160, 214, 228, 0.04) 55%, transparent 76%);
+    pointer-events: none;
+    z-index: 2;
   }
   html body #screen-work #visitor-portrait .portrait-glass-glare {
     display: none !important;
@@ -487,28 +497,35 @@ html body #screen-morning .notice-memo-seoyeon {
     text-overflow: ellipsis;
   }
 
-  /* Compact flat cream speech slip lying strictly on the painted RIGHT window sill */
+  /* Compact flat cool-fluorescent speech slip lying exact on the painted RIGHT window sill */
   html body #screen-work.d3-overhaul #booth-stage #visitor-speech,
   html body #screen-work #booth-stage #visitor-speech {
     position: absolute !important;
     inset: auto !important;
-    left: 28.4% !important;
-    top: 50.6% !important;
-    width: 15.6% !important;
-    max-height: 5.6% !important;
+    left: 28.6% !important;
+    top: 50.4% !important;
+    width: 15.2% !important;
+    height: 4.6% !important;
+    max-height: none !important;
+    overflow: hidden !important;
     overflow-y: auto !important;
     scrollbar-width: none !important;
-    background: url('../assets/ui/paper_sheet.webp') center / 100% 100% no-repeat !important;
-    border: 1px solid #2E2418 !important;
+    background: linear-gradient(180deg, #CCCDC2 0%, #B8BEB2 100%) !important;
+    border: 1.5px solid #1C2224 !important;
     border-radius: 1px !important;
-    box-shadow: 2px 4px 8px rgba(0, 0, 0, 0.78) !important;
-    color: #16100A !important;
-    font-family: var(--font-serif) !important;
-    font-size: clamp(8.2px, 0.62vw, 10.2px) !important;
-    line-height: 1.24 !important;
+    box-shadow: 2px 5px 10px rgba(0, 0, 0, 0.86) !important;
+    color: #101315 !important;
+    font-family: var(--font-ui) !important;
+    font-size: clamp(7.4px, 0.56vw, 9.2px) !important;
+    line-height: 1.22 !important;
     font-weight: 800 !important;
-    padding: 3px 7px !important;
-    transform: perspective(500px) rotateX(16deg) rotate(-2.2deg) !important;
+    word-break: keep-all !important;
+    padding: 2px 6px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    transform: none;
     z-index: 28 !important;
     pointer-events: auto !important;
   }
@@ -592,24 +609,25 @@ html body #screen-morning .notice-memo-seoyeon {
     white-space: nowrap;
   }
 
-  /* ZONE B: Curved Dark-Teal CRT Readout (3 spacious glowing lines matching master!) */
+  /* ZONE B: Curved Dark-Teal CRT Readout (3 spacious glowing lines + subtle scanlines) */
   html body #screen-work.d3-overhaul #booth-stage .top-group,
   html body #screen-work #booth-stage .top-group {
     position: absolute !important;
     inset: auto !important;
-    left: 55.0% !important;
-    top: 12.0% !important;
-    width: 18.6% !important;
-    height: 21.0% !important;
-    background: transparent !important;
+    left: 54.9% !important;
+    top: 11.8% !important;
+    width: 18.8% !important;
+    height: 21.4% !important;
+    background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0px, rgba(0, 0, 0, 0.16) 1px, transparent 1px, transparent 3px) !important;
     border: none !important;
-    padding: 6px 8px !important;
+    border-radius: 16% / 14% !important;
+    padding: 8px 10px !important;
     display: flex !important;
     flex-wrap: wrap !important;
     align-items: center !important;
     align-content: center !important;
     justify-content: center !important;
-    gap: 5px 10px !important;
+    gap: 6px 10px !important;
     z-index: 26 !important;
     pointer-events: auto !important;
     overflow: hidden !important;
@@ -625,20 +643,20 @@ html body #screen-morning .notice-memo-seoyeon {
     padding: 0 !important;
     margin: 0 !important;
     font-family: var(--font-mono) !important;
-    font-size: clamp(9.5px, 0.84vw, 13.5px) !important;
+    font-size: clamp(10px, 0.88vw, 14px) !important;
     font-weight: 800 !important;
     line-height: 1.32 !important;
-    color: #9EEFE0 !important;
-    text-shadow: 0 0 8px rgba(92, 232, 212, 0.72) !important;
+    color: #9FFAE8 !important;
+    text-shadow: 0 0 9px rgba(92, 232, 212, 0.82), 0 0 2px rgba(159, 250, 232, 0.65) !important;
   }
   html body #screen-work .top-group #hud-day {
-    color: #7EF9F4 !important;
-    font-size: clamp(10.5px, 0.9vw, 14.5px) !important;
+    color: #8BFCEC !important;
+    font-size: clamp(11px, 0.94vw, 15px) !important;
     font-weight: 900 !important;
   }
   html body #screen-work .top-group #hud-clock {
-    color: #F7DC88 !important;
-    text-shadow: 0 0 7px rgba(245, 206, 116, 0.62) !important;
+    color: #FDE28A !important;
+    text-shadow: 0 0 9px rgba(245, 206, 116, 0.78) !important;
   }
   html body #screen-work .top-group .clock-bar,
   html body #screen-work .top-group #hud-clock-end,
@@ -711,8 +729,8 @@ html body #screen-morning .notice-memo-seoyeon {
   }
   html body #screen-work .pilot-lamp.lamp-red.lit i {
     opacity: 1 !important;
-    background: radial-gradient(circle at 42% 38%, #FFF5F5 0%, #FF4D4D 38%, rgba(220, 38, 38, 0.85) 68%, rgba(127, 29, 29, 0) 100%) !important;
-    box-shadow: 0 0 16px 6px rgba(239, 68, 68, 0.92), 0 0 38px 14px rgba(239, 68, 68, 0.55) !important;
+    background: radial-gradient(circle at 42% 38%, #FFF7F7 0%, #FF4242 36%, rgba(220, 38, 38, 0.88) 68%, rgba(127, 29, 29, 0) 100%) !important;
+    box-shadow: 0 0 18px 8px rgba(239, 68, 68, 0.95), 0 0 46px 20px rgba(220, 38, 38, 0.58), 0 0 80px 32px rgba(185, 28, 28, 0.30) !important;
     animation: lamp-alert-pulse 1.5s ease-in-out infinite !important;
   }
   html body #screen-work .pilot-lamp.lamp-amber.lit {
@@ -786,7 +804,7 @@ html body #screen-morning .notice-memo-seoyeon {
     font-size: clamp(9.5px, 0.76vw, 12.2px) !important;
     font-weight: 900 !important;
     box-shadow: none !important;
-    filter: drop-shadow(2px 4px 6px rgba(0, 0, 0, 0.85)) !important;
+    filter: saturate(0.76) brightness(0.90) drop-shadow(2px 4px 6px rgba(0, 0, 0, 0.88)) !important;
     text-shadow: none !important;
     transform: rotate(-1.6deg) !important;
     z-index: 62 !important;
@@ -802,17 +820,18 @@ html body #screen-morning .notice-memo-seoyeon {
     animation: lamp-alert-pulse 0.9s ease-in-out infinite !important;
   }
 
-  /* ZONE C: 3/4 Perspective Right-Wall Angled Shelf Props (pure sprites, zero floating labels!) */
+  /* ZONE C: 3/4 Perspective Right-Wall Angled Shelf Props (un-warped upright binder + keepsakes!) */
   html body #screen-work #rulebook-col.pinboard-mode .rb-mode-bar {
     position: absolute !important;
     inset: auto !important;
-    left: -26% !important;
-    top: -86% !important;
-    width: 38% !important;
-    height: 58% !important;
+    left: 80.0% !important;
+    top: 7.2% !important;
+    width: 6.2% !important;
+    height: 16.4% !important;
     margin: 0 !important;
     z-index: 32 !important;
-    transform: skewY(-5deg) !important;
+    transform: none !important;
+    pointer-events: auto !important;
   }
   html body #screen-work #rulebook-col.pinboard-mode .rb-binder-btn {
     width: 100% !important;
@@ -832,7 +851,7 @@ html body #screen-morning .notice-memo-seoyeon {
     width: 96% !important;
     height: 96% !important;
     object-fit: contain !important;
-    filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.92)) !important;
+    filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.95)) drop-shadow(0 8px 10px rgba(0, 0, 0, 0.78)) !important;
     transition: transform 0.14s ease, filter 0.14s ease;
   }
   html body #screen-work #rulebook-col.pinboard-mode .rb-binder-btn:hover .rb-binder-sprite {
@@ -849,16 +868,16 @@ html body #screen-morning .notice-memo-seoyeon {
     display: none !important;
   }
 
-  /* Keepsakes row standing flush on angled right-wall shelf (pure sprites, zero pills!) */
+  /* Keepsakes row standing flush on angled right-wall shelf (pure sprites, deep AO contact shadow!) */
   html body #screen-work.d3-overhaul #booth-stage #desk-keepsakes,
   html body #screen-work #booth-stage #desk-keepsakes {
     position: absolute !important;
     inset: auto !important;
     left: 86.2% !important;
-    top: 12.2% !important;
+    top: 10.2% !important;
     width: 13.4% !important;
-    height: 12.2% !important;
-    transform: perspective(700px) rotateY(-12deg) skewY(4deg) !important;
+    height: 14.0% !important;
+    transform: rotate(2.5deg) !important;
     transform-origin: left bottom !important;
     background: transparent !important;
     border: none !important;
@@ -898,36 +917,41 @@ html body #screen-morning .notice-memo-seoyeon {
     width: 100%;
     height: 92%;
     object-fit: contain;
-    filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.92));
+    filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.96)) drop-shadow(0 7px 8px rgba(0, 0, 0, 0.76));
   }
 
-  /* ZONE C: 3/4 Angled Right-Wall Pinboard inset strictly inside cork margins */
+  /* ZONE C: Un-transformed host so binder stays upright on shelf while .rb-binder gets exact PINBOARD_QUAD matrix3d */
   html body #screen-work.d3-overhaul #booth-stage #rulebook-col.pinboard-mode,
   html body #screen-work #booth-stage #rulebook-col.pinboard-mode {
-    display: flex !important;
-    flex-direction: column !important;
+    display: block !important;
     position: absolute !important;
-    inset: auto !important;
-    left: 84.8% !important;
-    top: 32.0% !important;
-    width: 12.6% !important;
-    height: 21.8% !important;
-    transform: perspective(650px) rotateY(-18deg) skewY(12deg) !important;
-    transform-origin: left center !important;
+    inset: 0 !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    transform: none !important;
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
-    padding: 8px 6px !important;
+    padding: 0 !important;
     z-index: 25 !important;
-    pointer-events: auto !important;
+    pointer-events: none !important;
     overflow: visible !important;
-    filter: saturate(0.75) brightness(0.92) !important;
+    filter: none !important;
   }
   html body #screen-work #rulebook-col.pinboard-mode .rb-binder {
-    flex: 1;
-    min-height: 0;
+    position: absolute !important;
+    left: 84.8% !important;
+    top: 31.2% !important;
+    width: 12.0% !important;
+    height: 26.8% !important;
+    min-height: 0 !important;
     background: transparent !important;
-    overflow: hidden;
+    padding: 6px 5px !important;
+    overflow: hidden !important;
+    pointer-events: auto !important;
+    filter: saturate(0.76) brightness(0.92) !important;
   }
   html body #screen-work #rulebook-col.pinboard-mode .rb-spine {
     display: none !important;
@@ -945,27 +969,30 @@ html body #screen-morning .notice-memo-seoyeon {
   html body #screen-work #rulebook-col.pinboard-mode #rb-content::-webkit-scrollbar-thumb { background: #596D7D; border-radius: 2px; }
   html body #screen-work #rulebook-col.pinboard-mode .pinboard-cards {
     display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
     gap: 5px !important;
   }
   html body #screen-work #rulebook-col.pinboard-mode .pin-card {
-    background: linear-gradient(175deg, #E2D5B7 0%, #CBBBA0 100%) !important;
-    border: 1px solid #4A3B28 !important;
-    box-shadow: 1px 3px 6px rgba(0, 0, 0, 0.55) !important;
-    color: var(--ink-paper) !important;
-    padding: 6px 5px 4px !important;
+    background: linear-gradient(175deg, #CBD0C2 0%, #B4BBB0 100%) !important;
+    border: 1.5px solid #222628 !important;
+    box-shadow: 2px 4px 8px rgba(0, 0, 0, 0.68) !important;
+    color: #14181A !important;
+    padding: 5px 4px 4px !important;
     font-size: clamp(6.6px, 0.48vw, 8.2px) !important;
     line-height: 1.24 !important;
+    word-break: keep-all !important;
     position: relative;
+    min-width: 0;
+    overflow: hidden;
   }
   html body #screen-work #rulebook-col.pinboard-mode .pin-card.pin-card-ex {
     grid-column: 1 / -1;
     padding: 5px 6px 4px !important;
   }
   html body #screen-work #rulebook-col.pinboard-mode .rb-card-head {
-    color: #20160C !important;
+    color: #14181A !important;
     font-weight: 900;
-    font-size: clamp(6.6px, 0.48vw, 8.2px) !important;
+    font-size: clamp(6.4px, 0.46vw, 8px) !important;
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
@@ -974,34 +1001,35 @@ html body #screen-morning .notice-memo-seoyeon {
   html body #screen-work #rulebook-col.pinboard-mode .rb-sub,
   html body #screen-work #rulebook-col.pinboard-mode .pin-example-text,
   html body #screen-work #rulebook-col.pinboard-mode .pin-rule-row {
-    color: #2A2118 !important;
+    color: #1F2426 !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   html body #screen-work #rulebook-col.pinboard-mode .pin-chip {
-    background: rgba(92, 68, 36, 0.14) !important;
-    color: #1F1810 !important;
-    border: 1px solid rgba(72, 52, 28, 0.42) !important;
-    font-size: clamp(6.2px, 0.44vw, 7.6px) !important;
+    background: rgba(34, 42, 44, 0.10) !important;
+    color: #14181A !important;
+    border: 1px solid rgba(30, 38, 40, 0.42) !important;
+    font-size: clamp(6.0px, 0.43vw, 7.5px) !important;
     padding: 0 2px !important;
   }
   html body #screen-work #rulebook-col.pinboard-mode .pin-rule-row.is-new {
     background: rgba(202, 138, 4, 0.28) !important;
   }
 
-  /* ZONE D: 3/4 Perspective Cutting Mat Document + Right Bare-Steel FORM-87 */
+  /* ZONE D: 3/4 Perspective Cutting Mat Document + Right Bare-Steel FORM-87 (matrix3d glued!) */
   html body #screen-work.d3-overhaul #booth-stage #desk-surface,
   html body #screen-work #booth-stage #desk-surface {
     position: absolute !important;
     inset: auto !important;
-    left: 4.8% !important;
-    top: 61.2% !important;
-    width: 50.6% !important;
-    height: 28.0% !important;
+    left: 4.5% !important;
+    top: 61.5% !important;
+    width: 53.2% !important;
+    height: 27.6% !important;
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
-    padding: 2px 6px 4px !important;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
+    padding: 0 !important;
+    overflow: visible !important;
     scrollbar-width: none !important;
     z-index: 24 !important;
     pointer-events: auto !important;
@@ -1027,6 +1055,7 @@ html body #screen-morning .notice-memo-seoyeon {
   }
   html body #screen-work .desk-docs-wrap {
     width: 100% !important;
+    height: 100% !important;
     max-width: none !important;
     display: flex !important;
     flex-direction: column !important;
@@ -1035,7 +1064,7 @@ html body #screen-morning .notice-memo-seoyeon {
   html body #screen-work .desk-docs-wrap.has-aux {
     display: grid !important;
     grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.92fr) !important;
-    gap: 12px !important;
+    gap: 10px !important;
     align-items: start !important;
   }
   html body #screen-work .desk-main-col {
@@ -1046,11 +1075,17 @@ html body #screen-morning .notice-memo-seoyeon {
     display: flex !important;
     flex-direction: column !important;
     gap: 5px !important;
-    position: relative;
+    position: relative !important;
+    transform: none;
+    transform-origin: 0 0;
   }
   html body #screen-work .desk-bars-row {
-    grid-column: 1 / -1 !important;
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: -2% !important;
     width: 100% !important;
+    z-index: 44 !important;
   }
   html body #screen-work .desk-aux-col .decl-card,
   html body #screen-work .desk-aux-col .permit-card,
@@ -1059,69 +1094,124 @@ html body #screen-morning .notice-memo-seoyeon {
   html body #screen-work .desk-aux-col .late-check-card,
   html body #screen-work .desk-aux-col .cipher-panel {
     cursor: pointer;
-    transition: transform 0.14s ease, box-shadow 0.14s ease;
+    transition: box-shadow 0.14s ease, filter 0.14s ease;
   }
   html body #screen-work .desk-aux-col .aux-focused {
     position: relative !important;
-    z-index: 38 !important;
-    transform: scale(1.04) translateY(-2px) !important;
-    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.92), 0 0 0 2px var(--desk-neon-cyan) !important;
+    z-index: 95 !important;
+    transform: scale(1.08) translateY(-10px) !important;
+    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.94), 0 0 0 2px var(--desk-neon-cyan) !important;
   }
   html body #screen-work .cargo-paper {
     position: relative !important;
     background: url('../assets/ui/paper_sheet.webp') center / 100% 100% no-repeat !important;
     background-color: transparent !important;
     border: none !important;
-    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.8) !important;
-    color: var(--ink-paper) !important;
-    padding: 8px 16px 24px !important;
-    min-height: 146px !important;
-    transform: perspective(1050px) rotateX(9deg) !important;
-    transform-origin: center bottom !important;
-    transition: transform 0.18s ease, opacity 0.18s ease;
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.88), 0 18px 30px rgba(0, 0, 0, 0.72) !important;
+    color: #101214 !important;
+    padding: 8px 18px 24px !important;
+    min-height: 152px !important;
+    max-height: 224px !important;
+    overflow: hidden !important;
+    filter: saturate(0.76) hue-rotate(4deg) brightness(0.96);
+    transform: none;
+    transform-origin: 0 0;
+    transition: opacity 0.18s ease, box-shadow 0.18s ease;
+  }
+  html body #screen-work .cargo-paper.uv-active {
+    box-shadow: inset 0 0 38px rgba(147, 51, 234, 0.55), 0 10px 26px rgba(88, 28, 135, 0.65), 0 18px 30px rgba(0, 0, 0, 0.78) !important;
+  }
+  html body #screen-work .cargo-paper.flat-zoom {
+    position: relative !important;
+    z-index: 95 !important;
+    max-height: none !important;
+    transform-origin: center center !important;
+    transform: scale(1.16) translateY(-18px) !important;
+    box-shadow: 0 28px 64px rgba(0, 0, 0, 0.95), 0 0 0 2px var(--desk-neon-cyan) !important;
+    transition: transform 0.18s ease, box-shadow 0.18s ease !important;
+  }
+  html body #screen-work .paper-zoom-btn {
+    position: absolute !important;
+    top: 4px !important;
+    right: 6px !important;
+    width: 20px !important;
+    height: 20px !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: rgba(18, 24, 28, 0.85) !important;
+    border: 1px solid rgba(103, 232, 249, 0.65) !important;
+    border-radius: 2px !important;
+    color: #E2F4F8 !important;
+    font-size: 11px !important;
+    font-weight: 900 !important;
+    line-height: 1 !important;
+    cursor: pointer !important;
+    opacity: 0.72 !important;
+    z-index: 12 !important;
+    transition: opacity 0.14s ease, background 0.14s ease !important;
+  }
+  html body #screen-work .paper-zoom-btn:hover,
+  html body #screen-work .paper-zoom-btn.active {
+    opacity: 1 !important;
+    background: rgba(14, 34, 42, 0.92) !important;
+    border-color: var(--desk-neon-cyan) !important;
   }
   html body #screen-work .cargo-paper.is-multipage {
     box-shadow:
-      6px 6px 0 -1px #DFD2B4,
-      7px 7px 0 -1px #3B3022,
-      11px 11px 0 -2px #D5C6A5,
-      12px 12px 0 -2px #2B2218,
-      0 14px 28px rgba(0, 0, 0, 0.86) !important;
+      6px 6px 0 -1px #C8CBC0,
+      7px 7px 0 -1px #222628,
+      11px 11px 0 -2px #B8BCB0,
+      12px 12px 0 -2px #1C2022,
+      0 14px 28px rgba(0, 0, 0, 0.88) !important;
   }
   html body #screen-work .cargo-paper.page-turning {
     animation: page-flip-in 0.22s ease-out !important;
   }
   @keyframes page-flip-in {
-    from { opacity: 0.45; transform: perspective(1050px) rotateX(9deg) translateX(10px); }
-    to { opacity: 1; transform: perspective(1050px) rotateX(9deg) translateX(0); }
+    from { opacity: 0.48; }
+    to { opacity: 1; }
   }
   html body #screen-work .cargo-paper.media-postcard {
     background: url('../assets/ui/paper_postcard.webp') center / 100% 100% no-repeat !important;
+    filter: saturate(0.72) brightness(0.92);
   }
   html body #screen-work .cargo-body {
-    color: #140F0A !important;
-    font-weight: 700 !important;
-    font-size: clamp(12.5px, 1.02vw, 16px) !important;
+    color: #101214 !important;
+    font-family: var(--font-ui) !important;
+    font-weight: 800 !important;
+    font-size: clamp(13.5px, 1.14vw, 18.5px) !important;
     line-height: 1.38 !important;
+    letter-spacing: -0.02em !important;
   }
   html body #screen-work .cargo-body.handwriting {
-    font-size: clamp(13px, 1.02vw, 16.5px) !important;
-    line-height: 1.32 !important;
+    font-family: var(--font-hand), var(--font-ui) !important;
+    font-weight: 700 !important;
+    font-size: clamp(13.8px, 1.12vw, 18.2px) !important;
+    line-height: 1.34 !important;
+  }
+  html body #screen-work .cargo-body .word-token.selected-probe {
+    background: rgba(250, 214, 52, 0.88) !important;
+    color: #0E1012 !important;
+    border-radius: 1px !important;
+    box-shadow: 0 0 0 1px rgba(180, 120, 0, 0.55) !important;
   }
   html body #screen-work .cargo-meta-bar {
     gap: 2px 6px !important;
     margin-bottom: 5px !important;
     padding-bottom: 3px !important;
-    border-bottom: 1.5px solid #2A2116 !important;
+    border-bottom: 1.5px solid #1E2426 !important;
     justify-content: center !important;
     background: transparent !important;
   }
   html body #screen-work .cargo-meta-bar .meta-chip {
     background: transparent !important;
-    color: #261D13 !important;
+    color: #1C2022 !important;
     border: none !important;
     font-size: clamp(8px, 0.6vw, 9.8px) !important;
-    font-weight: 800 !important;
+    font-weight: 900 !important;
     padding: 0 4px !important;
   }
   html body #screen-work .paper-pager {
@@ -1188,30 +1278,31 @@ html body #screen-morning .notice-memo-seoyeon {
   html body #screen-work .decl-card {
     background: url('../assets/ui/paper_form87.webp') center / 100% 100% no-repeat !important;
     border: none !important;
-    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.7) !important;
-    color: var(--ink-paper) !important;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.84), 0 12px 24px rgba(0, 0, 0, 0.65) !important;
+    color: #101618 !important;
     padding: 8px 14px 8px 20px !important;
-    font-size: clamp(8.8px, 0.66vw, 10.8px) !important;
-    transform: perspective(1050px) rotateX(9deg) rotate(1.8deg) !important;
-    transform-origin: center bottom !important;
+    font-size: clamp(8.8px, 0.68vw, 11px) !important;
+    font-weight: 800 !important;
+    transform: none !important;
     flex: none !important;
   }
   html body #screen-work .permit-card,
   html body #screen-work .seal-card {
     background: url('../assets/ui/paper_postcard.webp') center / 100% 100% no-repeat !important;
     border: none !important;
-    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.7) !important;
-    color: var(--ink-paper) !important;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.84) !important;
+    color: #101416 !important;
     padding: 6px 12px !important;
     font-size: clamp(8.2px, 0.62vw, 10.2px) !important;
-    transform: perspective(1050px) rotateX(9deg) rotate(1.4deg) !important;
-    transform-origin: center bottom !important;
+    font-weight: 800 !important;
+    filter: saturate(0.65) hue-rotate(8deg) brightness(0.92) !important;
+    transform: none !important;
     flex: none !important;
   }
   html body #screen-work .sub-doc-title {
-    color: #362A1C !important;
-    border-bottom: 1px solid rgba(54, 42, 28, 0.45) !important;
-    font-weight: 800;
+    color: #182224 !important;
+    border-bottom: 1.5px solid rgba(24, 34, 36, 0.55) !important;
+    font-weight: 900;
   }
 
   /* ZONE D Front Desk Apron 4 Painted Hardware Bays (100% transparent, zero black boxes!) */
@@ -1285,21 +1376,23 @@ html body #screen-morning .notice-memo-seoyeon {
     box-shadow: inset 0 0 10px rgba(103, 232, 249, 0.35) !important;
   }
 
-  /* ZONE E Middle Deck: Recessed Amber LCD (#rack-edit-quota) + 4 Painted Square Stamp Sockets */
+  /* ZONE E Middle Deck: Recessed Amber LCD (#rack-edit-quota, matrix3d glued) + 4 Painted Square Stamp Sockets */
   html body #screen-work.d3-overhaul #booth-stage .rack-top-bar,
   html body #screen-work #booth-stage .rack-top-bar {
     position: absolute !important;
     inset: auto !important;
-    left: 59.8% !important;
-    top: 71.0% !important;
-    width: 7.4% !important;
-    height: 4.8% !important;
+    left: 59.2% !important;
+    top: 70.8% !important;
+    width: 8.6% !important;
+    height: 6.0% !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
     background: transparent !important;
     border: none !important;
     padding: 0 !important;
+    transform: none;
+    transform-origin: 0 0;
     z-index: 40 !important;
     pointer-events: none !important;
   }
@@ -1319,11 +1412,11 @@ html body #screen-morning .notice-memo-seoyeon {
     border: none !important;
     color: #FCD34D !important;
     font-family: var(--font-mono) !important;
-    font-size: clamp(7.2px, 0.56vw, 9.4px) !important;
+    font-size: clamp(7.8px, 0.62vw, 10.2px) !important;
     font-weight: 900 !important;
     text-align: center !important;
-    line-height: 1.05 !important;
-    text-shadow: 0 0 8px rgba(245, 158, 11, 0.85) !important;
+    line-height: 1.08 !important;
+    text-shadow: 0 0 10px rgba(245, 158, 11, 0.92) !important;
     padding: 0 2px !important;
     box-shadow: none !important;
   }
@@ -1333,9 +1426,9 @@ html body #screen-morning .notice-memo-seoyeon {
     position: absolute !important;
     inset: auto !important;
     left: 69.0% !important;
-    top: 67.2% !important;
-    width: 18.8% !important;
-    height: 10.2% !important;
+    top: 65.8% !important;
+    width: 17.8% !important;
+    height: 10.6% !important;
     background: transparent !important;
     display: grid !important;
     grid-template-columns: repeat(4, 1fr) !important;
@@ -1343,6 +1436,7 @@ html body #screen-morning .notice-memo-seoyeon {
     justify-items: center !important;
     padding: 0 !important;
     gap: 2px !important;
+    transform: rotate(-1.6deg) !important;
     z-index: 34 !important;
     pointer-events: auto !important;
     box-sizing: border-box !important;
@@ -1379,7 +1473,7 @@ html body #screen-morning .notice-memo-seoyeon {
     height: clamp(44px, 4.0vw, 66px) !important;
     object-fit: contain;
     margin-bottom: -10px !important;
-    filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.94));
+    filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.96)) drop-shadow(0 7px 8px rgba(0, 0, 0, 0.82));
   }
   html body #screen-work .stamp-plate .stamp-key {
     display: none !important;
@@ -1397,50 +1491,55 @@ html body #screen-morning .notice-memo-seoyeon {
     white-space: nowrap !important;
   }
 
-  /* ZONE E Pulled-Out 3/4 Open Steel Tool Drawer (transparent overlay over exact painted drawer!) */
+  /* ZONE E Pulled-Out 3/4 Open Steel Tool Drawer (un-transformed host; tabs & bays get exact matrix3d!) */
   html body #screen-work.d3-overhaul #booth-stage #overhaul-tray,
   html body #screen-work #booth-stage #overhaul-tray {
     position: absolute !important;
-    inset: auto !important;
-    left: 60.4% !important;
-    top: 78.8% !important;
-    width: 37.8% !important;
-    height: 20.8% !important;
+    inset: 0 !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
     padding: 0 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: space-between !important;
-    gap: 0 !important;
+    display: block !important;
     z-index: 33 !important;
-    pointer-events: auto !important;
-    overflow: hidden !important;
+    pointer-events: none !important;
+    overflow: visible !important;
     box-sizing: border-box !important;
   }
   html body #screen-work #overhaul-tray .tray-tabs {
+    position: absolute !important;
+    left: 60.6% !important;
+    top: 77.8% !important;
+    width: 28.8% !important;
+    height: 5.8% !important;
     display: grid !important;
     grid-template-columns: repeat(5, 1fr) !important;
     align-items: center !important;
-    width: 76% !important;
-    height: 20% !important;
-    gap: 2px !important;
+    gap: 3px !important;
     margin: 0 !important;
-    padding: 1px 0 0 4px !important;
-    transform: skewX(15deg) rotate(-1.2deg) !important;
-    transform-origin: left top !important;
+    padding: 0 !important;
+    transform: none;
+    transform-origin: 0 0;
+    pointer-events: auto !important;
   }
   html body #screen-work #overhaul-tray .tray-section-head {
+    position: absolute !important;
+    left: 60.6% !important;
+    top: 78.2% !important;
+    width: 28.4% !important;
+    height: 3.6% !important;
     display: flex !important;
     justify-content: space-between !important;
     align-items: center !important;
-    width: 76% !important;
-    height: 20% !important;
     padding: 0 6px !important;
     font-size: clamp(7.2px, 0.56vw, 9px) !important;
     color: #B4CCD8 !important;
     white-space: nowrap !important;
+    pointer-events: auto !important;
   }
   html body #screen-work #overhaul-tray .tray-section-head .tray-notebook-btn {
     width: auto !important;
@@ -1460,39 +1559,49 @@ html body #screen-morning .notice-memo-seoyeon {
     width: 100% !important;
     height: 100% !important;
     min-height: 0 !important;
-    font-size: clamp(7.2px, 0.56vw, 9.2px) !important;
+    font-size: clamp(7.4px, 0.58vw, 9.5px) !important;
     font-weight: 900 !important;
     white-space: nowrap !important;
     text-shadow: 0 1px 2px #000 !important;
     cursor: pointer !important;
-    transform: skewX(-15deg) !important;
+    transform: none !important;
   }
   html body #screen-work #overhaul-tray .tray-tab-btn.active {
-    background: linear-gradient(180deg, rgba(78, 238, 255, 0.56) 0%, rgba(28, 178, 200, 0.44) 100%) !important;
-    border-color: rgba(168, 252, 255, 0.85) !important;
+    background: linear-gradient(180deg, rgba(78, 238, 255, 0.62) 0%, rgba(28, 178, 200, 0.48) 100%) !important;
+    border-color: rgba(180, 254, 255, 0.9) !important;
     color: #ECFEFF !important;
-    text-shadow: 0 0 6px rgba(103, 232, 249, 0.9), 0 1px 2px #000 !important;
-    box-shadow: 0 0 14px rgba(103, 232, 249, 0.72), inset 0 0 8px rgba(165, 243, 252, 0.4) !important;
+    text-shadow: 0 0 8px rgba(103, 232, 249, 0.95), 0 1px 2px #000 !important;
+    box-shadow: 0 0 16px rgba(103, 232, 249, 0.8), inset 0 0 10px rgba(165, 243, 252, 0.45) !important;
   }
   html body #screen-work #overhaul-tray .tray-tools-grid {
-    flex: 1 1 auto !important;
+    position: absolute !important;
+    left: 62.6% !important;
+    top: 80.8% !important;
+    width: 34.2% !important;
+    height: 17.8% !important;
     min-height: 0 !important;
     display: grid !important;
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
     gap: 6px !important;
     align-items: stretch !important;
     overflow: hidden !important;
-    padding: 2px 10px 0 16px !important;
-    transform: skewX(14deg) !important;
-    transform-origin: left top !important;
+    padding: 4px 4px 0 !important;
+    transform: none;
+    transform-origin: 0 0;
+    pointer-events: auto !important;
   }
   html body #screen-work #overhaul-tray .tray-tools-grid:has(> :nth-child(5)) {
+    left: 60.6% !important;
+    top: 82.8% !important;
+    width: 38.0% !important;
+    height: 16.4% !important;
     grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
     overflow-y: auto !important;
     align-items: start !important;
     transform: none !important;
     padding: 4px 8px 2px !important;
-    background: rgba(14, 20, 26, 0.65) !important;
+    background: rgba(12, 18, 24, 0.86) !important;
+    border: 1px solid #4B6070 !important;
     scrollbar-width: thin !important;
     scrollbar-color: #596D7D rgba(12, 18, 24, 0.7) !important;
   }
@@ -1514,22 +1623,40 @@ html body #screen-morning .notice-memo-seoyeon {
     gap: 0 !important;
     min-height: 0 !important;
     height: 100% !important;
-    transform: skewX(-14deg) !important;
-  }
-  html body #screen-work #overhaul-tray .tray-tools-grid:has(> :nth-child(5)) .tool-card {
     transform: none !important;
+    overflow: visible !important;
+  }
+  /* Drawer Bay 2 UV Flashlight Purple Glow & Bay 4 Lightbox Cyan Glow */
+  html body #screen-work #overhaul-tray .tool-card[id="btn-tool-T02"]::before {
+    content: '';
+    position: absolute;
+    inset: 4% 2% 14%;
+    background: radial-gradient(ellipse at 58% 60%, rgba(168, 85, 247, 0.50) 0%, rgba(126, 34, 206, 0.24) 44%, transparent 74%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  html body #screen-work #overhaul-tray .tool-card[id="btn-tool-T02"].armed::before {
+    background: radial-gradient(ellipse at 58% 60%, rgba(192, 132, 252, 0.72) 0%, rgba(147, 51, 234, 0.38) 50%, transparent 78%);
+  }
+  html body #screen-work #overhaul-tray .tool-card[id="btn-tool-T09"]::before {
+    content: '';
+    position: absolute;
+    inset: 4% 2% 14%;
+    background: radial-gradient(ellipse at 52% 52%, rgba(103, 232, 249, 0.42) 0%, rgba(34, 211, 238, 0.18) 48%, transparent 78%);
+    pointer-events: none;
+    z-index: 0;
   }
   html body #screen-work #overhaul-tray .tool-card:hover:not(:disabled) {
     background: rgba(103, 232, 249, 0.12) !important;
-    transform: skewX(-14deg) translateY(-2px) scale(1.05) !important;
+    transform: translateY(-2px) scale(1.05) !important;
   }
   html body #screen-work #overhaul-tray .tool-card.sealed::after {
     content: '봉인';
     position: absolute;
-    left: 12%;
-    right: 12%;
-    top: 40%;
-    background: rgba(185, 28, 28, 0.92);
+    left: 10%;
+    right: 10%;
+    top: 38%;
+    background: rgba(185, 28, 28, 0.94);
     border: 1px solid #FCA5A5;
     color: #FEF2F2;
     font-size: 9px;
@@ -1539,15 +1666,18 @@ html body #screen-morning .notice-memo-seoyeon {
     transform: rotate(-10deg);
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
     pointer-events: none;
+    z-index: 3;
   }
   html body #screen-work #overhaul-tray .tool-sealed-tag {
     display: none !important;
   }
   html body #screen-work #overhaul-tray .tool-sprite-img {
-    width: clamp(54px, 5.4vw, 86px) !important;
-    height: clamp(54px, 5.4vw, 86px) !important;
+    position: relative;
+    z-index: 1;
+    width: clamp(56px, 5.6vw, 90px) !important;
+    height: clamp(56px, 5.6vw, 90px) !important;
     object-fit: contain !important;
-    filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.95));
+    filter: brightness(1.12) contrast(1.05) drop-shadow(0 4px 2px rgba(0, 0, 0, 0.96)) drop-shadow(0 8px 8px rgba(0, 0, 0, 0.82));
   }
   html body #screen-work #overhaul-tray .tool-name {
     display: none !important;
@@ -1694,7 +1824,7 @@ html body #screen-morning .notice-memo-seoyeon {
     border-color: #6B5338 !important;
   }
 
-  /* ZONE E Sloped Steel Console: 100% Transparent Overlay onto EXACT Painted Dial + Amber Slit + 7 Painted 3D Keycaps */
+  /* ZONE E Sloped Steel Console: 100% Transparent Overlay onto EXACT Painted Dial + Amber Slit + 7 Painted 3D Keycaps (matrix3d glued!) */
   html body #screen-work.d3-overhaul #booth-stage #meter-row,
   html body #screen-work.d3-overhaul.meter-drawer-open #booth-stage #meter-row,
   html body #screen-work #booth-stage #meter-row {
@@ -1702,10 +1832,10 @@ html body #screen-morning .notice-memo-seoyeon {
     flex-direction: column !important;
     position: absolute !important;
     inset: auto !important;
-    left: 55.6% !important;
-    top: 53.6% !important;
-    width: 27.6% !important;
-    height: 14.4% !important;
+    left: 55.5% !important;
+    top: 53.5% !important;
+    width: 29.0% !important;
+    height: 15.6% !important;
     max-height: none !important;
     background: transparent !important;
     border: none !important;
@@ -1805,7 +1935,7 @@ html body #screen-morning .notice-memo-seoyeon {
     height: 100% !important;
     max-height: none !important;
     flex: 1 1 auto !important;
-    transform: skewX(12deg) !important;
+    transform: none !important;
   }
   html body #screen-work #meter-row .meter-left {
     grid-column: 2 !important;
@@ -1820,13 +1950,14 @@ html body #screen-morning .notice-memo-seoyeon {
     background: transparent !important;
     border: none !important;
     color: #F2FAFC !important;
-    padding: 3px 0 6px 8px !important;
+    padding: 2px !important;
     display: grid !important;
-    grid-template-columns: minmax(0, 1.04fr) minmax(0, 1.16fr) !important;
-    grid-template-rows: minmax(0, 1.18fr) minmax(0, 1fr) !important;
-    gap: 5px 4px !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-template-rows: minmax(0, 1.08fr) minmax(0, 1fr) !important;
+    gap: 6px 5px !important;
     align-items: stretch !important;
-    transform: none !important;
+    transform: none;
+    transform-origin: 0 0;
   }
   html body #screen-work #meter-row .probe-pair {
     display: none !important;
@@ -1836,7 +1967,7 @@ html body #screen-morning .notice-memo-seoyeon {
     grid-row: 1 !important;
     display: grid !important;
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    gap: 3px !important;
+    gap: 4px !important;
     flex-shrink: 0 !important;
     height: 100% !important;
     overflow: hidden !important;
@@ -1846,7 +1977,7 @@ html body #screen-morning .notice-memo-seoyeon {
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
-    font-size: clamp(7px, 0.52vw, 8.6px) !important;
+    font-size: clamp(7.2px, 0.54vw, 8.8px) !important;
     font-weight: 900 !important;
     padding: 1px 1px !important;
     min-height: 0 !important;
@@ -1865,15 +1996,15 @@ html body #screen-morning .notice-memo-seoyeon {
   }
   html body #screen-work #meter-row .target-chip-btn.active {
     border-color: #7DF9FF !important;
-    box-shadow: inset 0 0 8px rgba(125, 249, 255, 0.55) !important;
+    box-shadow: inset 0 0 8px rgba(125, 249, 255, 0.65), 0 0 6px rgba(125, 249, 255, 0.55) !important;
     outline: none !important;
   }
   html body #screen-work #meter-row .mode-btns {
-    grid-column: 2 !important;
+    grid-column: 3 / 5 !important;
     grid-row: 2 !important;
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 3px !important;
+    gap: 4px !important;
     flex-shrink: 0 !important;
     height: 100% !important;
   }
@@ -1888,7 +2019,7 @@ html body #screen-morning .notice-memo-seoyeon {
     padding: 1px 2px !important;
     min-height: 0 !important;
     height: 100% !important;
-    font-size: clamp(6.4px, 0.46vw, 7.8px) !important;
+    font-size: clamp(6.6px, 0.48vw, 8px) !important;
     font-weight: 900 !important;
     white-space: nowrap !important;
     text-shadow: 0 1px 2px #000, 0 0 2px #000 !important;
@@ -1898,7 +2029,7 @@ html body #screen-morning .notice-memo-seoyeon {
     border-color: rgba(125, 249, 255, 0.72) !important;
   }
   html body #screen-work #meter-row .meter-direct-row {
-    grid-column: 1 !important;
+    grid-column: 1 / 3 !important;
     grid-row: 2 !important;
     display: flex !important;
     gap: 2px !important;
