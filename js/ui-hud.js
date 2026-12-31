@@ -687,26 +687,54 @@ export function renderMeterDial(res, effLVal, baseLVal) {
   const showTick0 = effLVal > 8;
   const showTick100 = effLVal < 92;
 
+  const isAnalogShell = typeof document !== 'undefined' && document.getElementById('screen-work')?.classList.contains('d3-overhaul');
+  const [d1x, d1y] = polarPt(cx, cy, rOut, effLVal);
+  const [d2x, d2y] = polarPt(cx, cy, rOut, 100);
+  const [d3x, d3y] = polarPt(cx, cy, rOut - 11, 100);
+  const [d4x, d4y] = polarPt(cx, cy, rOut - 11, effLVal);
+  const dangerArc = isAnalogShell
+    ? '<path d="M ' + d1x.toFixed(1) + ' ' + d1y.toFixed(1)
+      + ' A ' + rOut + ' ' + rOut + ' 0 0 1 ' + d2x.toFixed(1) + ' ' + d2y.toFixed(1)
+      + ' L ' + d3x.toFixed(1) + ' ' + d3y.toFixed(1)
+      + ' A ' + (rOut - 11) + ' ' + (rOut - 11) + ' 0 0 0 ' + d4x.toFixed(1) + ' ' + d4y.toFixed(1)
+      + ' Z" fill="rgba(224,71,53,0.78)" stroke="none"/>'
+    : '';
+  const tickColor = isAnalogShell ? '#152328' : '#647B91';
+  const lblColor = isAnalogShell ? '#142228' : '#9CB0C4';
+  const needleColor = isAnalogShell ? '#11181C' : '#F8FAFC';
+  const effLabelColor = isAnalogShell ? '#A32018' : '#FCA5A5';
+  const effStroke = isAnalogShell ? '#CBE8DF' : '#0B1117';
+  const bgSvg = isAnalogShell
+    ? '<defs><radialGradient id="nullGlassBg" cx="50%" cy="42%" r="65%"><stop offset="0%" stop-color="#B0E0D2"/><stop offset="72%" stop-color="#7CB5A8"/><stop offset="100%" stop-color="#4A7E74"/></radialGradient></defs>'
+      + '<rect x="6" y="4" width="280" height="112" rx="6" fill="url(#nullGlassBg)" stroke="#1B2A2F" stroke-width="2.5"/>'
+      + dangerArc
+    : '<rect x="6" y="4" width="280" height="112" rx="5" fill="#0B1117"/>'
+      + '<path d="M 103.5 86 A 41.5 41.5 0 0 1 186.5 86" fill="none" stroke="#182430" stroke-width="47"/>';
+  const arcTrack = isAnalogShell
+    ? '<path d="M 80 86 A 65 65 0 0 1 210 86" fill="none" stroke="#152328" stroke-width="2.2"/>'
+      + '<path d="M 96 86 A 49 49 0 0 1 194 86" fill="none" stroke="#1E3136" stroke-width="1" stroke-dasharray="2 3"/>'
+      + '<text x="145" y="66" font-size="18" font-weight="900" letter-spacing="1.8" fill="#101B1F" text-anchor="middle" opacity="0.88">NULL</text>'
+    : '<path d="M 80 86 A 65 65 0 0 1 210 86" fill="none" stroke="#3E5266" stroke-width="2"/>'
+      + '<path d="M 127 86 A 18 18 0 0 1 163 86" fill="none" stroke="#3E5266" stroke-width="1.6"/>';
+
   svg.innerHTML =
     '<g>'
-    + '<rect x="6" y="4" width="280" height="112" rx="5" fill="#0B1117"/>'
-    + '<path d="M 103.5 86 A 41.5 41.5 0 0 1 186.5 86" fill="none" stroke="#182430" stroke-width="47"/>'
+    + bgSvg
     + bandPath
-    + '<path d="M 80 86 A 65 65 0 0 1 210 86" fill="none" stroke="#3E5266" stroke-width="2"/>'
-    + '<path d="M 127 86 A 18 18 0 0 1 163 86" fill="none" stroke="#3E5266" stroke-width="1.6"/>'
-    + '<line x1="80" y1="86" x2="90" y2="86" stroke="#647B91" stroke-width="2"/>'
-    + '<line x1="145" y1="21" x2="145" y2="31" stroke="#647B91" stroke-width="2"/>'
-    + '<line x1="210" y1="86" x2="200" y2="86" stroke="#647B91" stroke-width="2"/>'
+    + arcTrack
+    + '<line x1="80" y1="86" x2="91" y2="86" stroke="' + tickColor + '" stroke-width="2.2"/>'
+    + '<line x1="145" y1="21" x2="145" y2="32" stroke="' + tickColor + '" stroke-width="2.2"/>'
+    + '<line x1="210" y1="86" x2="199" y2="86" stroke="' + tickColor + '" stroke-width="2.2"/>'
     + baseLine
-    + '<line x1="' + el1.toFixed(1) + '" y1="' + ey1.toFixed(1) + '" x2="' + el2.toFixed(1) + '" y2="' + ey2.toFixed(1) + '" stroke="#E04F3E" stroke-width="3"/>'
-    + '<line x1="' + cx + '" y1="' + cy + '" x2="' + nx.toFixed(1) + '" y2="' + ny.toFixed(1) + '" stroke="#F8FAFC" stroke-width="2.6" stroke-linecap="round"/>'
-    + '<circle cx="' + cx + '" cy="' + cy + '" r="5.5" fill="#35F2A0" stroke="#0B1117" stroke-width="1.8"/>'
+    + '<line x1="' + el1.toFixed(1) + '" y1="' + ey1.toFixed(1) + '" x2="' + el2.toFixed(1) + '" y2="' + ey2.toFixed(1) + '" stroke="#DC3A2A" stroke-width="3.2"/>'
+    + '<line x1="' + cx + '" y1="' + cy + '" x2="' + nx.toFixed(1) + '" y2="' + ny.toFixed(1) + '" stroke="' + needleColor + '" stroke-width="2.8" stroke-linecap="round"/>'
+    + '<circle cx="' + cx + '" cy="' + cy + '" r="5.5" fill="' + (isAnalogShell ? '#1A2428' : '#35F2A0') + '" stroke="' + (isAnalogShell ? '#CBE8DF' : '#0B1117') + '" stroke-width="1.8"/>'
     + '</g>'
-    + '<text x="145" y="109" font-size="10" font-weight="700" fill="#9CB0C4" text-anchor="middle">' + rangeLabel + '</text>'
-    + (showTick50 ? '<text x="145" y="16" font-size="10" font-weight="700" fill="#9CB0C4" text-anchor="middle">50</text>' : '')
-    + (showTick0 ? '<text x="72" y="89" font-size="9.5" font-weight="700" fill="#9CB0C4" text-anchor="end">0</text>' : '')
-    + (showTick100 ? '<text x="218" y="89" font-size="9.5" font-weight="700" fill="#9CB0C4">100</text>' : '')
-    + '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" font-size="10" font-weight="700" fill="#FCA5A5" text-anchor="' + lAnchor + '" stroke="#0B1117" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">' + effTxt + '</text>';
+    + '<text x="145" y="109" font-size="10.5" font-weight="800" fill="' + lblColor + '" text-anchor="middle">' + rangeLabel + '</text>'
+    + (showTick50 ? '<text x="145" y="16" font-size="10" font-weight="800" fill="' + lblColor + '" text-anchor="middle">50</text>' : '')
+    + (showTick0 ? '<text x="72" y="89" font-size="9.5" font-weight="800" fill="' + lblColor + '" text-anchor="end">0</text>' : '')
+    + (showTick100 ? '<text x="218" y="89" font-size="9.5" font-weight="800" fill="' + lblColor + '">100</text>' : '')
+    + '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" font-size="10.5" font-weight="900" fill="' + effLabelColor + '" text-anchor="' + lAnchor + '" stroke="' + effStroke + '" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke">' + effTxt + '</text>';
 
   runtime.state.lastMeterRes = { res, effLVal, baseLVal };
   if (runtime.state.meterView === 'radar') renderSemanticRadar(res, effLVal);
