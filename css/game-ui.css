@@ -5,6 +5,8 @@
    ========================================================================== */
 
 :root {
+  --font-ui: 'Pretendard', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Noto Serif KR', 'Nanum Myeongjo', 'AppleMyungjo', 'Batang', Georgia, serif;
   --ink-paper: #1C1610;
   --ink-paper-muted: #4A3E30;
   --brass-gold: #F2D69A;
@@ -16,6 +18,27 @@
   --alert-amber: #F59E0B;
   --steel-bg: #141C22;
   --steel-border: #475866;
+}
+
+/* Remove cluttered default dotted underlines under clickable paper words */
+html body #screen-work .cargo-body .word-token {
+  border-bottom: 2px solid transparent !important;
+  text-decoration: none !important;
+  padding: 0 2px;
+  border-radius: 2px;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+html body #screen-work .cargo-body .word-token:hover {
+  background: rgba(103, 232, 249, 0.22) !important;
+  border-bottom-color: rgba(20, 60, 76, 0.55) !important;
+}
+html body #screen-work .cargo-body .word-token.edit-mode-hint {
+  border-bottom: 2px dashed rgba(180, 60, 30, 0.65) !important;
+}
+html body #screen-work .cargo-body .word-token.selected-probe {
+  background: rgba(250, 214, 52, 0.90) !important;
+  color: #0B0D0E !important;
+  border-bottom-color: rgba(180, 110, 0, 0.72) !important;
 }
 
 /* ---------- Reusable Physical Plate Buttons ---------- */
@@ -2145,6 +2168,364 @@ html body #screen-morning .notice-memo-seoyeon {
     color: var(--ink-paper) !important;
     padding: 18px 14px 12px !important;
     z-index: 44 !important;
+  }
+
+  /* ========================================================================
+     2x Aspect-Matched Supersampled Homography Typography & Layout Isolation
+     Renders each transformed surface at exact target aspect x2, then projects
+     via matrix3d -> zero stretching, zero squishing, razor-sharp downsampling!
+     ======================================================================== */
+  html body #screen-work .desk-docs-wrap,
+  html body #screen-work .desk-docs-wrap.has-aux {
+    position: relative !important;
+    width: 100% !important;
+    height: 100% !important;
+    display: block !important;
+  }
+  html body #screen-work .desk-main-col {
+    position: static !important;
+  }
+  html body #screen-work #meter-row #meter-controls {
+    position: relative !important;
+    width: 100% !important;
+    height: 100% !important;
+    display: block !important;
+  }
+  html body #screen-work #window-strip #billboard.homog-2x,
+  html body #screen-work #visitor-speech.homog-2x,
+  html body #screen-work .rack-top-bar.homog-2x,
+  html body #screen-work #overhaul-tray .tray-tabs.homog-2x,
+  html body #screen-work #overhaul-tray .tray-tools-grid.homog-2x,
+  html body #screen-work #rulebook-col.pinboard-mode .rb-binder.homog-2x,
+  html body #screen-work #desk-surface #cargo-paper.homog-2x,
+  html body #screen-work #desk-surface .desk-aux-col.homog-2x,
+  html body #screen-work #meter-row .meter-dial-wrap.homog-2x,
+  html body #screen-work #meter-row .meter-readout.homog-2x,
+  html body #screen-work #meter-row .meter-left.homog-2x {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    right: auto !important;
+    bottom: auto !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Flat-lift states revert cleanly to 1x readable overlays */
+  html body #screen-work #desk-surface #cargo-paper.flat-zoom {
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
+    width: 64% !important;
+    margin: 0 auto !important;
+    z-index: 95 !important;
+    max-height: none !important;
+    transform-origin: center center !important;
+    transform: scale(1.14) translateY(-16px) !important;
+    filter: saturate(0.84) brightness(1.02) !important;
+  }
+  html body #screen-work #desk-surface .desk-aux-col:not(.homog-2x) {
+    position: absolute !important;
+    left: 54% !important;
+    top: 2% !important;
+    width: 42% !important;
+    z-index: 95 !important;
+  }
+
+  /* Billboard: crisp Noto Sans KR 900 with open counters (no Black Han Sans blob!) */
+  html body #screen-work #window-strip #billboard.homog-2x .billboard-ad {
+    font-family: var(--font-ui) !important;
+    font-weight: 900 !important;
+    font-size: clamp(46px, 4.4vw, 72px) !important;
+    letter-spacing: 0.1em !important;
+    line-height: 1 !important;
+    color: #F4FFFF !important;
+    text-shadow: 0 0 6px #076678, 0 0 18px rgba(34, 211, 238, 0.92) !important;
+    white-space: nowrap !important;
+  }
+
+  /* Window sill speech slip (2x crisp dark ink) */
+  html body #screen-work.d3-overhaul #booth-stage #visitor-speech.homog-2x,
+  html body #screen-work #booth-stage #visitor-speech.homog-2x {
+    left: 0 !important;
+    top: 0 !important;
+    font-family: var(--font-ui) !important;
+    font-size: clamp(19px, 1.48vw, 25px) !important;
+    font-weight: 800 !important;
+    color: #0B0F12 !important;
+    padding: 8px 14px !important;
+    line-height: 1.28 !important;
+    border-width: 3px !important;
+    word-break: keep-all !important;
+  }
+
+  /* Cutting-mat letter paper (2x graphic-novel bold print) */
+  html body #screen-work #desk-surface #cargo-paper.homog-2x {
+    min-height: 0 !important;
+    padding: 20px 38px 44px !important;
+  }
+  html body #screen-work #cargo-paper.homog-2x .cargo-meta-bar {
+    gap: 4px 16px !important;
+    margin-bottom: 16px !important;
+    padding-bottom: 8px !important;
+    border-bottom: 3px solid #1C2224 !important;
+  }
+  html body #screen-work #cargo-paper.homog-2x .cargo-meta-bar .meta-chip {
+    font-size: clamp(17px, 1.35vw, 22px) !important;
+    color: #161A1D !important;
+    font-weight: 900 !important;
+    padding: 0 6px !important;
+  }
+  html body #screen-work #cargo-paper.homog-2x .cargo-body {
+    font-family: var(--font-ui) !important;
+    font-size: clamp(29px, 2.35vw, 40px) !important;
+    line-height: 1.5 !important;
+    font-weight: 800 !important;
+    color: #0B0E10 !important;
+    letter-spacing: -0.015em !important;
+  }
+  html body #screen-work #cargo-paper.homog-2x .cargo-body.handwriting {
+    font-family: var(--font-hand), var(--font-ui) !important;
+    font-size: clamp(32px, 2.55vw, 44px) !important;
+    line-height: 1.44 !important;
+    font-weight: 700 !important;
+  }
+  html body #screen-work #cargo-paper.homog-2x .cargo-body .word-token {
+    border-bottom-width: 3px !important;
+    padding: 0 4px !important;
+  }
+  html body #screen-work #cargo-paper.homog-2x .paper-zoom-btn {
+    width: 40px !important;
+    height: 40px !important;
+    font-size: 22px !important;
+    top: 10px !important;
+    right: 12px !important;
+    border-width: 2px !important;
+  }
+  html body #screen-work #cargo-paper.homog-2x .paper-pager {
+    right: 52px !important;
+    bottom: 12px !important;
+    gap: 8px !important;
+    padding: 5px 12px !important;
+    border-width: 2px !important;
+  }
+  html body #screen-work #cargo-paper.homog-2x .pager-btn {
+    font-size: 19px !important;
+    min-height: 36px !important;
+    padding: 0 12px !important;
+  }
+  html body #screen-work #cargo-paper.homog-2x .pager-info {
+    font-size: 19px !important;
+  }
+  html body #screen-work #cargo-paper.homog-2x .page-unread-dot {
+    font-size: 17px !important;
+    padding: 2px 8px !important;
+  }
+  html body #screen-work #cargo-paper.homog-2x .page-corner-fold {
+    width: 46px !important;
+    height: 46px !important;
+  }
+  html body #screen-work #cargo-paper.homog-2x .stamp-mark {
+    min-width: 240px !important;
+    min-height: 120px !important;
+    font-size: 42px !important;
+  }
+  html body #screen-work #cargo-paper.homog-2x.is-multipage {
+    box-shadow:
+      12px 12px 0 -2px #C8CBC0,
+      14px 14px 0 -2px #222628,
+      22px 22px 0 -4px #B8BCB0,
+      24px 24px 0 -4px #1C2022,
+      0 26px 52px rgba(0, 0, 0, 0.88) !important;
+  }
+
+  /* FORM-87 & Permit/Seal (2x aspect-matched, zero vertical stretching!) */
+  html body #screen-work .desk-aux-col.homog-2x {
+    gap: 12px !important;
+  }
+  html body #screen-work .desk-aux-col.homog-2x .sub-docs-row {
+    gap: 12px !important;
+  }
+  html body #screen-work .desk-aux-col.homog-2x .decl-card {
+    padding: 18px 26px 18px 38px !important;
+    font-size: clamp(20px, 1.55vw, 26px) !important;
+    font-weight: 800 !important;
+    color: #0B1114 !important;
+    line-height: 1.48 !important;
+  }
+  html body #screen-work .desk-aux-col.homog-2x .decl-field {
+    padding: 3px 0 !important;
+  }
+  html body #screen-work .desk-aux-col.homog-2x .permit-card,
+  html body #screen-work .desk-aux-col.homog-2x .seal-card {
+    padding: 14px 24px !important;
+    font-size: clamp(19px, 1.45vw, 24px) !important;
+    font-weight: 800 !important;
+    color: #0B1114 !important;
+  }
+  html body #screen-work .desk-aux-col.homog-2x .sub-doc-title {
+    font-size: clamp(21px, 1.6vw, 27px) !important;
+    padding-bottom: 6px !important;
+    margin-bottom: 8px !important;
+    border-bottom-width: 3px !important;
+  }
+
+  /* Console Dial, Amber Slit, 7 Keycaps, Edit LCD (2x razor-sharp!) */
+  html body #screen-work #meter-row .meter-dial-wrap.homog-2x .dial-mode-tabs {
+    top: 4px !important;
+    right: 6px !important;
+    gap: 4px !important;
+  }
+  html body #screen-work #meter-row .meter-dial-wrap.homog-2x .dial-mode-tabs button {
+    font-size: 14px !important;
+    min-height: 24px !important;
+    padding: 0 6px !important;
+    border-width: 2px !important;
+  }
+  html body #screen-work #meter-row .meter-readout.homog-2x {
+    padding: 0 !important;
+  }
+  html body #screen-work #meter-row .meter-readout.homog-2x #null-slit {
+    font-size: clamp(16px, 1.25vw, 21px) !important;
+    line-height: 1.24 !important;
+    font-weight: 800 !important;
+    color: #FFE082 !important;
+    padding: 2px 8px !important;
+    word-break: keep-all !important;
+    text-shadow: 0 0 8px rgba(245, 158, 11, 0.72), 0 1px 2px #000 !important;
+  }
+  html body #screen-work #meter-row .meter-left.homog-2x {
+    gap: 14px 10px !important;
+    padding: 4px !important;
+  }
+  html body #screen-work #meter-row .meter-left.homog-2x .target-chips {
+    gap: 8px !important;
+  }
+  html body #screen-work #meter-row .meter-left.homog-2x .target-chip-btn {
+    font-size: clamp(18px, 1.42vw, 24px) !important;
+    padding: 2px 4px !important;
+    border-width: 2px !important;
+    border-radius: 4px !important;
+    color: #F5FCFF !important;
+    text-shadow: 0 2px 4px #000, 0 0 3px #000 !important;
+  }
+  html body #screen-work #meter-row .meter-left.homog-2x .target-chip-btn:nth-child(2) {
+    color: #0D1610 !important;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+  }
+  html body #screen-work #meter-row .meter-left.homog-2x .mode-btns {
+    gap: 8px !important;
+  }
+  html body #screen-work #meter-row .meter-left.homog-2x .mode-btns button {
+    font-size: clamp(17px, 1.32vw, 22px) !important;
+    border-width: 2px !important;
+    text-shadow: 0 2px 4px #000 !important;
+  }
+  html body #screen-work #meter-row .meter-left.homog-2x .meter-direct-input,
+  html body #screen-work #meter-row .meter-left.homog-2x .meter-target-select {
+    font-size: clamp(16.5px, 1.28vw, 21px) !important;
+    padding: 0 10px !important;
+    text-shadow: 0 2px 4px #000 !important;
+  }
+  html body #screen-work .rack-top-bar.homog-2x #rack-edit-quota.active {
+    font-size: clamp(20px, 1.55vw, 26px) !important;
+    color: #FDE068 !important;
+    text-shadow: 0 0 12px rgba(245, 158, 11, 0.95), 0 2px 3px #000 !important;
+  }
+
+  /* Drawer 5 Tabs & 4 Bays (2x un-squished!) */
+  html body #screen-work #overhaul-tray .tray-tabs.homog-2x {
+    gap: 8px !important;
+  }
+  html body #screen-work #overhaul-tray .tray-tabs.homog-2x .tray-tab-btn,
+  html body #screen-work #overhaul-tray .tray-tabs.homog-2x .tray-notebook-btn {
+    font-size: clamp(19px, 1.5vw, 26px) !important;
+    font-weight: 900 !important;
+    color: #D8ECF4 !important;
+    border-width: 2px !important;
+    border-radius: 4px !important;
+    text-shadow: 0 2px 4px #000 !important;
+  }
+  html body #screen-work #overhaul-tray .tray-tabs.homog-2x .tray-tab-btn.active {
+    color: #FFFFFF !important;
+  }
+  html body #screen-work #overhaul-tray .tray-tools-grid.homog-2x {
+    gap: 14px !important;
+    padding: 8px 10px 0 !important;
+  }
+  html body #screen-work #overhaul-tray .tray-tools-grid.homog-2x .tool-sprite-img {
+    width: clamp(118px, 11.4vw, 184px) !important;
+    height: clamp(118px, 11.4vw, 184px) !important;
+  }
+  html body #screen-work #overhaul-tray .tray-tools-grid.homog-2x .tool-cost {
+    font-size: clamp(19px, 1.48vw, 25px) !important;
+    font-weight: 900 !important;
+    color: #F0FAFE !important;
+    text-shadow: 0 2px 4px #000, 0 0 4px #000 !important;
+  }
+  html body #screen-work #overhaul-tray .tray-tools-grid.homog-2x .tool-card.sealed::after {
+    font-size: 20px !important;
+    padding: 2px 0 !important;
+    border-width: 2px !important;
+  }
+
+  /* Pinboard (2x crisp, zero native scrollbar, all 3 cards + full headers fit!) */
+  html body #screen-work #rulebook-col.pinboard-mode .rb-binder.homog-2x {
+    padding: 10px 8px !important;
+  }
+  html body #screen-work #rulebook-col.pinboard-mode .rb-binder.homog-2x #rb-content {
+    scrollbar-width: none !important;
+  }
+  html body #screen-work #rulebook-col.pinboard-mode .rb-binder.homog-2x #rb-content::-webkit-scrollbar {
+    display: none !important;
+  }
+  html body #screen-work #rulebook-col.pinboard-mode .rb-binder.homog-2x .pinboard-cards {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) !important;
+    gap: 8px !important;
+    align-content: start !important;
+  }
+  html body #screen-work #rulebook-col.pinboard-mode .rb-binder.homog-2x .pin-card {
+    padding: 7px 6px 6px !important;
+    border-width: 2px !important;
+    font-size: clamp(12.5px, 0.96vw, 15.5px) !important;
+    line-height: 1.24 !important;
+    color: #0C1012 !important;
+    font-weight: 700 !important;
+  }
+  html body #screen-work #rulebook-col.pinboard-mode .rb-binder.homog-2x .pin-card.pin-card-ex {
+    padding: 6px 7px !important;
+  }
+  html body #screen-work #rulebook-col.pinboard-mode .rb-binder.homog-2x .rb-card-head {
+    font-size: clamp(13px, 1.02vw, 16px) !important;
+    margin-bottom: 4px !important;
+    font-weight: 900 !important;
+    color: #0A0D0F !important;
+    letter-spacing: -0.02em !important;
+  }
+  html body #screen-work #rulebook-col.pinboard-mode .rb-binder.homog-2x .rb-card-head .rb-sub {
+    display: none !important;
+  }
+  html body #screen-work #rulebook-col.pinboard-mode .rb-binder.homog-2x .pin-chip-wrap {
+    gap: 3px !important;
+  }
+  html body #screen-work #rulebook-col.pinboard-mode .rb-binder.homog-2x .pin-chip {
+    font-size: clamp(11.5px, 0.9vw, 14.5px) !important;
+    padding: 0 3px !important;
+    border-width: 1.5px !important;
+    color: #0C1012 !important;
+    font-weight: 800 !important;
+    line-height: 1.28 !important;
+  }
+  html body #screen-work #rulebook-col.pinboard-mode .rb-binder.homog-2x .pin-rule-row {
+    font-size: clamp(12px, 0.92vw, 15px) !important;
+    line-height: 1.25 !important;
+    margin-bottom: 2px !important;
+  }
+  html body #screen-work #rulebook-col.pinboard-mode .rb-binder.homog-2x .rb-new-tag {
+    font-size: 11px !important;
+    padding: 0 4px !important;
   }
 }
 

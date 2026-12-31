@@ -1310,7 +1310,7 @@ const STAGE_QUADS = Object.freeze({
   editLcd:      [[59.2, 71.4], [66.4, 70.8], [67.8, 76.2], [60.2, 76.8]],
   drawerTabs:   [[60.6, 80.6], [88.6, 77.8], [89.4, 80.8], [61.1, 83.6]],
   drawerBays:   [[62.6, 84.4], [91.4, 80.8], [96.8, 93.8], [66.4, 98.6]],
-  speech:       [[28.6, 50.6], [42.6, 50.4], [44.0, 54.4], [29.2, 54.8]],
+  speech:       [[28.2, 50.2], [43.2, 50.0], [44.6, 55.4], [28.8, 55.8]],
   letterHasAux: [[6.2, 63.2],  [35.4, 63.2], [37.4, 86.4], [4.2, 86.4]],
   letterSolo:   [[5.5, 62.5],  [40.2, 62.5], [42.6, 86.4], [3.8, 86.4]],
   form87:       [[38.6, 63.4], [52.6, 64.0], [56.2, 86.2], [40.4, 86.0]]
@@ -1370,25 +1370,38 @@ function getUnTransformedOffsetInStage(el, stage) {
 
 function clearElHomography(el) {
   if (!el) return;
-  if (el.dataset.homogApplied) {
-    el.style.transform = '';
-    el.style.transformOrigin = '';
+  if (el.dataset.homogApplied || el.classList.contains('homog-2x')) {
+    el.classList.remove('homog-2x');
+    el.style.removeProperty('width');
+    el.style.removeProperty('height');
+    el.style.removeProperty('transform');
+    el.style.removeProperty('transform-origin');
     delete el.dataset.homogApplied;
   }
 }
 
-function applyQuadToEl(el, stage, quadPct, W, H) {
+function applyQuadToEl(el, stage, quadPct, W, H, scale = 2) {
   if (!el) return;
+  const dstStage = quadPct.map(([px, py]) => [(px / 100) * W, (py / 100) * H]);
+  const topW = Math.hypot(dstStage[1][0] - dstStage[0][0], dstStage[1][1] - dstStage[0][1]);
+  const botW = Math.hypot(dstStage[2][0] - dstStage[3][0], dstStage[2][1] - dstStage[3][1]);
+  const leftH = Math.hypot(dstStage[3][0] - dstStage[0][0], dstStage[3][1] - dstStage[0][1]);
+  const rightH = Math.hypot(dstStage[2][0] - dstStage[1][0], dstStage[2][1] - dstStage[1][1]);
+  const preW = Math.max(40, Math.round(((topW + botW) / 2) * scale));
+  const preH = Math.max(24, Math.round(((leftH + rightH) / 2) * scale));
+
+  el.classList.add('homog-2x');
+  el.style.setProperty('width', preW + 'px', 'important');
+  el.style.setProperty('height', preH + 'px', 'important');
+
   const off = getUnTransformedOffsetInStage(el, stage);
-  const w = el.offsetWidth;
-  const h = el.offsetHeight;
-  if (!off || w < 2 || h < 2) { clearElHomography(el); return; }
+  if (!off) { clearElHomography(el); return; }
   const [ox, oy] = off;
-  const dst = quadPct.map(([px, py]) => [(px / 100) * W - ox, (py / 100) * H - oy]);
-  const mat = computeHomographyMatrix3d(w, h, dst);
+  const dstLocal = dstStage.map(([x, y]) => [x - ox, y - oy]);
+  const mat = computeHomographyMatrix3d(preW, preH, dstLocal);
   if (!mat) { clearElHomography(el); return; }
-  el.style.transformOrigin = '0 0';
-  el.style.transform = mat;
+  el.style.setProperty('transform-origin', '0 0', 'important');
+  el.style.setProperty('transform', mat, 'important');
   el.dataset.homogApplied = '1';
 }
 
