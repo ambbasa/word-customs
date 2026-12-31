@@ -940,8 +940,9 @@ export function paginateCargoBody(cargo) {
   if (body.length <= 95 && lineCount <= 4) {
     return [{ index: 0, text: body, tokens: allTokens }];
   }
-  const maxTarget = lineCount > 4 ? 115 : Math.max(90, Math.min(115, Math.ceil(body.length / Math.ceil(body.length / 108))));
-  const chunks = splitChunkTextRanges(body, maxTarget, 4);
+  const maxLinesPerPage = lineCount > 4 ? 3 : 4;
+  const maxTarget = lineCount > 4 ? 85 : Math.max(85, Math.min(105, Math.ceil(body.length / Math.ceil(body.length / 96))));
+  const chunks = splitChunkTextRanges(body, maxTarget, maxLinesPerPage);
   const pages = [];
   let tCursor = 0;
   for (let pi = 0; pi < chunks.length; pi++) {

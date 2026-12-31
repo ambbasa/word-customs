@@ -699,15 +699,13 @@ export function renderMeterDial(res, effLVal, baseLVal) {
       + ' A ' + (rOut - 11) + ' ' + (rOut - 11) + ' 0 0 0 ' + d4x.toFixed(1) + ' ' + d4y.toFixed(1)
       + ' Z" fill="rgba(224,71,53,0.78)" stroke="none"/>'
     : '';
-  const tickColor = isAnalogShell ? '#152328' : '#647B91';
-  const lblColor = isAnalogShell ? '#142228' : '#9CB0C4';
-  const needleColor = isAnalogShell ? '#11181C' : '#F8FAFC';
-  const effLabelColor = isAnalogShell ? '#A32018' : '#FCA5A5';
-  const effStroke = isAnalogShell ? '#CBE8DF' : '#0B1117';
+  const tickColor = isAnalogShell ? '#132025' : '#647B91';
+  const lblColor = isAnalogShell ? '#101B20' : '#9CB0C4';
+  const needleColor = isAnalogShell ? '#10171B' : '#F8FAFC';
+  const effLabelColor = isAnalogShell ? '#8F1912' : '#FCA5A5';
+  const effStroke = isAnalogShell ? '#A8D8CA' : '#0B1117';
   const bgSvg = isAnalogShell
-    ? '<defs><radialGradient id="nullGlassBg" cx="50%" cy="42%" r="65%"><stop offset="0%" stop-color="#B0E0D2"/><stop offset="72%" stop-color="#7CB5A8"/><stop offset="100%" stop-color="#4A7E74"/></radialGradient></defs>'
-      + '<rect x="6" y="4" width="280" height="112" rx="6" fill="url(#nullGlassBg)" stroke="#1B2A2F" stroke-width="2.5"/>'
-      + dangerArc
+    ? dangerArc
     : '<rect x="6" y="4" width="280" height="112" rx="5" fill="#0B1117"/>'
       + '<path d="M 103.5 86 A 41.5 41.5 0 0 1 186.5 86" fill="none" stroke="#182430" stroke-width="47"/>';
   const arcTrack = isAnalogShell

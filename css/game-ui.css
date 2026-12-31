@@ -420,7 +420,7 @@ html body #screen-morning .notice-memo-seoyeon {
     object-fit: contain !important;
     object-position: center bottom !important;
     background: transparent !important;
-    filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
+    filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.62)) contrast(1.06) saturate(0.8) brightness(0.9);
   }
   html body #screen-work #visitor-portrait .portrait-glass-glare {
     display: none !important;
@@ -487,32 +487,32 @@ html body #screen-morning .notice-memo-seoyeon {
     text-overflow: ellipsis;
   }
 
-  /* Angled cream speech note resting cleanly on the painted RIGHT window sill */
+  /* Compact flat cream speech slip lying strictly on the painted RIGHT window sill */
   html body #screen-work.d3-overhaul #booth-stage #visitor-speech,
   html body #screen-work #booth-stage #visitor-speech {
     position: absolute !important;
     inset: auto !important;
-    left: 26.2% !important;
-    top: 48.2% !important;
-    width: 17.6% !important;
-    max-height: 7.4% !important;
+    left: 28.4% !important;
+    top: 50.6% !important;
+    width: 15.6% !important;
+    max-height: 5.6% !important;
     overflow-y: auto !important;
-    scrollbar-width: thin !important;
-    scrollbar-color: #6B5338 transparent !important;
-    background: linear-gradient(175deg, #ECE0C2 0%, #D9C79E 100%) !important;
-    border: 1.5px solid #2A2218 !important;
+    scrollbar-width: none !important;
+    background: url('../assets/ui/paper_sheet.webp') center / 100% 100% no-repeat !important;
+    border: 1px solid #2E2418 !important;
     border-radius: 1px !important;
-    box-shadow: 2px 5px 10px rgba(0, 0, 0, 0.78) !important;
-    color: var(--ink-paper) !important;
+    box-shadow: 2px 4px 8px rgba(0, 0, 0, 0.78) !important;
+    color: #16100A !important;
     font-family: var(--font-serif) !important;
-    font-size: clamp(9.5px, 0.72vw, 12px) !important;
-    line-height: 1.28 !important;
+    font-size: clamp(8.2px, 0.62vw, 10.2px) !important;
+    line-height: 1.24 !important;
     font-weight: 800 !important;
-    padding: 4px 9px !important;
-    transform: rotate(-1.8deg) !important;
+    padding: 3px 7px !important;
+    transform: perspective(500px) rotateX(16deg) rotate(-2.2deg) !important;
     z-index: 28 !important;
     pointer-events: auto !important;
   }
+  html body #screen-work #visitor-speech::-webkit-scrollbar { display: none; }
   html body #screen-work #visitor-speech::before {
     display: none !important;
   }
@@ -580,36 +580,36 @@ html body #screen-morning .notice-memo-seoyeon {
   }
 
   html body #screen-work .prop-tag {
-    background: rgba(18, 25, 30, 0.78) !important;
-    border: 1px solid rgba(110, 134, 148, 0.6) !important;
-    border-radius: 2px !important;
-    color: #DCECF2 !important;
-    padding: 0 4px !important;
-    font-size: clamp(7.5px, 0.58vw, 9.5px) !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    color: #E2EEF2 !important;
+    padding: 0 2px !important;
+    font-size: clamp(7.8px, 0.62vw, 10px) !important;
     font-weight: 900 !important;
-    text-shadow: 0 1px 2px #000;
+    text-shadow: 0 1px 2px #000, 0 0 2px #000 !important;
     margin: 0;
     white-space: nowrap;
   }
 
-  /* ZONE B: Curved Dark-Teal CRT Readout strictly inside painted CRT glass */
+  /* ZONE B: Curved Dark-Teal CRT Readout (3 spacious glowing lines matching master!) */
   html body #screen-work.d3-overhaul #booth-stage .top-group,
   html body #screen-work #booth-stage .top-group {
     position: absolute !important;
     inset: auto !important;
-    left: 54.6% !important;
-    top: 11.4% !important;
-    width: 19.2% !important;
-    height: 22.0% !important;
+    left: 55.0% !important;
+    top: 12.0% !important;
+    width: 18.6% !important;
+    height: 21.0% !important;
     background: transparent !important;
     border: none !important;
-    padding: 6px 10px !important;
+    padding: 6px 8px !important;
     display: flex !important;
     flex-wrap: wrap !important;
     align-items: center !important;
     align-content: center !important;
-    justify-content: flex-start !important;
-    gap: 4px 10px !important;
+    justify-content: center !important;
+    gap: 5px 10px !important;
     z-index: 26 !important;
     pointer-events: auto !important;
     overflow: hidden !important;
@@ -625,20 +625,28 @@ html body #screen-morning .notice-memo-seoyeon {
     padding: 0 !important;
     margin: 0 !important;
     font-family: var(--font-mono) !important;
-    font-size: clamp(9px, 0.78vw, 13px) !important;
-    font-weight: 700 !important;
-    line-height: 1.3 !important;
-    color: #9EE8DC !important;
-    text-shadow: 0 0 8px rgba(92, 232, 212, 0.65) !important;
+    font-size: clamp(9.5px, 0.84vw, 13.5px) !important;
+    font-weight: 800 !important;
+    line-height: 1.32 !important;
+    color: #9EEFE0 !important;
+    text-shadow: 0 0 8px rgba(92, 232, 212, 0.72) !important;
   }
   html body #screen-work .top-group #hud-day {
-    color: #79F4F2 !important;
-    font-size: clamp(10px, 0.88vw, 14.5px) !important;
+    color: #7EF9F4 !important;
+    font-size: clamp(10.5px, 0.9vw, 14.5px) !important;
     font-weight: 900 !important;
+  }
+  html body #screen-work .top-group #hud-clock {
+    color: #F7DC88 !important;
+    text-shadow: 0 0 7px rgba(245, 206, 116, 0.62) !important;
   }
   html body #screen-work .top-group .clock-bar,
   html body #screen-work .top-group #hud-clock-end,
-  html body #screen-work .top-group .winter-bar {
+  html body #screen-work .top-group .winter-bar,
+  html body #screen-work .top-group #hud-insp-pill,
+  html body #screen-work .top-group #hud-rev-pill,
+  html body #screen-work .top-group #hud-surge-pill,
+  html body #screen-work .top-group #hud-family-pill:not(.plate-alert) {
     display: none !important;
   }
   html body #screen-work .top-group .plate-alert {
@@ -721,19 +729,19 @@ html body #screen-morning .notice-memo-seoyeon {
     50% { filter: brightness(1.28); }
   }
 
-  /* 5 Riveted Steel Keycaps mapped 1-to-1 directly above CRT */
+  /* 5 Riveted Steel Keycaps mapped 1-to-1 to measured TOP5_X directly above CRT */
   html body #screen-work.d3-overhaul #booth-stage .top-btns,
   html body #screen-work #booth-stage .top-btns {
     position: absolute !important;
     inset: auto !important;
-    left: 53.9% !important;
-    top: 2.8% !important;
-    width: 20.6% !important;
+    left: 54.4% !important;
+    top: 3.1% !important;
+    width: 21.1% !important;
     height: 4.5% !important;
     display: grid !important;
     grid-template-columns: repeat(5, 1fr) !important;
     align-items: center !important;
-    gap: 2px !important;
+    gap: 3px !important;
     z-index: 60 !important;
     pointer-events: auto !important;
   }
@@ -742,13 +750,13 @@ html body #screen-morning .notice-memo-seoyeon {
     border: 1px solid transparent !important;
     border-radius: 2px !important;
     box-shadow: none !important;
-    color: #ECF6FA !important;
+    color: #E8F4F8 !important;
     padding: 0 2px !important;
     height: 100% !important;
     min-height: 0 !important;
-    font-size: clamp(8.5px, 0.68vw, 11px) !important;
+    font-size: clamp(8.2px, 0.66vw, 10.8px) !important;
     font-weight: 900 !important;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.96), 0 0 2px #000 !important;
+    text-shadow: 0 1px 3px #000, 0 0 2px #000 !important;
     white-space: nowrap !important;
     overflow: hidden !important;
     cursor: pointer !important;
@@ -758,7 +766,7 @@ html body #screen-morning .notice-memo-seoyeon {
     border-color: var(--desk-neon-cyan) !important;
     color: #FFFFFF !important;
   }
-  /* Front Desk Apron Bay 3: Yellow pinned sticky note ('포스트잇') */
+  /* Front Desk Apron Bay 3: Painted sticky_note.webp cropped to remove empty alpha margins */
   html body #screen-work.d3-overhaul #booth-stage #btn-hud-sticky,
   html body #screen-work #booth-stage #btn-hud-sticky {
     position: fixed !important;
@@ -766,50 +774,42 @@ html body #screen-morning .notice-memo-seoyeon {
     align-items: center !important;
     justify-content: center !important;
     inset: auto !important;
-    background: linear-gradient(175deg, #F0DA78 0%, #D2B84A 100%) !important;
-    color: #1C1608 !important;
-    border: 1.5px solid #4F3E14 !important;
-    border-radius: 1px !important;
+    background: url('../assets/ui/sticky_note.webp') center 52% / 100% 210% no-repeat !important;
+    background-color: transparent !important;
+    color: #1A1306 !important;
+    border: none !important;
+    border-radius: 0 !important;
     width: calc(min(100vw, calc(100vh * 16 / 9)) * 0.088) !important;
-    height: calc(min(100vh, calc(100vw * 9 / 16)) * 0.056) !important;
+    height: calc(min(100vh, calc(100vw * 9 / 16)) * 0.072) !important;
     min-height: 0 !important;
-    padding: 2px 6px !important;
-    font-size: clamp(9.5px, 0.78vw, 12.5px) !important;
+    padding: 10px 6px 0 !important;
+    font-size: clamp(9.5px, 0.76vw, 12.2px) !important;
     font-weight: 900 !important;
-    box-shadow: 2px 4px 10px rgba(0, 0, 0, 0.78) !important;
+    box-shadow: none !important;
+    filter: drop-shadow(2px 4px 6px rgba(0, 0, 0, 0.85)) !important;
     text-shadow: none !important;
     transform: rotate(-1.6deg) !important;
     z-index: 62 !important;
     pointer-events: auto !important;
-    left: calc((100vw - min(100vw, calc(100vh * 16 / 9))) / 2 + min(100vw, calc(100vh * 16 / 9)) * 0.348) !important;
-    bottom: calc((100vh - min(100vh, calc(100vw * 9 / 16))) / 2 + min(100vh, calc(100vw * 9 / 16)) * 0.014) !important;
+    left: calc((100vw - min(100vw, calc(100vh * 16 / 9))) / 2 + min(100vw, calc(100vh * 16 / 9)) * 0.352) !important;
+    bottom: calc((100vh - min(100vh, calc(100vw * 9 / 16))) / 2 + min(100vh, calc(100vw * 9 / 16)) * 0.010) !important;
   }
   html body #screen-work #btn-hud-sticky::before {
-    content: '';
-    position: absolute;
-    top: -4px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 32%, #FCA5A5, #DC2626 60%, #7F1D1D);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    display: none !important;
   }
   html body #screen-work #btn-hud-sticky.sticky-danger {
-    border-color: #EF4444 !important;
-    box-shadow: 0 0 14px 3px rgba(239, 68, 68, 0.92) !important;
+    filter: drop-shadow(0 0 12px rgba(239, 68, 68, 0.96)) !important;
     animation: lamp-alert-pulse 0.9s ease-in-out infinite !important;
   }
 
-  /* ZONE C: 3/4 Perspective Right-Wall Angled Shelf Props (absolute inside transformed pinboard!) */
+  /* ZONE C: 3/4 Perspective Right-Wall Angled Shelf Props (pure sprites, zero floating labels!) */
   html body #screen-work #rulebook-col.pinboard-mode .rb-mode-bar {
     position: absolute !important;
     inset: auto !important;
-    left: -24% !important;
-    top: -80% !important;
-    width: 34% !important;
-    height: 50% !important;
+    left: -26% !important;
+    top: -86% !important;
+    width: 38% !important;
+    height: 58% !important;
     margin: 0 !important;
     z-index: 32 !important;
     transform: skewY(-5deg) !important;
@@ -829,23 +829,18 @@ html body #screen-morning .notice-memo-seoyeon {
   }
   html body #screen-work #rulebook-col.pinboard-mode .rb-binder-sprite {
     display: block !important;
-    width: 92% !important;
-    height: 82% !important;
+    width: 96% !important;
+    height: 96% !important;
     object-fit: contain !important;
-    filter: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.92)) saturate(0.55) brightness(0.86) contrast(1.08);
+    filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.92)) !important;
     transition: transform 0.14s ease, filter 0.14s ease;
   }
   html body #screen-work #rulebook-col.pinboard-mode .rb-binder-btn:hover .rb-binder-sprite {
-    transform: translateY(-3px) scale(1.08);
-    filter: drop-shadow(0 0 10px rgba(103, 232, 249, 0.7)) saturate(0.85);
+    transform: translateY(-3px) scale(1.06);
+    filter: drop-shadow(0 0 10px rgba(103, 232, 249, 0.78)) !important;
   }
   html body #screen-work #rulebook-col.pinboard-mode #rb-binder-btn-label {
-    background: rgba(14, 20, 26, 0.86) !important;
-    border: 1px solid #4F6372 !important;
-    color: #D2E4EC !important;
-    padding: 0 4px !important;
-    font-size: clamp(6.6px, 0.48vw, 8.2px) !important;
-    white-space: nowrap;
+    display: none !important;
   }
 
   /* Hide desktop floating meter drawer button (NULL meter is permanently docked on console!) */
@@ -854,15 +849,15 @@ html body #screen-morning .notice-memo-seoyeon {
     display: none !important;
   }
 
-  /* Keepsakes row standing on angled right-wall shelf */
+  /* Keepsakes row standing flush on angled right-wall shelf (pure sprites, zero pills!) */
   html body #screen-work.d3-overhaul #booth-stage #desk-keepsakes,
   html body #screen-work #booth-stage #desk-keepsakes {
     position: absolute !important;
     inset: auto !important;
     left: 86.2% !important;
-    top: 13.0% !important;
-    width: 13.2% !important;
-    height: 11.4% !important;
+    top: 12.2% !important;
+    width: 13.4% !important;
+    height: 12.2% !important;
     transform: perspective(700px) rotateY(-12deg) skewY(4deg) !important;
     transform-origin: left bottom !important;
     background: transparent !important;
@@ -875,7 +870,8 @@ html body #screen-morning .notice-memo-seoyeon {
     z-index: 32 !important;
     pointer-events: auto !important;
   }
-  html body #screen-work #desk-keepsakes .keepsake-label {
+  html body #screen-work #desk-keepsakes .keepsake-label,
+  html body #screen-work #desk-keepsakes .keepsake-tag {
     display: none !important;
   }
   html body #screen-work #desk-keepsakes .keepsake-btn {
@@ -896,43 +892,32 @@ html body #screen-morning .notice-memo-seoyeon {
   }
   html body #screen-work #desk-keepsakes .keepsake-btn:hover {
     transform: translateY(-3px) scale(1.08);
-    filter: drop-shadow(0 0 8px rgba(103, 232, 249, 0.72));
+    filter: drop-shadow(0 0 8px rgba(103, 232, 249, 0.78));
   }
   html body #screen-work #desk-keepsakes .keepsake-sprite {
     width: 100%;
-    height: 82%;
+    height: 92%;
     object-fit: contain;
-    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.92)) saturate(0.5) brightness(0.84) contrast(1.06);
-  }
-  html body #screen-work #desk-keepsakes .keepsake-tag {
-    background: rgba(14, 20, 26, 0.85);
-    color: #C8DCE6;
-    font-size: clamp(6px, 0.44vw, 7.6px);
-    padding: 0 2px;
-    border-radius: 1px;
-    white-space: nowrap;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.92));
   }
 
-  /* ZONE C: 3/4 Angled Right-Wall Pinboard strictly inside painted wooden frame */
+  /* ZONE C: 3/4 Angled Right-Wall Pinboard inset strictly inside cork margins */
   html body #screen-work.d3-overhaul #booth-stage #rulebook-col.pinboard-mode,
   html body #screen-work #booth-stage #rulebook-col.pinboard-mode {
     display: flex !important;
     flex-direction: column !important;
     position: absolute !important;
     inset: auto !important;
-    left: 84.4% !important;
-    top: 30.8% !important;
-    width: 14.0% !important;
-    height: 22.8% !important;
-    transform: perspective(650px) rotateY(-18deg) skewY(11deg) !important;
+    left: 84.8% !important;
+    top: 32.0% !important;
+    width: 12.6% !important;
+    height: 21.8% !important;
+    transform: perspective(650px) rotateY(-18deg) skewY(12deg) !important;
     transform-origin: left center !important;
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
-    padding: 6px 6px 4px !important;
+    padding: 8px 6px !important;
     z-index: 25 !important;
     pointer-events: auto !important;
     overflow: visible !important;
@@ -1002,15 +987,15 @@ html body #screen-morning .notice-memo-seoyeon {
     background: rgba(202, 138, 4, 0.28) !important;
   }
 
-  /* ZONE D: Cutting Mat Document + Right Bare-Steel FORM-87 */
+  /* ZONE D: 3/4 Perspective Cutting Mat Document + Right Bare-Steel FORM-87 */
   html body #screen-work.d3-overhaul #booth-stage #desk-surface,
   html body #screen-work #booth-stage #desk-surface {
     position: absolute !important;
     inset: auto !important;
-    left: 2.2% !important;
-    top: 58.6% !important;
-    width: 50.8% !important;
-    height: 31.4% !important;
+    left: 4.8% !important;
+    top: 61.2% !important;
+    width: 50.6% !important;
+    height: 28.0% !important;
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
@@ -1049,8 +1034,8 @@ html body #screen-morning .notice-memo-seoyeon {
   }
   html body #screen-work .desk-docs-wrap.has-aux {
     display: grid !important;
-    grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr) !important;
-    gap: 8px !important;
+    grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.92fr) !important;
+    gap: 12px !important;
     align-items: start !important;
   }
   html body #screen-work .desk-main-col {
@@ -1089,9 +1074,10 @@ html body #screen-morning .notice-memo-seoyeon {
     border: none !important;
     box-shadow: 0 12px 24px rgba(0, 0, 0, 0.8) !important;
     color: var(--ink-paper) !important;
-    padding: 10px 16px 26px !important;
-    min-height: 158px !important;
-    transform: rotate(-0.35deg);
+    padding: 8px 16px 24px !important;
+    min-height: 146px !important;
+    transform: perspective(1050px) rotateX(9deg) !important;
+    transform-origin: center bottom !important;
     transition: transform 0.18s ease, opacity 0.18s ease;
   }
   html body #screen-work .cargo-paper.is-multipage {
@@ -1106,31 +1092,37 @@ html body #screen-morning .notice-memo-seoyeon {
     animation: page-flip-in 0.22s ease-out !important;
   }
   @keyframes page-flip-in {
-    from { opacity: 0.45; transform: rotate(-1.2deg) translateX(10px); }
-    to { opacity: 1; transform: rotate(-0.35deg) translateX(0); }
+    from { opacity: 0.45; transform: perspective(1050px) rotateX(9deg) translateX(10px); }
+    to { opacity: 1; transform: perspective(1050px) rotateX(9deg) translateX(0); }
   }
   html body #screen-work .cargo-paper.media-postcard {
     background: url('../assets/ui/paper_postcard.webp') center / 100% 100% no-repeat !important;
   }
   html body #screen-work .cargo-body {
-    color: var(--ink-paper) !important;
-    font-size: clamp(12.5px, 0.98vw, 15.5px) !important;
+    color: #140F0A !important;
+    font-weight: 700 !important;
+    font-size: clamp(12.5px, 1.02vw, 16px) !important;
     line-height: 1.38 !important;
   }
   html body #screen-work .cargo-body.handwriting {
-    font-size: clamp(13.5px, 1.06vw, 17px) !important;
-    line-height: 1.34 !important;
+    font-size: clamp(13px, 1.02vw, 16.5px) !important;
+    line-height: 1.32 !important;
   }
   html body #screen-work .cargo-meta-bar {
-    gap: 4px !important;
-    margin-bottom: 6px !important;
+    gap: 2px 6px !important;
+    margin-bottom: 5px !important;
+    padding-bottom: 3px !important;
+    border-bottom: 1.5px solid #2A2116 !important;
+    justify-content: center !important;
+    background: transparent !important;
   }
   html body #screen-work .cargo-meta-bar .meta-chip {
-    background: rgba(232, 218, 190, 0.9) !important;
-    color: #241C13 !important;
-    border: 1px solid #6E583D !important;
-    font-size: clamp(8.5px, 0.64vw, 10.5px) !important;
-    padding: 1px 5px !important;
+    background: transparent !important;
+    color: #261D13 !important;
+    border: none !important;
+    font-size: clamp(8px, 0.6vw, 9.8px) !important;
+    font-weight: 800 !important;
+    padding: 0 4px !important;
   }
   html body #screen-work .paper-pager {
     position: absolute;
@@ -1199,7 +1191,9 @@ html body #screen-morning .notice-memo-seoyeon {
     box-shadow: 0 6px 14px rgba(0, 0, 0, 0.7) !important;
     color: var(--ink-paper) !important;
     padding: 8px 14px 8px 20px !important;
-    font-size: clamp(9px, 0.68vw, 11px) !important;
+    font-size: clamp(8.8px, 0.66vw, 10.8px) !important;
+    transform: perspective(1050px) rotateX(9deg) rotate(1.8deg) !important;
+    transform-origin: center bottom !important;
     flex: none !important;
   }
   html body #screen-work .permit-card,
@@ -1209,7 +1203,9 @@ html body #screen-morning .notice-memo-seoyeon {
     box-shadow: 0 6px 14px rgba(0, 0, 0, 0.7) !important;
     color: var(--ink-paper) !important;
     padding: 6px 12px !important;
-    font-size: clamp(8.5px, 0.64vw, 10.5px) !important;
+    font-size: clamp(8.2px, 0.62vw, 10.2px) !important;
+    transform: perspective(1050px) rotateX(9deg) rotate(1.4deg) !important;
+    transform-origin: center bottom !important;
     flex: none !important;
   }
   html body #screen-work .sub-doc-title {
@@ -1218,7 +1214,7 @@ html body #screen-morning .notice-memo-seoyeon {
     font-weight: 800;
   }
 
-  /* ZONE D Front Desk Apron 4 Painted Hardware Bays */
+  /* ZONE D Front Desk Apron 4 Painted Hardware Bays (100% transparent, zero black boxes!) */
   html body #screen-work.d3-overhaul #booth-stage .rack-actions,
   html body #screen-work #booth-stage .rack-actions {
     position: static !important;
@@ -1237,19 +1233,21 @@ html body #screen-morning .notice-memo-seoyeon {
     position: absolute !important;
     top: auto !important;
     right: auto !important;
-    bottom: 2.0% !important;
-    height: auto !important;
-    min-height: 24px !important;
+    bottom: 1.3% !important;
+    height: 6.8% !important;
+    min-height: 0 !important;
     flex: none !important;
-    background: rgba(14, 22, 27, 0.84) !important;
-    border: 1.5px solid #596E7B !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
     border-radius: 2px !important;
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.78) !important;
-    color: #EEF6FA !important;
-    font-size: clamp(8.8px, 0.7vw, 11.5px) !important;
+    box-shadow: none !important;
+    color: #E6F2F6 !important;
+    font-size: clamp(8.6px, 0.68vw, 11px) !important;
     font-weight: 900 !important;
-    text-shadow: 0 1px 2px #000 !important;
-    padding: 2px 7px !important;
+    text-shadow: 0 1px 3px #000, 0 0 2px #000 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
     white-space: nowrap !important;
     z-index: 38 !important;
     pointer-events: auto !important;
@@ -1257,32 +1255,34 @@ html body #screen-morning .notice-memo-seoyeon {
   }
   html body #screen-work.d3-overhaul #booth-stage #btn-compare,
   html body #screen-work #booth-stage #btn-compare {
-    left: 8.8% !important;
-    width: 8.8% !important;
+    left: 8.7% !important;
+    width: 9.8% !important;
+    padding: 0 4px 0 3.2% !important;
   }
   html body #screen-work #booth-stage #btn-compare.active {
-    background: rgba(56, 189, 248, 0.28) !important;
     border-color: var(--desk-neon-cyan) !important;
+    box-shadow: inset 0 0 12px rgba(103, 232, 249, 0.45) !important;
     color: #081217 !important;
   }
   html body #screen-work.d3-overhaul #booth-stage #btn-highlight-first,
   html body #screen-work #booth-stage #btn-highlight-first {
     left: 21.8% !important;
-    width: 8.6% !important;
+    width: 9.6% !important;
+    padding: 0 4px 0 3.0% !important;
   }
   html body #screen-work.d3-overhaul #booth-stage #btn-end-shift-early,
   html body #screen-work #booth-stage #btn-end-shift-early {
     left: 46.2% !important;
-    width: 8.4% !important;
+    width: 10.0% !important;
     margin-left: 0 !important;
-    color: #DCEEF2 !important;
-    text-shadow: 0 1px 2px #000 !important;
+    padding: 0 4px !important;
+    color: #E6F2F6 !important;
   }
   html body #screen-work #booth-stage #btn-compare:hover,
   html body #screen-work #booth-stage #btn-highlight-first:hover,
   html body #screen-work #booth-stage #btn-end-shift-early:hover {
-    border-color: var(--desk-neon-cyan) !important;
-    box-shadow: 0 0 10px rgba(103, 232, 249, 0.48) !important;
+    border-color: rgba(103, 232, 249, 0.78) !important;
+    box-shadow: inset 0 0 10px rgba(103, 232, 249, 0.35) !important;
   }
 
   /* ZONE E Middle Deck: Recessed Amber LCD (#rack-edit-quota) + 4 Painted Square Stamp Sockets */
@@ -1333,9 +1333,9 @@ html body #screen-morning .notice-memo-seoyeon {
     position: absolute !important;
     inset: auto !important;
     left: 69.0% !important;
-    top: 67.6% !important;
+    top: 67.2% !important;
     width: 18.8% !important;
-    height: 9.8% !important;
+    height: 10.2% !important;
     background: transparent !important;
     display: grid !important;
     grid-template-columns: repeat(4, 1fr) !important;
@@ -1375,31 +1375,25 @@ html body #screen-morning .notice-memo-seoyeon {
     transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease !important;
   }
   html body #screen-work .stamp-sprite {
-    width: clamp(36px, 3.3vw, 56px) !important;
-    height: clamp(36px, 3.3vw, 56px) !important;
+    width: clamp(44px, 4.0vw, 66px) !important;
+    height: clamp(44px, 4.0vw, 66px) !important;
     object-fit: contain;
-    margin-bottom: -8px !important;
+    margin-bottom: -10px !important;
     filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.94));
   }
   html body #screen-work .stamp-plate .stamp-key {
-    position: absolute !important;
-    top: 14% !important;
-    left: 6% !important;
-    width: 13px;
-    height: 13px;
-    font-size: 8.5px !important;
-    background: rgba(16, 12, 8, 0.9) !important;
-    color: #F4D28A !important;
-    border: 1px solid #8A6E40 !important;
+    display: none !important;
   }
   html body #screen-work .stamp-plate .stamp-name {
-    font-size: clamp(7.4px, 0.56vw, 9.2px) !important;
-    background: rgba(16, 22, 26, 0.88) !important;
-    color: #DCEAF2 !important;
-    border: 1px solid #4A5E6C !important;
-    padding: 0 4px !important;
+    font-size: clamp(7px, 0.52vw, 8.6px) !important;
+    font-weight: 900 !important;
+    background: transparent !important;
+    color: #E4F0F4 !important;
+    border: none !important;
+    padding: 0 2px !important;
     margin-top: 0 !important;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.88);
+    box-shadow: none !important;
+    text-shadow: 0 1px 2px #000, 0 0 2px #000 !important;
     white-space: nowrap !important;
   }
 
@@ -1429,18 +1423,20 @@ html body #screen-morning .notice-memo-seoyeon {
     display: grid !important;
     grid-template-columns: repeat(5, 1fr) !important;
     align-items: center !important;
-    width: 78% !important;
-    height: 21% !important;
+    width: 76% !important;
+    height: 20% !important;
     gap: 2px !important;
     margin: 0 !important;
-    padding: 1px 0 0 2px !important;
+    padding: 1px 0 0 4px !important;
+    transform: skewX(15deg) rotate(-1.2deg) !important;
+    transform-origin: left top !important;
   }
   html body #screen-work #overhaul-tray .tray-section-head {
     display: flex !important;
     justify-content: space-between !important;
     align-items: center !important;
-    width: 78% !important;
-    height: 21% !important;
+    width: 76% !important;
+    height: 20% !important;
     padding: 0 6px !important;
     font-size: clamp(7.2px, 0.56vw, 9px) !important;
     color: #B4CCD8 !important;
@@ -1458,7 +1454,7 @@ html body #screen-morning .notice-memo-seoyeon {
     background: transparent !important;
     border: 1px solid transparent !important;
     border-radius: 2px !important;
-    color: #9CB4C0 !important;
+    color: #B6CCD6 !important;
     padding: 0 2px !important;
     margin: 0 !important;
     width: 100% !important;
@@ -1469,13 +1465,14 @@ html body #screen-morning .notice-memo-seoyeon {
     white-space: nowrap !important;
     text-shadow: 0 1px 2px #000 !important;
     cursor: pointer !important;
+    transform: skewX(-15deg) !important;
   }
   html body #screen-work #overhaul-tray .tray-tab-btn.active {
-    background: linear-gradient(180deg, rgba(84, 240, 255, 0.92) 0%, rgba(30, 180, 200, 0.88) 100%) !important;
-    border-color: #C8FDFF !important;
-    color: #082026 !important;
-    text-shadow: none !important;
-    box-shadow: 0 0 14px rgba(103, 232, 249, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+    background: linear-gradient(180deg, rgba(78, 238, 255, 0.56) 0%, rgba(28, 178, 200, 0.44) 100%) !important;
+    border-color: rgba(168, 252, 255, 0.85) !important;
+    color: #ECFEFF !important;
+    text-shadow: 0 0 6px rgba(103, 232, 249, 0.9), 0 1px 2px #000 !important;
+    box-shadow: 0 0 14px rgba(103, 232, 249, 0.72), inset 0 0 8px rgba(165, 243, 252, 0.4) !important;
   }
   html body #screen-work #overhaul-tray .tray-tools-grid {
     flex: 1 1 auto !important;
@@ -1485,7 +1482,7 @@ html body #screen-morning .notice-memo-seoyeon {
     gap: 6px !important;
     align-items: stretch !important;
     overflow: hidden !important;
-    padding: 4px 10px 2px 16px !important;
+    padding: 2px 10px 0 16px !important;
     transform: skewX(14deg) !important;
     transform-origin: left top !important;
   }
@@ -1529,9 +1526,9 @@ html body #screen-morning .notice-memo-seoyeon {
   html body #screen-work #overhaul-tray .tool-card.sealed::after {
     content: '봉인';
     position: absolute;
-    left: 2px;
-    right: 2px;
-    top: 32%;
+    left: 12%;
+    right: 12%;
+    top: 40%;
     background: rgba(185, 28, 28, 0.92);
     border: 1px solid #FCA5A5;
     color: #FEF2F2;
@@ -1547,8 +1544,8 @@ html body #screen-morning .notice-memo-seoyeon {
     display: none !important;
   }
   html body #screen-work #overhaul-tray .tool-sprite-img {
-    width: clamp(38px, 4.1vw, 62px) !important;
-    height: clamp(38px, 4.1vw, 62px) !important;
+    width: clamp(54px, 5.4vw, 86px) !important;
+    height: clamp(54px, 5.4vw, 86px) !important;
     object-fit: contain !important;
     filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.95));
   }
@@ -1569,15 +1566,16 @@ html body #screen-morning .notice-memo-seoyeon {
     text-shadow: 0 1px 2px #000;
   }
   html body #screen-work #overhaul-tray .tool-cost {
-    background: rgba(14, 20, 24, 0.78) !important;
-    border: 1px solid #485A66 !important;
-    border-radius: 1px !important;
-    color: #D2E4EC !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    color: #E6F2F6 !important;
     font-family: var(--font-mono) !important;
-    font-size: clamp(7px, 0.54vw, 8.8px) !important;
-    font-weight: 800 !important;
-    padding: 0 6px !important;
-    margin: 0 !important;
+    font-size: clamp(7.4px, 0.58vw, 9.2px) !important;
+    font-weight: 900 !important;
+    text-shadow: 0 1px 2px #000, 0 0 2px #000 !important;
+    padding: 0 4px !important;
+    margin: 0 0 -1px !important;
     white-space: nowrap;
   }
   html body #screen-work #overhaul-tray .tray-hint {
@@ -1696,7 +1694,7 @@ html body #screen-morning .notice-memo-seoyeon {
     border-color: #6B5338 !important;
   }
 
-  /* ZONE E Sloped Steel Console: Transparent Overlay onto EXACT Painted Dial + Amber Slit + 7 Keycaps */
+  /* ZONE E Sloped Steel Console: 100% Transparent Overlay onto EXACT Painted Dial + Amber Slit + 7 Painted 3D Keycaps */
   html body #screen-work.d3-overhaul #booth-stage #meter-row,
   html body #screen-work.d3-overhaul.meter-drawer-open #booth-stage #meter-row,
   html body #screen-work #booth-stage #meter-row {
@@ -1705,9 +1703,9 @@ html body #screen-morning .notice-memo-seoyeon {
     position: absolute !important;
     inset: auto !important;
     left: 55.6% !important;
-    top: 53.8% !important;
-    width: 29.8% !important;
-    height: 14.2% !important;
+    top: 53.6% !important;
+    width: 27.6% !important;
+    height: 14.4% !important;
     max-height: none !important;
     background: transparent !important;
     border: none !important;
@@ -1727,11 +1725,11 @@ html body #screen-morning .notice-memo-seoyeon {
   }
   html body #screen-work #meter-row #meter-controls {
     display: grid !important;
-    grid-template-columns: minmax(0, 0.405fr) minmax(0, 0.595fr) !important;
-    grid-template-rows: minmax(0, 0.68fr) minmax(0, 0.32fr) !important;
+    grid-template-columns: minmax(0, 0.445fr) minmax(0, 0.555fr) !important;
+    grid-template-rows: minmax(0, 0.67fr) minmax(0, 0.33fr) !important;
     align-items: stretch !important;
     justify-items: stretch !important;
-    gap: 2px 6px !important;
+    gap: 2px 4px !important;
     width: 100% !important;
     height: 100% !important;
     min-width: 0 !important;
@@ -1740,7 +1738,7 @@ html body #screen-morning .notice-memo-seoyeon {
     background: transparent !important;
     border: none !important;
     border-radius: 0 !important;
-    padding: 2px 4px 2px 8px !important;
+    padding: 2px 2px 2px 6px !important;
     box-shadow: none !important;
     box-sizing: border-box !important;
     overflow: visible !important;
@@ -1760,12 +1758,12 @@ html body #screen-morning .notice-memo-seoyeon {
     overflow: hidden !important;
     background: transparent !important;
     border: none !important;
-    border-radius: 3px !important;
+    border-radius: 0 !important;
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
     justify-content: center !important;
-    padding: 1px 0 0 !important;
+    padding: 0 !important;
     box-shadow: none !important;
     position: relative !important;
   }
@@ -1775,14 +1773,21 @@ html body #screen-morning .notice-memo-seoyeon {
     right: 2px !important;
     margin: 0 !important;
     gap: 1px !important;
-    opacity: 0.88 !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transition: opacity 0.16s ease !important;
     z-index: 4 !important;
   }
+  html body #screen-work #meter-row:hover .dial-mode-tabs,
+  html body #screen-work #meter-row:focus-within .dial-mode-tabs {
+    opacity: 0.94 !important;
+    pointer-events: auto !important;
+  }
   html body #screen-work #meter-row .dial-mode-tabs button {
-    background: rgba(16, 26, 30, 0.72) !important;
-    border: 1px solid rgba(25, 42, 48, 0.85) !important;
+    background: rgba(16, 26, 30, 0.85) !important;
+    border: 1px solid rgba(103, 232, 249, 0.65) !important;
     border-radius: 2px !important;
-    color: #D2EBE4 !important;
+    color: #E0F5EE !important;
     padding: 0 3px !important;
     min-height: 12px !important;
     font-size: clamp(6px, 0.42vw, 7.2px) !important;
@@ -1800,6 +1805,7 @@ html body #screen-morning .notice-memo-seoyeon {
     height: 100% !important;
     max-height: none !important;
     flex: 1 1 auto !important;
+    transform: skewX(12deg) !important;
   }
   html body #screen-work #meter-row .meter-left {
     grid-column: 2 !important;
@@ -1813,22 +1819,26 @@ html body #screen-morning .notice-memo-seoyeon {
     overflow: hidden !important;
     background: transparent !important;
     border: none !important;
-    color: #DCEAF2 !important;
-    gap: 4px !important;
-    padding: 2px 2px 4px 4px !important;
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: flex-start !important;
+    color: #F2FAFC !important;
+    padding: 3px 0 6px 8px !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.04fr) minmax(0, 1.16fr) !important;
+    grid-template-rows: minmax(0, 1.18fr) minmax(0, 1fr) !important;
+    gap: 5px 4px !important;
+    align-items: stretch !important;
+    transform: none !important;
   }
   html body #screen-work #meter-row .probe-pair {
     display: none !important;
   }
   html body #screen-work #meter-row .target-chips {
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
     display: grid !important;
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
     gap: 3px !important;
     flex-shrink: 0 !important;
-    height: 44% !important;
+    height: 100% !important;
     overflow: hidden !important;
   }
   html body #screen-work #meter-row .target-chip-btn {
@@ -1838,68 +1848,79 @@ html body #screen-morning .notice-memo-seoyeon {
     text-overflow: ellipsis !important;
     font-size: clamp(7px, 0.52vw, 8.6px) !important;
     font-weight: 900 !important;
-    padding: 2px 2px !important;
+    padding: 1px 1px !important;
     min-height: 0 !important;
     height: 100% !important;
     border-radius: 2px !important;
-    border: 1px solid rgba(20, 26, 30, 0.85) !important;
-    background: linear-gradient(180deg, rgba(164, 178, 184, 0.85), rgba(108, 122, 128, 0.85)) !important;
-    color: #11181C !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 3px rgba(0, 0, 0, 0.55) !important;
-    text-shadow: none !important;
-  }
-  html body #screen-work #meter-row .target-chip-btn:nth-child(1) {
-    background: linear-gradient(180deg, rgba(106, 152, 178, 0.88), rgba(62, 102, 124, 0.9)) !important;
-    color: #F4FBFF !important;
+    border: 1px solid transparent !important;
+    background: transparent !important;
+    color: #F2FAFC !important;
+    box-shadow: none !important;
+    text-shadow: 0 1px 2px #000, 0 0 2px #000 !important;
+    transform: none !important;
   }
   html body #screen-work #meter-row .target-chip-btn:nth-child(2) {
-    background: linear-gradient(180deg, rgba(182, 196, 134, 0.9), rgba(126, 142, 82, 0.9)) !important;
-    color: #141B0E !important;
-  }
-  html body #screen-work #meter-row .target-chip-btn:nth-child(3) {
-    background: linear-gradient(180deg, rgba(196, 118, 98, 0.9), rgba(146, 72, 56, 0.9)) !important;
-    color: #FFF4F0 !important;
+    color: #101A14 !important;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) !important;
   }
   html body #screen-work #meter-row .target-chip-btn.active {
-    outline: 2px solid #7DF9FF !important;
-    outline-offset: -2px !important;
+    border-color: #7DF9FF !important;
+    box-shadow: inset 0 0 8px rgba(125, 249, 255, 0.55) !important;
+    outline: none !important;
   }
   html body #screen-work #meter-row .mode-btns {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
     display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 3px !important;
     flex-shrink: 0 !important;
-    height: 30% !important;
+    height: 100% !important;
+  }
+  html body #screen-work #meter-row #btn-sentence-mode {
+    display: none !important;
   }
   html body #screen-work #meter-row .mode-btns button {
-    background: linear-gradient(180deg, rgba(132, 148, 156, 0.88) 0%, rgba(82, 96, 104, 0.9) 100%) !important;
-    border: 1px solid #1E282E !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
     border-radius: 2px !important;
-    color: #10171B !important;
+    color: #EEF6FA !important;
     padding: 1px 2px !important;
     min-height: 0 !important;
     height: 100% !important;
-    font-size: clamp(6.6px, 0.48vw, 8px) !important;
+    font-size: clamp(6.4px, 0.46vw, 7.8px) !important;
     font-weight: 900 !important;
     white-space: nowrap !important;
-    text-shadow: 0 1px 0 rgba(235, 244, 248, 0.45) !important;
+    text-shadow: 0 1px 2px #000, 0 0 2px #000 !important;
+    transform: none !important;
+  }
+  html body #screen-work #meter-row .mode-btns button:hover {
+    border-color: rgba(125, 249, 255, 0.72) !important;
   }
   html body #screen-work #meter-row .meter-direct-row {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
     display: flex !important;
     gap: 2px !important;
     flex-shrink: 0 !important;
     width: 100% !important;
-    height: 22% !important;
+    height: 100% !important;
+    transform: none !important;
   }
   html body #screen-work #meter-row .meter-target-select,
   html body #screen-work #meter-row .meter-direct-input {
-    background: rgba(14, 22, 28, 0.86) !important;
-    color: #DCEAF2 !important;
-    border: 1px solid #475E6E !important;
-    font-size: clamp(6.8px, 0.48vw, 8px) !important;
+    background: transparent !important;
+    color: #EEF6FA !important;
+    border: 1px solid transparent !important;
+    font-size: clamp(6.6px, 0.48vw, 8px) !important;
+    font-weight: 800 !important;
     padding: 0 4px !important;
     min-height: 0 !important;
     height: 100% !important;
+    text-shadow: 0 1px 2px #000 !important;
+  }
+  html body #screen-work #meter-row .meter-direct-input::placeholder {
+    color: rgba(232, 244, 248, 0.78) !important;
   }
   html body #screen-work #meter-row .meter-readout {
     grid-column: 1 !important;
