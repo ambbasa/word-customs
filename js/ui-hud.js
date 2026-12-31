@@ -1,6 +1,6 @@
 'use strict';
 
-import { PORTRAIT_MAP, PORTRAIT_EXPRESSIONS, RULES_META } from './config.js';
+import { PORTRAIT_MAP, PORTRAIT_EXPRESSIONS, RULES_META, INSPECTOR_DAYS_SET, SURGE_DAYS } from './config.js';
 import { SFX } from './sfx.js';
 import { runtime, loadProgress , loadSeenGuides, saveSeenGuides } from './state.js';
 import {
@@ -223,11 +223,22 @@ export function setVisitorPortrait(charId, mood = 'normal', opts = {}) {
 }
 
 export function renderQueueSilhouettes(waitingCount) {
-  const win = document.getElementById('queue-street-window');
-  if (!win) return;
   const count = Math.max(0, Number(waitingCount) || 0);
   const shown = Math.min(6, count);
   const extra = Math.max(0, count - 6);
+  const crowd = typeof document !== 'undefined' ? document.getElementById('stage-queue-crowd') : null;
+  if (crowd) {
+    const cFigs = [];
+    for (let i = 0; i < shown; i++) {
+      const ch = 46 + ((i * 11) % 26);
+      const delay = (i * 0.55).toFixed(2);
+      cFigs.push('<span class="crowd-silhouette" style="height:' + ch + '%;animation-delay:' + delay + 's;"></span>');
+    }
+    crowd.innerHTML = cFigs.join('');
+    crowd.dataset.waiting = String(count);
+  }
+  const win = document.getElementById('queue-street-window');
+  if (!win) return;
   const figures = [];
   for (let i = 0; i < shown; i++) {
     const h = 42 + ((i * 7) % 10);
@@ -290,6 +301,31 @@ export function syncOverhaulWorkChrome() {
     const plates = rack.querySelector('.rack-plates');
     if (plates) rack.insertBefore(tray, plates);
     else rack.appendChild(tray);
+  }
+
+  const shelfMeterBtn = document.getElementById('btn-meter-drawer');
+  if (shelfMeterBtn && !shelfMeterBtn.dataset.bound) {
+    shelfMeterBtn.dataset.bound = '1';
+    shelfMeterBtn.addEventListener('click', () => {
+      const isDesktopDocked = typeof window !== 'undefined' && window.innerWidth > 760 && active;
+      if (isDesktopDocked) {
+        const mr = $('meter-row');
+        if (mr) {
+          mr.classList.remove('meter-pulse');
+          void mr.offsetWidth;
+          mr.classList.add('meter-pulse');
+          setTimeout(() => mr.classList.remove('meter-pulse'), 650);
+        }
+        const inp = $('meter-direct-input');
+        if (inp) inp.focus();
+        return;
+      }
+      work.classList.toggle('meter-drawer-open');
+      const isOpen = work.classList.contains('meter-drawer-open');
+      shelfMeterBtn.classList.toggle('active', isOpen);
+      const legacyBtn = document.getElementById('overhaul-meter-toggle');
+      if (legacyBtn) legacyBtn.classList.toggle('active', isOpen);
+    });
   }
 
   // 측정기 보조판 토글 (개편 레이아웃에서 종이를 가리지 않고 쟁반 옆에 연다)
@@ -403,7 +439,24 @@ export function updateWorkHUD() {
     $('hud-quota-pill').style.display = isLinguistActive() ? 'inline-flex' : 'none';
     $('hud-quota').textContent = Math.max(0, s.dayMeasureQuota - s.dayMeasureUsed) + '/' + s.dayMeasureQuota;
   }
-  $('rack-edit-quota').textContent = s.day >= 23 ? ('수정 잔여 ' + Math.max(0, 4 - s.dayEditsUsed) + '/4') : '';
+  const quotaEl = $('rack-edit-quota');
+  if (quotaEl) {
+    const showQ = s.day >= 23;
+    quotaEl.textContent = showQ ? ('수정 잔여 ' + Math.max(0, 4 - s.dayEditsUsed) + '/4') : '';
+    quotaEl.classList.toggle('active', showQ);
+  }
+  const lampInsp = $('lamp-insp');
+  const lampRev = $('lamp-rev');
+  const lampSurge = $('lamp-surge');
+  const lampFault = $('lamp-fault');
+  if (lampInsp) lampInsp.classList.toggle('lit', INSPECTOR_DAYS_SET.has(s.day));
+  if (lampRev) lampRev.classList.toggle('lit', !!s.revisionArrived);
+  if (lampSurge) lampSurge.classList.toggle('lit', SURGE_DAYS.has(s.day));
+  if (lampFault) lampFault.classList.toggle('lit', (s.meterBrokenUntil > s.clockMins) || (s.dayWarnings > 0));
+  const stickyBtn = $('btn-hud-sticky');
+  if (stickyBtn) {
+    stickyBtn.classList.toggle('sticky-danger', INSPECTOR_DAYS_SET.has(s.day) && !!s.stickyOpen);
+  }
   updateClockUI();
 }
 
@@ -595,7 +648,7 @@ function dialTextWidth(str) {
 
 export function renderMeterDial(res, effLVal, baseLVal) {
   const svg = $('meter-dial-svg');
-  const cx = 145, cy = 86, rOut = 65, rIn = 18;
+  const cx = 146, cy = 94, rOut = 72, rIn = 22;
   let bandPath = '';
   if (res) {
     const [x1, y1] = polarPt(cx, cy, rOut, res.min);
@@ -609,51 +662,83 @@ export function renderMeterDial(res, effLVal, baseLVal) {
       + ' A ' + rIn + ' ' + rIn + ' 0 0 0 ' + x4.toFixed(1) + ' ' + y4.toFixed(1)
       + ' Z" fill="' + bandColor + '" stroke="#E6EDF3" stroke-width="1.2"/>';
   }
-  const [el1, ey1] = polarPt(cx, cy, rIn, effLVal);
+  const isAnalogShell = typeof document !== 'undefined' && document.getElementById('screen-work')?.classList.contains('d3-overhaul');
+  const [el1, ey1] = polarPt(cx, cy, isAnalogShell ? 52 : rIn, effLVal);
   const [el2, ey2] = polarPt(cx, cy, rOut + 5, effLVal);
   let baseLine = '';
   if (baseLVal !== effLVal) {
-    const [bl1, by1] = polarPt(cx, cy, rIn, baseLVal);
+    const [bl1, by1] = polarPt(cx, cy, isAnalogShell ? 52 : rIn, baseLVal);
     const [bl2, by2] = polarPt(cx, cy, rOut + 5, baseLVal);
-    baseLine = '<line x1="' + bl1.toFixed(1) + '" y1="' + by1.toFixed(1) + '" x2="' + bl2.toFixed(1) + '" y2="' + by2.toFixed(1) + '" stroke="#F4B942" stroke-width="1.6" stroke-dasharray="3 2.5" opacity="0.85"/>';
+    baseLine = '<line x1="' + bl1.toFixed(1) + '" y1="' + by1.toFixed(1) + '" x2="' + bl2.toFixed(1) + '" y2="' + by2.toFixed(1) + '" stroke="#F4B942" stroke-width="1.8" stroke-dasharray="3 2.5" opacity="0.88"/>';
   }
-  const [nx, ny] = polarPt(cx, cy, rOut - 4, res ? res.displayed : 0);
+  const [nx, ny] = polarPt(cx, cy, rOut - 5, res ? res.displayed : 0);
   const rangeLabel = res ? ('구간 ' + res.min + '~' + res.max) : ('경계 L' + effLVal);
 
-  // 꼭대기 눈금은 50(0·100과 같은 눈금 색). 경계 L 라벨은 고정 위치가 아니라 빨간 경계선(effLVal) 끝을 따라간다.
-  const effTxt = 'L' + effLVal + (baseLVal !== effLVal ? ' (원래 ' + baseLVal + ')' : '');
-  const effW = dialTextWidth(effTxt);
+  const effTxt = String(effLVal);
   const [lx0, ly0] = polarPt(cx, cy, rOut + 12, effLVal);
-  let lAnchor = 'middle';
-  let lx = lx0;
-  if (lx0 >= cx + 8) { lAnchor = 'start'; lx = Math.min(lx0, 282 - effW); }
-  else if (lx0 <= cx - 8) { lAnchor = 'end'; lx = Math.max(lx0, 10 + effW); }
-  else { lx = Math.max(10 + effW / 2, Math.min(282 - effW / 2, lx0)); }
-  const ly = Math.max(ly0, 16);
-  const showTick50 = !(effLVal >= 46 && effLVal <= 54);
-  const showTick0 = effLVal > 8;
-  const showTick100 = effLVal < 92;
+  const lx = lx0;
+  const ly = Math.max(ly0, 14);
+  const lAnchor = lx0 >= cx + 8 ? 'start' : (lx0 <= cx - 8 ? 'end' : 'middle');
+  const [d1x, d1y] = polarPt(cx, cy, rOut, effLVal);
+  const [d2x, d2y] = polarPt(cx, cy, rOut, 100);
+  const [d3x, d3y] = polarPt(cx, cy, rOut - 10, 100);
+  const [d4x, d4y] = polarPt(cx, cy, rOut - 10, effLVal);
+  const dangerArc = isAnalogShell
+    ? '<path d="M ' + d1x.toFixed(1) + ' ' + d1y.toFixed(1)
+      + ' A ' + rOut + ' ' + rOut + ' 0 0 1 ' + d2x.toFixed(1) + ' ' + d2y.toFixed(1)
+      + ' L ' + d3x.toFixed(1) + ' ' + d3y.toFixed(1)
+      + ' A ' + (rOut - 10) + ' ' + (rOut - 10) + ' 0 0 0 ' + d4x.toFixed(1) + ' ' + d4y.toFixed(1)
+      + ' Z" fill="rgba(220,62,48,0.88)" stroke="none"/>'
+    : '';
+  const tickColor = isAnalogShell ? '#111E22' : '#647B91';
+  const lblColor = isAnalogShell ? '#0F1C20' : '#9CB0C4';
+  const needleColor = isAnalogShell ? '#0E171B' : '#F8FAFC';
+  const effLabelColor = isAnalogShell ? '#991B1B' : '#FCA5A5';
+  const effStroke = isAnalogShell ? '#B6E0D3' : '#0B1117';
+  const bgSvg = isAnalogShell
+    ? dangerArc
+    : '<rect x="6" y="4" width="280" height="112" rx="5" fill="#0B1117"/>'
+      + '<path d="M 103.5 94 A 42.5 42.5 0 0 1 188.5 94" fill="none" stroke="#182430" stroke-width="46"/>';
+  const arcTrack = isAnalogShell
+    ? '<path d="M ' + (cx - rOut) + ' ' + cy + ' A ' + rOut + ' ' + rOut + ' 0 0 1 ' + (cx + rOut) + ' ' + cy + '" fill="none" stroke="#112024" stroke-width="2.4"/>'
+      + '<path d="M ' + (cx - rOut + 15) + ' ' + cy + ' A ' + (rOut - 15) + ' ' + (rOut - 15) + ' 0 0 1 ' + (cx + rOut - 15) + ' ' + cy + '" fill="none" stroke="#1C3136" stroke-width="1" stroke-dasharray="2 3"/>'
+      + '<text x="' + cx + '" y="68" font-size="22" font-weight="900" letter-spacing="2" fill="#0E1B1F" text-anchor="middle" opacity="0.9">NULL</text>'
+    : '<path d="M ' + (cx - rOut) + ' ' + cy + ' A ' + rOut + ' ' + rOut + ' 0 0 1 ' + (cx + rOut) + ' ' + cy + '" fill="none" stroke="#3E5266" stroke-width="2"/>'
+      + '<path d="M ' + (cx - rIn) + ' ' + cy + ' A ' + rIn + ' ' + rIn + ' 0 0 1 ' + (cx + rIn) + ' ' + cy + '" fill="none" stroke="#3E5266" stroke-width="1.6"/>';
+
+  const tickVals = [0, 20, 40, 50, 80, 100];
+  let ticksSvg = '';
+  for (const tv of tickVals) {
+    const [t1x, t1y] = polarPt(cx, cy, rOut, tv);
+    const [t2x, t2y] = polarPt(cx, cy, rOut - 9, tv);
+    ticksSvg += '<line x1="' + t1x.toFixed(1) + '" y1="' + t1y.toFixed(1) + '" x2="' + t2x.toFixed(1) + '" y2="' + t2y.toFixed(1) + '" stroke="' + tickColor + '" stroke-width="2"/>';
+    if (Math.abs(tv - effLVal) >= 8 || !isAnalogShell) {
+      const [tx, ty] = polarPt(cx, cy, rOut + 11, tv);
+      const anc = tv < 42 ? 'end' : (tv > 58 ? 'start' : 'middle');
+      const dyOff = tv === 50 ? 2 : 3.5;
+      ticksSvg += '<text x="' + tx.toFixed(1) + '" y="' + (ty + dyOff).toFixed(1) + '" font-size="10.5" font-weight="900" fill="' + lblColor + '" text-anchor="' + anc + '">' + tv + '</text>';
+    }
+  }
+  const sideBadge = isAnalogShell
+    ? '<text x="278" y="88" font-size="11.5" font-weight="900" fill="#183032" text-anchor="end">경계</text>'
+      + '<text x="278" y="106" font-size="15.5" font-weight="900" fill="#8F1D14" text-anchor="end">L' + effLVal + '</text>'
+      + (baseLVal !== effLVal ? '<text x="278" y="117" font-size="8.5" font-weight="800" fill="#5B3B0C" text-anchor="end">(원래 ' + baseLVal + ')</text>' : '')
+      + (res ? '<text x="14" y="112" font-size="11" font-weight="900" fill="#0F2024">' + rangeLabel + '</text>' : '')
+    : '<text x="' + cx + '" y="113" font-size="10.5" font-weight="800" fill="' + lblColor + '" text-anchor="middle">' + rangeLabel + '</text>';
 
   svg.innerHTML =
     '<g>'
-    + '<rect x="6" y="4" width="280" height="112" rx="5" fill="#0B1117"/>'
-    + '<path d="M 103.5 86 A 41.5 41.5 0 0 1 186.5 86" fill="none" stroke="#182430" stroke-width="47"/>'
+    + bgSvg
     + bandPath
-    + '<path d="M 80 86 A 65 65 0 0 1 210 86" fill="none" stroke="#3E5266" stroke-width="2"/>'
-    + '<path d="M 127 86 A 18 18 0 0 1 163 86" fill="none" stroke="#3E5266" stroke-width="1.6"/>'
-    + '<line x1="80" y1="86" x2="90" y2="86" stroke="#647B91" stroke-width="2"/>'
-    + '<line x1="145" y1="21" x2="145" y2="31" stroke="#647B91" stroke-width="2"/>'
-    + '<line x1="210" y1="86" x2="200" y2="86" stroke="#647B91" stroke-width="2"/>'
+    + arcTrack
+    + ticksSvg
     + baseLine
-    + '<line x1="' + el1.toFixed(1) + '" y1="' + ey1.toFixed(1) + '" x2="' + el2.toFixed(1) + '" y2="' + ey2.toFixed(1) + '" stroke="#E04F3E" stroke-width="3"/>'
-    + '<line x1="' + cx + '" y1="' + cy + '" x2="' + nx.toFixed(1) + '" y2="' + ny.toFixed(1) + '" stroke="#F8FAFC" stroke-width="2.6" stroke-linecap="round"/>'
-    + '<circle cx="' + cx + '" cy="' + cy + '" r="5.5" fill="#35F2A0" stroke="#0B1117" stroke-width="1.8"/>'
+    + '<line x1="' + el1.toFixed(1) + '" y1="' + ey1.toFixed(1) + '" x2="' + el2.toFixed(1) + '" y2="' + ey2.toFixed(1) + '" stroke="#C8281D" stroke-width="3.2"/>'
+    + '<line x1="' + cx + '" y1="' + cy + '" x2="' + nx.toFixed(1) + '" y2="' + ny.toFixed(1) + '" stroke="' + needleColor + '" stroke-width="3.2" stroke-linecap="round"/>'
+    + '<circle cx="' + cx + '" cy="' + cy + '" r="6" fill="' + (isAnalogShell ? '#142024' : '#35F2A0') + '" stroke="' + (isAnalogShell ? '#D1ECE4' : '#0B1117') + '" stroke-width="2"/>'
     + '</g>'
-    + '<text x="145" y="109" font-size="10" font-weight="700" fill="#9CB0C4" text-anchor="middle">' + rangeLabel + '</text>'
-    + (showTick50 ? '<text x="145" y="16" font-size="10" font-weight="700" fill="#9CB0C4" text-anchor="middle">50</text>' : '')
-    + (showTick0 ? '<text x="72" y="89" font-size="9.5" font-weight="700" fill="#9CB0C4" text-anchor="end">0</text>' : '')
-    + (showTick100 ? '<text x="218" y="89" font-size="9.5" font-weight="700" fill="#9CB0C4">100</text>' : '')
-    + '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" font-size="10" font-weight="700" fill="#FCA5A5" text-anchor="' + lAnchor + '" stroke="#0B1117" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">' + effTxt + '</text>';
+    + '<text x="' + lx.toFixed(1) + '" y="' + (ly + 2).toFixed(1) + '" font-size="11" font-weight="900" fill="' + effLabelColor + '" text-anchor="' + lAnchor + '" stroke="' + effStroke + '" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">' + effTxt + '</text>'
+    + sideBadge;
 
   runtime.state.lastMeterRes = { res, effLVal, baseLVal };
   if (runtime.state.meterView === 'radar') renderSemanticRadar(res, effLVal);
@@ -800,21 +885,15 @@ function renderRulebookSummaryBoard(ph) {
   const { ENGINE, LEX, DAYS_DATA, state: s } = runtime;
   const d = DAYS_DATA[s.day] || {};
 
-  // 1) 오늘의 통제어 & 경계선 (NEW 상단)
   const terms = [...getActiveTermsList()].sort((a, b) => {
     const aN = (LEX.TERMS[a] && LEX.TERMS[a].startDay === s.day) ? 1 : 0;
     const bN = (LEX.TERMS[b] && LEX.TERMS[b].startDay === s.day) ? 1 : 0;
     return bN - aN;
   });
-  const termChips = terms.map(t => {
-    const info = LEX.TERMS[t];
-    const isNew = info.startDay === s.day;
-    const bL = LEX.baseL(t, s.day, ph);
-    return '<span class="pin-chip' + (isNew ? ' is-new' : '') + '">' + (isNew ? '<b>NEW</b> ' : '') + escapeHtml(t) + ' <em>L' + bL + '</em></span>';
-  }).join('');
-  const zoneNote = (s.day >= 7 && s.day <= 19) ? '<div class="pin-sub">※ 제3구역 발신: 감정어 제외 경계선 -10</div>' : '';
+  const hasNewTerm = terms.some(t => LEX.TERMS[t] && LEX.TERMS[t].startDay === s.day);
+  const minL = terms.length ? Math.min(...terms.map(t => LEX.baseL(t, s.day, ph))) : 70;
+  const zoneTag = (s.day >= 7 && s.day <= 19) ? ' · 3구역-10' : '';
 
-  // 2) 오늘의 핵심 규칙 · 개정 (최대 4개 요약, NEW 최우선)
   const activeRules = RULES_META
     .filter(r => ENGINE.RULE_DAY[r.id] <= s.day)
     .sort((a, b) => {
@@ -823,26 +902,27 @@ function renderRulebookSummaryBoard(ph) {
       if (bNew !== aNew) return bNew - aNew;
       return ENGINE.RULE_DAY[b.id] - ENGINE.RULE_DAY[a.id];
     });
-  const topRules = activeRules.slice(0, 4).map(r => {
-    const isNew = ENGINE.RULE_DAY[r.id] === s.day;
-    return '<div class="pin-rule-row' + (isNew ? ' is-new' : '') + '">'
-      + (isNew ? '<span class="rb-new-tag">NEW</span>' : '')
-      + '<strong>' + r.id + '</strong> ' + escapeHtml(r.name)
-      + '</div>';
-  }).join('');
-  const revHtml = (d.revision && s.revisionArrived)
-    ? '<div class="rb-sub rb-rev-block"><span class="rb-rev-tag">개정</span> [' + escapeHtml(d.revision.at || '') + '] ' + escapeHtml((d.revision.items || []).join(' ')) + '</div>'
-    : '';
+  const topRule = activeRules[0];
+  const hasNewRule = !!(topRule && ENGINE.RULE_DAY[topRule.id] === s.day);
+  const hasRev = !!(d.revision && s.revisionArrived);
+  const ruleTopLine = topRule ? ((hasNewRule ? 'NEW ' : '') + topRule.id + ' ' + topRule.name) : ('규칙 ' + activeRules.length + '종');
+  const ruleBotLine = hasRev
+    ? ('긴급 개정 · ' + (d.revision.at || '적용 중'))
+    : (s.day >= 23 ? ('수정 ' + Math.max(0, 4 - s.dayEditsUsed) + '/4') : ('전체 규칙 ' + activeRules.length + '종'));
 
-  // 3) 공문 공개 예시 (무료 참값)
-  const exHtml = d.noticeExamples
-    ? '<div class="pin-example-text">' + escapeHtml(d.noticeExamples) + '</div>'
-    : '<div class="pin-sub">오늘 별도 공개 예시 없음</div>';
+  const exTop = d.noticeExamples ? '공문 예시' : '오늘 공문';
+  const exBot = d.noticeExamples ? '무료 참값 보기' : '규칙집에서 확인';
 
   return '<div class="pinboard-cards">'
-    + '<div class="rb-card pin-card"><div class="rb-card-head"><span>📌 ① 오늘의 통제어</span><span class="rb-sub">D' + s.day + '</span></div><div class="pin-chip-wrap">' + (termChips || '<span class="pin-sub">없음</span>') + '</div>' + zoneNote + '</div>'
-    + '<div class="rb-card pin-card"><div class="rb-card-head"><span>📌 ② 핵심 규칙 · 개정</span><span class="rb-sub">상위 ' + Math.min(4, activeRules.length) + '/' + activeRules.length + '</span></div>' + revHtml + '<div class="pin-rule-list">' + topRules + '</div></div>'
-    + '<div class="rb-card pin-card pin-card-ex"><div class="rb-card-head"><span>📌 ③ 공문 공개 예시</span><span class="rb-sub">무료 참값</span></div>' + exHtml + '</div>'
+    + '<button type="button" class="rb-card pin-card pin-ticker-btn' + (hasNewTerm ? ' is-new' : '') + '" data-open-rb-tab="terms" title="클릭하여 통제어 목록 펼치기 [R]">'
+    + '<span class="ticker-top">' + (hasNewTerm ? '<span class="rb-new-tag">NEW</span> ' : '') + '통제어 ' + terms.length + '종</span>'
+    + '<span class="ticker-bot">최하 L' + minL + zoneTag + '</span></button>'
+    + '<button type="button" class="rb-card pin-card pin-ticker-btn pin-ticker-rule' + ((hasNewRule || hasRev) ? ' is-new' : '') + '" data-open-rb-tab="rules" title="클릭하여 규칙 목록 펼치기 [R]">'
+    + '<span class="ticker-top">' + escapeHtml(ruleTopLine) + '</span>'
+    + '<span class="ticker-bot">' + escapeHtml(ruleBotLine) + '</span></button>'
+    + '<button type="button" class="rb-card pin-card pin-ticker-btn pin-card-ex" data-open-rb-tab="notices" title="클릭하여 공문 공개 예시 보기 [R]">'
+    + '<span class="ticker-top">' + exTop + '</span>'
+    + '<span class="ticker-bot">' + exBot + '</span></button>'
     + '</div>';
 }
 
@@ -860,10 +940,16 @@ export function renderRulebook() {
   if (col) col.classList.toggle('pinboard-mode', !isDetail);
   if (col) col.classList.toggle('detail-mode', isDetail);
   if (tabsBar) tabsBar.style.display = isDetail ? 'flex' : 'none';
-  if (btnLabel) btnLabel.textContent = isDetail ? '요약 보드로 [R]' : '상세 규칙집 [R]';
+  if (btnLabel) btnLabel.textContent = isDetail ? '요약으로 [R]' : '규칙집 [R]';
 
   if (!isDetail) {
     box.innerHTML = renderRulebookSummaryBoard(ph);
+    box.querySelectorAll('[data-open-rb-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        s.rbTab = btn.dataset.openRbTab || 'terms';
+        toggleRulebookDetail(true);
+      });
+    });
     return;
   }
 
@@ -906,20 +992,20 @@ export function renderRulebook() {
    ========================================================================== */
 export const ONBOARDING_GUIDES = {
   // 14 Inspection Tools (T01~T13 + A01)
-  tool_T01: { cat: '도구', title: 'T01 확대경 (돋보기)', what: '종이 결·미세 인쇄·접힌 가장자리의 숨은 문구를 확대 검사합니다.', how: '트레이에서 클릭하거나 서류 위로 드래그해 비추세요.', caution: '사용당 게임 시간 5분 · 기본 무료 조사 도구' },
-  tool_T02: { cat: '도구', title: 'T02 자외선(UV) 램프', what: '투명 잉크로 숨겨진 저항군 메모나 위조 흔적을 비춥니다.', how: '클릭·드래그로 서류 여백에 UV 빛을 비추세요.', caution: '하루 배터리 3회 제한 · 이미 밝힌 단서는 무료 재열람' },
-  tool_T03: { cat: '도구', title: 'T03 역광 투과판', what: '봉투나 두꺼운 종이 뒤쪽 워터마크·이중지를 투과해 봅니다.', how: '서류에 대고 투과 슬라이더/클릭으로 뒷면을 확인하세요.', caution: '시간 10분 소모 · 위조 관인/숨은 쪽지 탐지에 유효' },
-  tool_T04: { cat: '도구', title: 'T04 필적 대조기', what: '이전 화물의 필적 보관함과 현재 서류의 필적을 비교합니다.', how: '필적 대조기를 켜고 서류와 보관 견본의 일치 여부를 확인하세요.', caution: 'D9+ 감시 규칙 주의 · 일치 시 숨은 발신자 단서 확보' },
-  tool_T05: { cat: '도구', title: 'T05 촛불 (열반응)', what: '레몬즙 등 열반응 비밀 잉크를 달궈 숨은 문장을 드러냅니다.', how: '가열 버튼을 적정 온도까지 유지해 글자를 띄우세요.', caution: '과열 시 서류 소실 위험 · D19 14:00 이후 감찰 지시로 즉시 회수' },
-  tool_T06: { cat: '도구', title: 'T06 암호 보조표', what: '초성 시프트·띄어쓰기 등 암호화된 숨은 문구를 해독합니다.', how: '트레이에서 열어 서류에 적힌 암호 패턴을 대입하세요.', caution: '해독된 문장은 조사 수첩에 자동 기록됩니다' },
-  tool_T07: { cat: '도구', title: 'T07 행렬 정렬 자', what: '줄 끝 글자·특정 간격 낱말을 일직선으로 맞춰 읽습니다.', how: '자 도구를 서류에 올리고 정렬 기준(끝글자 등)을 맞추세요.', caution: '세로 읽기·간격 암호(C04) 탐지에 핵심' },
-  tool_T08: { cat: '도구', title: 'T08 관인 감별기', what: '국가 관인의 미세 각인과 잉크 진위를 정밀 판독합니다.', how: '서류 하단 관인에 감별기를 대어 정상/위조 여부를 확인하세요.', caution: '정상 관인은 면제(R12), 위조 관인은 즉시 압수(R08)' },
-  tool_T09: { cat: '도구', title: 'T09 화학 시약 키트', what: '특수 지워진 잉크를 화학 반응으로 복원합니다.', how: '서류에 시약을 도포해 감춰진 본문을 현상하세요.', caution: '1회 사용 시 크레딧(₵) 소모 · 잔고 부족 시 비상 보급권 활용' },
-  tool_T10: { cat: '도구', title: 'T10 접착 증기 해봉기', what: '봉인된 이중 봉투나 덧붙인 종이를 찢지 않고 열어봅니다.', how: '증기 게이지를 조절해 봉인을 천천히 분리하세요.', caution: '성급하게 열면 서류가 찢어져 손상 페널티 발생' },
-  tool_T11: { cat: '도구', title: 'T11 주파수 청음기', what: '은밀한 문구나 암호 숫자의 리듬·패턴을 분석합니다.', how: '서류에 청음기를 연결해 패턴 신호를 읽어내세요.', caution: '후반부 검열 회피 화물의 은폐 단서 확보에 사용' },
-  tool_T12: { cat: '도구', title: 'T12 정밀 편광 필터', what: '다층 코팅이나 반사 잉크 아래 숨은 문장을 걸러냅니다.', how: '필터 각도를 돌려 숨은 글자가 선명해지는 지점을 찾으세요.', caution: 'D27 감찰 제한 시간대에는 사용이 통제될 수 있습니다' },
-  tool_T13: { cat: '도구', title: 'T13 최종 기록 대조기', what: '30일간 누적된 복원 기록과 최종 서류를 교차 검증합니다.', how: '최종 심사 서류에 대조기를 실행해 숨은 진실을 확인하세요.', caution: 'D28~D30 엔딩 분기 단서에 직결됩니다' },
-  tool_A01: { cat: '도구', title: 'A01 비상 보급권', what: '화학 시약 등 유료 검사 비용이 부족할 때 대신 사용합니다.', how: '잔고가 부족하거나 시약이 필요할 때 보급권을 선택하세요.', caution: '엄격 난이도에서는 비상 보급권이 제공되지 않습니다' },
+  tool_T01: { cat: '도구', title: 'T01 돋보기', what: '미세 글씨와 가장자리 바늘구멍을 2.5배로 확대합니다.', how: '공구함에서 클릭하거나 서류 위로 드래그해 비추세요.', caution: '사용당 게임 시간 10분 · 기본 조사 도구' },
+  tool_T02: { cat: '도구', title: 'T02 자외선 등', what: '형광 잉크 숨은 글과 용지 확인 표시를 비춥니다.', how: '클릭·드래그로 서류 여백에 UV 빛을 비추세요.', caution: '하루 배터리 3회 제한 · 이미 밝힌 단서는 무료 재열람' },
+  tool_T03: { cat: '도구', title: 'T03 구멍 판', what: '별도 첨부 격자에 구멍 판을 맞춰 숨은 문구를 읽습니다.', how: '공구함에서 열어 격자 위에 구멍 판을 정렬하세요.', caution: '시간 10분 소모 · 배열 암호 해독에 사용' },
+  tool_T04: { cat: '도구', title: 'T04 필체 대조판', what: '보관 사본과 필체를 대조하고 발신인 명부를 확인합니다.', how: '필체 대조판을 열어 필체 특성과 사망자 명부를 대조하세요.', caution: 'D9+ 등불 대필 추적에 핵심 · 재열람 무료' },
+  tool_T05: { cat: '도구', title: 'T05 촛불', what: '투명 잉크를 열로 드러냅니다.', how: '불꽃을 적정 단계로 유지해 숨은 문장을 띄우세요.', caution: '오래 대면 종이 소실 위험 · D19 14:00 이후 감찰 회수' },
+  tool_T06: { cat: '도구', title: 'T06 은어 수첩', what: '수상한 낱말의 은어·방언 뜻을 조회합니다.', how: '공구함에서 수첩을 열어 은어·방언 항목을 대조하세요.', caution: '시간 5분 소모 · 동일 화물 재열람 무료' },
+  tool_T07: { cat: '도구', title: 'T07 읽기 자', what: '첨부 글의 첫·끝·대각선 글자를 정렬해 읽습니다.', how: '읽기 자의 정렬 기준을 바꿔 숨은 문장을 확인하세요.', caution: '시간 10분 소모 · 세로 읽기·간격 암호(C04) 탐지' },
+  tool_T08: { cat: '도구', title: 'T08 적외선 램프', what: '먹칠·줄 그은 부분 아래 원래 글씨를 비춥니다.', how: '클릭·드래그로 먹칠된 영역 위로 적외선을 비추세요.', caution: '시간 15분 소모 · D23 감찰 봉인 주의' },
+  tool_T09: { cat: '도구', title: 'T09 역광판', what: '뒷면과 겹쳐 눌린 글을 역광으로 비춰 읽습니다.', how: '공구함에서 역광판을 켜 겹친 문구를 확인하세요.', caution: '시간 12분 소모 · 동일 화물 재열람 무료' },
+  tool_T10: { cat: '도구', title: 'T10 연필 문지르기', what: '종이 뒷면의 눌린 자국을 연필로 문질러 드러냅니다.', how: '구역을 나누어 가볍게 문질러 숨은 흔적을 띄우세요.', caution: '과하게 문지르면 종이가 찢어집니다' },
+  tool_T11: { cat: '도구', title: 'T11 루미놀', what: '분무 후 조명을 끄면 핏자국과 지문이 3초간 빛납니다.', how: '약품 분무 후 소등되는 동안 흔적을 확인하세요.', caution: '회당 ₵6 · 하루 2회 · 잔고 부족 시 비상 보급권 활용' },
+  tool_T12: { cat: '도구', title: 'T12 거울', what: '좌우가 뒤집힌 뒷면 글씨를 바로 비춰 읽습니다.', how: '공구함에서 거울을 열어 반전된 문구를 확인하세요.', caution: '시간 5분 소모 · 동일 화물 재열람 무료' },
+  tool_T13: { cat: '도구', title: 'T13 요오드·저울', what: '요오드 증기로 지문을 검출하고 저울로 무게를 비교합니다.', how: '지문 검출(₵5·5분·2회) 또는 무료 저울(8분)을 선택하세요.', caution: 'D27 감찰 시 요오드 봉인·저울 허용' },
+  tool_A01: { cat: '도구', title: 'A01 증기 개봉기', what: '이중 봉인 봉투를 증기로 열어 안쪽 쪽지를 꺼냅니다.', how: '증기 강도를 조절해 봉인을 천천히 분리하세요.', caution: '오래 대면 종이가 찢어집니다' },
 
   // 7 Ciphers / Hidden Layer Mechanics
   cipher_C01: { cat: '암호', title: '초성 시프트 암호 (C01)', what: '한글 초성을 자음 순서대로 한 칸씩 밀어 숨긴 암호입니다.', how: '다이얼을 지정 방향(예: 왼쪽 -1칸, ㄹ→ㄷ)으로 돌려 해독하세요.', caution: '해독 성공 시 숨은 증거가 수첩에 자동 기록됩니다' },
@@ -1139,6 +1225,19 @@ export function closeTopmostOverlay() {
     else top.classList.remove('active');
     return true;
   }
+  const workEl = $('screen-work');
+  if (workEl && workEl.classList.contains('meter-drawer-open')) {
+    workEl.classList.remove('meter-drawer-open');
+    const sb = document.getElementById('btn-meter-drawer');
+    if (sb) sb.classList.remove('active');
+    const lt = document.getElementById('overhaul-meter-toggle');
+    if (lt) lt.classList.remove('active');
+    return true;
+  }
+  if (runtime.state && runtime.state.rbDetailOpen) {
+    toggleRulebookDetail(false);
+    return true;
+  }
   return false;
 }
 
@@ -1179,5 +1278,16 @@ export function initModalFocusAndEsc() {
       e.preventDefault();
       first.focus();
     }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.isComposing || e.keyCode === 229 || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key !== 'z' && e.key !== 'Z') return;
+    const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    const work = document.getElementById('screen-work');
+    if (!work || !work.classList.contains('active')) return;
+    const zBtn = document.getElementById('btn-paper-zoom');
+    if (zBtn) { e.preventDefault(); zBtn.click(); }
   });
 }

@@ -30,7 +30,8 @@ import { evaluateAchievements, recordDecodedCipher } from './achievements.js';
 let _activeTool = null;
 let _activeCleanup = null;
 let _emptyNoteShownKey = null;
-let _trayTab = '전체';
+let _trayTab = '비추기';
+let _trayTabUserSet = false;
 let _recentTools = [];
 let _candleCtx = null;
 let _steamCtx = null;
@@ -406,7 +407,11 @@ export function openNotebookModal() {
 function getOrderedUnlockedTools(inv) {
   const unlocked = (inv.unlockedTools || []).filter(id => INSPECTION_TOOLS[id]);
   if (unlocked.length <= 4) return unlocked;
-  if (_trayTab !== '전체') return unlocked.filter(id => INSPECTION_TOOLS[id].category === _trayTab);
+  const effectiveTab = _trayTabUserSet ? _trayTab : '비추기';
+  if (effectiveTab !== '전체') {
+    const filtered = unlocked.filter(id => INSPECTION_TOOLS[id].category === effectiveTab);
+    if (filtered.length > 0) return filtered;
+  }
   const rec = _recentTools.filter(id => unlocked.includes(id));
   const rest = unlocked.filter(id => !rec.includes(id));
   return rec.concat(rest);
@@ -423,37 +428,29 @@ function getToolCostLabel(toolId, cargo, s) {
   return parts.join(' · ');
 }
 
+const TOOL_SPRITE_MAP = Object.freeze({
+  T01: 'assets/ui/tool_t01.webp',
+  T02: 'assets/ui/tool_t02.webp',
+  T03: 'assets/ui/tool_t03.webp',
+  T04: 'assets/ui/tool_t04.webp',
+  T05: 'assets/ui/tool_t05.webp',
+  T06: 'assets/ui/tool_t06.webp',
+  T07: 'assets/ui/tool_t07.webp',
+  T08: 'assets/ui/tool_t08.webp',
+  T09: 'assets/ui/tool_t09.webp',
+  A01: 'assets/ui/tool_a01.webp',
+  T10: 'assets/ui/tool_t10.webp',
+  T11: 'assets/ui/tool_t11.webp',
+  T12: 'assets/ui/tool_t12.webp',
+  T13: 'assets/ui/tool_t13.webp'
+});
+
 function renderToolIcon(toolId) {
-  const SPRITE_MAP = {
-    T01: 'assets/ui/tool_t01.webp',
-    T02: 'assets/ui/tool_t02.webp',
-    T03: 'assets/ui/tool_t03.webp',
-    T05: 'assets/ui/tool_t05.webp',
-    T06: 'assets/ui/tool_t06.webp',
-    T07: 'assets/ui/tool_t07.webp',
-    T08: 'assets/ui/tool_t08.webp',
-    T09: 'assets/ui/tool_t09.webp'
-  };
-  if (SPRITE_MAP[toolId]) {
-    return '<img src="' + SPRITE_MAP[toolId] + '" alt="" class="tool-sprite-img" draggable="false">';
+  const src = TOOL_SPRITE_MAP[toolId];
+  if (src) {
+    return '<img src="' + src + '" alt="" class="tool-sprite-img" draggable="false">';
   }
-  if (toolId === 'T02') {
-    return '<svg width="20" height="20" viewBox="0 0 28 28"><rect x="4" y="10" width="14" height="8" rx="2" fill="#3B2563" stroke="#C4B5FD" stroke-width="1.8"/><polygon points="18,11 26,6 26,22 18,17" fill="rgba(167,139,250,0.48)"/></svg>';
-  }
-  if (toolId === 'T01') return '🔍';
-  if (toolId === 'T03') return '▦';
-  if (toolId === 'T04') return '✒';
-  if (toolId === 'T05') return '🕯';
-  if (toolId === 'T06') return '📖';
-  if (toolId === 'T07') return '📏';
-  if (toolId === 'T08') return '♨';
-  if (toolId === 'T09') return '💡';
-  if (toolId === 'A01') return '💨';
-  if (toolId === 'T10') return '✎';
-  if (toolId === 'T11') return '💧';
-  if (toolId === 'T12') return '🪞';
-  if (toolId === 'T13') return '⚖';
-  return '•';
+  return '<img src="assets/ui/tool_t01.webp" alt="" class="tool-sprite-img" draggable="false">';
 }
 
 export function renderInspectionTray(containerEl, cargo, handlers = {}) {
@@ -474,11 +471,15 @@ export function renderInspectionTray(containerEl, cargo, handlers = {}) {
     return;
   }
 
+  const effectiveTab = allUnlocked.length <= 4 ? '전체' : (_trayTabUserSet ? _trayTab : '비추기');
   const tabsHtml = allUnlocked.length >= 4
-    ? '<div class="tray-tabs">' + ['전체', '비추기', '대조', '약품'].map(t =>
-        '<button type="button" class="tray-tab-btn' + (_trayTab === t ? ' active' : '') + '" data-tray-tab="' + t + '">' + t + '</button>'
-      ).join('') + '</div>'
-    : '';
+    ? '<div class="tray-tabs">' + ['비추기', '대조', '약품', '전체'].map(t => {
+        const cnt = t === '전체' ? allUnlocked.length : allUnlocked.filter(id => INSPECTION_TOOLS[id].category === t).length;
+        return '<button type="button" class="tray-tab-btn' + (effectiveTab === t ? ' active' : '') + '" data-tray-tab="' + t + '">' + t + (t === '전체' ? '' : ' ' + cnt) + '</button>';
+      }).join('')
+      + '<button id="btn-open-notebook" class="tray-notebook-btn" type="button">수첩 (' + inv.notebook.length + ')</button>'
+      + '</div>'
+    : '<div class="tray-tabs"><span class="tray-tab-label">조사 도구 · ' + allUnlocked.length + '종</span><button id="btn-open-notebook" class="tray-notebook-btn" type="button">수첩 (' + inv.notebook.length + ')</button></div>';
 
   const newlyUnlocked = Array.isArray(dObj && dObj.toolsUnlocked) ? dObj.toolsUnlocked : [];
 
@@ -502,13 +503,12 @@ export function renderInspectionTray(containerEl, cargo, handlers = {}) {
       + badge
       + '<span class="tool-icon-uv" aria-hidden="true">' + renderToolIcon(tid) + '</span>'
       + '<span class="tool-name">' + escapeHtml(spec.name) + '</span>'
-      + '<span class="tool-cost">' + escapeHtml(banned ? '감찰 봉인' : getToolCostLabel(tid, cargo, s)) + '</span>'
+      + '<span class="tool-cost">' + escapeHtml(banned ? '봉인' : getToolCostLabel(tid, cargo, s)) + '</span>'
       + '</button>';
   }).join('');
 
   containerEl.innerHTML =
-    '<div class="tray-section-head"><span>조사 도구 · ' + allUnlocked.length + '종</span><button id="btn-open-notebook" class="tray-notebook-btn" type="button">수첩 (' + inv.notebook.length + ')</button></div>'
-    + tabsHtml
+    tabsHtml
     + '<div class="tray-tools-grid' + (allUnlocked.length >= 2 ? ' multi' : '') + '">' + cardsHtml + '</div>'
     + '<div class="tray-hint">' + (_activeTool ? 'Esc 취소 · 종이에 대어 조사하세요' : '드래그하거나 클릭해 조사하세요') + '</div>';
 
@@ -517,6 +517,7 @@ export function renderInspectionTray(containerEl, cargo, handlers = {}) {
 
   containerEl.querySelectorAll('[data-tray-tab]').forEach(tb => {
     tb.addEventListener('click', () => {
+      _trayTabUserSet = true;
       _trayTab = tb.dataset.trayTab;
       renderInspectionTray(containerEl, cargo, handlers);
     });
@@ -547,7 +548,9 @@ export function renderInspectionTray(containerEl, cargo, handlers = {}) {
           dragging = true;
           ghost = document.createElement('div');
           ghost.className = 'tool-drag-ghost';
-          ghost.textContent = (INSPECTION_TOOLS[tid] && INSPECTION_TOOLS[tid].name) || tid;
+          const tName = (INSPECTION_TOOLS[tid] && INSPECTION_TOOLS[tid].name) || tid;
+          const tSrc = TOOL_SPRITE_MAP[tid] || 'assets/ui/tool_t01.webp';
+          ghost.innerHTML = '<img src="' + tSrc + '" alt="" draggable="false"><span>' + escapeHtml(tName) + '</span>';
           document.body.appendChild(ghost);
         }
         if (ghost) {
@@ -951,7 +954,7 @@ function attachCandlePanel(paperEl, cargo, { onJudgmentAction, spendGameMinutes,
   const panel = document.createElement('div');
   panel.className = 'candle-panel';
   panel.innerHTML =
-    '<div class="candle-head"><span>🕯 촛불 가열 (T05)</span><span id="candle-timer">' + elapsed.toFixed(1) + 's / ' + burnSec.toFixed(1) + 's</span></div>'
+    '<div class="candle-head"><span>촛불 가열 (T05)</span><span id="candle-timer">' + elapsed.toFixed(1) + 's / ' + burnSec.toFixed(1) + 's</span></div>'
     + '<div class="candle-bar"><div id="candle-fill" class="candle-fill" style="width:' + Math.min(100, (elapsed / burnSec) * 100).toFixed(1) + '%"></div></div>'
     + '<div class="candle-btns">'
     + '<button id="btn-candle-hold" type="button" class="btn-secondary">눌러서 가열 (떼면 멈춤)</button>'
@@ -1218,7 +1221,7 @@ function attachSteamPanel(paperEl, cargo, { onJudgmentAction, spendGameMinutes, 
   const panel = document.createElement('div');
   panel.className = 'steam-panel';
   panel.innerHTML =
-    '<div class="candle-head"><span>💨 증기 개봉기 (A01)</span><span id="steam-timer">' + elapsed.toFixed(1) + 's / ' + tearSec.toFixed(1) + 's</span></div>'
+    '<div class="candle-head"><span>증기 개봉기 (A01)</span><span id="steam-timer">' + elapsed.toFixed(1) + 's / ' + tearSec.toFixed(1) + 's</span></div>'
     + '<div class="candle-bar"><div id="steam-fill" class="candle-fill steam-fill" style="width:' + Math.min(100, (elapsed / tearSec) * 100).toFixed(1) + '%"></div></div>'
     + '<div class="candle-btns">'
     + '<button id="btn-steam-hold" type="button" class="btn-secondary">눌러서 증기 쐬기</button>'
@@ -1371,7 +1374,7 @@ function attachPencilPanel(paperEl, cargo, { onJudgmentAction, spendGameMinutes,
 
   const render = () => {
     if (cs.damage.pencilTorn) {
-      panel.innerHTML = '<div class="candle-head"><span>✎ 연필 문지르기 (T10)</span><span>손상됨</span></div>'
+      panel.innerHTML = '<div class="candle-head"><span>연필 문지르기 (T10)</span><span>손상됨</span></div>'
         + '<div class="candle-note">뒷면이 찢어져 더 문지를 수 없습니다. (이미 수첩에 기록된 단서는 유지)</div>';
       return;
     }
@@ -1388,7 +1391,7 @@ function attachPencilPanel(paperEl, cargo, { onJudgmentAction, spendGameMinutes,
     }).join('');
     const revealed = layer && hasRevealedLayer(cargo, layer.id, s);
     panel.innerHTML =
-      '<div class="candle-head"><span>✎ 연필 문지르기 (T10)</span><span>' + (revealed ? '해독됨' : '서로 다른 3구역 필요') + '</span></div>'
+      '<div class="candle-head"><span>연필 문지르기 (T10)</span><span>' + (revealed ? '해독됨' : '서로 다른 3구역 필요') + '</span></div>'
       + assembleHtml
       + '<div class="pencil-grid">' + zonesHtml + '</div>'
       + (revealed && layer ? '<div class="stencil-result">뒷면 글씨: <strong>' + escapeHtml(layer.content) + '</strong></div>' : '')
