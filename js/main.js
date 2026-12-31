@@ -64,7 +64,8 @@ import {
   deliverCurrentCargoNow,
   advanceD1Guide,
   finishD1Guide,
-  cancelRedactMode
+  cancelRedactMode,
+  turnCargoPage
 } from './work.js';
 
 function loadCjsModule(src, reqMap) {
@@ -472,10 +473,12 @@ function bindModalAndSettingsEvents() {
   $('btn-hud-sticky').addEventListener('click', () => {
     runtime.state.stickyOpen = !runtime.state.stickyOpen;
     $('sticky-note-panel').classList.toggle('open', runtime.state.stickyOpen);
+    updateWorkHUD();
   });
   $('btn-sticky-hide').addEventListener('click', () => {
     runtime.state.stickyOpen = false;
     $('sticky-note-panel').classList.remove('open');
+    updateWorkHUD();
   });
   try { $('sticky-note-area').value = localStorage.getItem(STORAGE_KEYS.STICKY) || ''; } catch {}
   $('sticky-note-area').addEventListener('input', e => {
@@ -671,6 +674,10 @@ function bindKeyboardShortcuts() {
       e.preventDefault();
       if (isD3OverhaulActive(s) && s.stamped) deliverCurrentCargoNow();
       else toggleCompareMode();
+    } else if (e.key === 'ArrowLeft' || e.key === '[') {
+      if (turnCargoPage(-1)) e.preventDefault();
+    } else if (e.key === 'ArrowRight' || e.key === ']') {
+      if (turnCargoPage(1)) e.preventDefault();
     } else if (e.key === 'm' || e.key === 'M') {
       if (isD3OverhaulActive(s) && $('screen-work')) {
         $('screen-work').classList.add('meter-drawer-open');
@@ -678,6 +685,13 @@ function bindKeyboardShortcuts() {
         if (mt) mt.classList.add('active');
         const sm = document.getElementById('btn-meter-drawer');
         if (sm) sm.classList.add('active');
+        const mr = $('meter-row');
+        if (mr) {
+          mr.classList.remove('meter-pulse');
+          void mr.offsetWidth;
+          mr.classList.add('meter-pulse');
+          setTimeout(() => mr.classList.remove('meter-pulse'), 650);
+        }
       }
       runMeasurement(e.shiftKey ? 'fine' : 'fast');
     }

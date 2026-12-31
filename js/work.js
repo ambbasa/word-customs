@@ -285,6 +285,9 @@ export function startWorkShift(opts = {}) {
   $('hud-insp-pill').style.display = INSPECTOR_DAYS_SET.has(s.day) ? 'inline-flex' : 'none';
   $('hud-surge-pill').style.display = SURGE_DAYS.has(s.day) ? 'inline-flex' : 'none';
   $('hud-quota-pill').style.display = isLinguistActive() ? 'inline-flex' : 'none';
+  if ($('billboard-ad') && isD3OverhaulActive(s)) {
+    $('billboard-ad').textContent = '바람';
+  }
 
   const activeTermsCount = runtime.LEX.activeTerms(s.day, currentPhase()).length;
   if (activeTermsCount >= 2) s.meterTarget = 'AUTO';
@@ -728,6 +731,8 @@ export function callNextVisitor(opts = {}) {
   s.compareFirst = null;
   s.compareMarked = {};
   s.dilemmaOpen = false;
+  cargo._pageIdx = 0;
+  cargo._seenPages = { 0: true };
   if (isD3OverhaulActive(s)) SFX.setAmbienceDucked(cargo.id === 'D3-5');
 
   $('meter-probe').textContent = '(낱말 클릭)';
@@ -856,13 +861,141 @@ function renderStampOverlay(st) {
   return '<div class="stamp-mark edit wobble' + extraCls + '" style="' + posStyle + '">' + (cb ? '◆ ' : '') + '수정</div>';
 }
 
-function renderCargoBodyHtml(c) {
-  const s = runtime.state;
-  const parts = c.body.split(/(\s+)/);
+function tokenizeBodyWithGlobalIds(bodyText) {
+  const parts = String(bodyText || '').split(/(\s+)/);
+  const tokens = [];
   let tokenIdx = 0;
-  return parts.map((p, idx) => {
-    if (/^\s+$/.test(p)) return p;
-    const tid = tokenIdx++;
+  let prevWasNewline = true;
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i];
+    if (!p) continue;
+    if (/^\s+$/.test(p)) {
+      tokens.push({ raw: p, tid: -1, isSpace: true, isLineStart: false });
+      prevWasNewline = p.includes('\n');
+    } else {
+      tokens.push({ raw: p, tid: tokenIdx++, isSpace: false, isLineStart: prevWasNewline });
+      prevWasNewline = false;
+    }
+  }
+  return tokens;
+}
+
+function splitChunkTextRanges(text, maxChars = 110, maxLines = 4) {
+  const lines = text.split('\n');
+  if (lines.length > maxLines) {
+    const ranges = [];
+    let buf = [];
+    let bufLen = 0;
+    for (const ln of lines) {
+      const addLen = (buf.length ? 1 : 0) + ln.length;
+      if (buf.length > 0 && (buf.length >= maxLines || (bufLen + addLen > 120 && buf.length >= 2))) {
+        ranges.push(buf.join('\n'));
+        buf = [ln];
+        bufLen = ln.length;
+      } else {
+        buf.push(ln);
+        bufLen += addLen;
+      }
+    }
+    if (buf.length) ranges.push(buf.join('\n'));
+    return ranges;
+  }
+  // Single paragraph or <=4 lines with length > 95: split by sentence boundary first, then space
+  const sentences = text.match(/[^.?!\n]+(?:[.?!]+["'”’)]*|\n|$)/g) || [text];
+  const rawPages = [];
+  let cur = '';
+  const pushOrSplitLong = (seg) => {
+    const sSeg = seg.trim();
+    if (!sSeg) return;
+    if (sSeg.length <= maxChars) {
+      if (!cur) cur = sSeg;
+      else if ((cur.length + 1 + sSeg.length) <= maxChars) cur += ' ' + sSeg;
+      else { rawPages.push(cur); cur = sSeg; }
+      return;
+    }
+    if (cur) { rawPages.push(cur); cur = ''; }
+    const words = sSeg.split(/\s+/);
+    let wCur = '';
+    for (const w of words) {
+      if (!wCur) wCur = w;
+      else if (wCur.length + 1 + w.length <= maxChars) wCur += ' ' + w;
+      else { rawPages.push(wCur); wCur = w; }
+    }
+    if (wCur) cur = wCur;
+  };
+  for (const sSeg of sentences) pushOrSplitLong(sSeg);
+  if (cur) rawPages.push(cur);
+  // Balance tiny tail fragment if only 2 pages and tail < 22 chars
+  if (rawPages.length >= 2 && rawPages[rawPages.length - 1].length < 22) {
+    const last = rawPages.pop();
+    rawPages[rawPages.length - 1] += ' ' + last;
+  }
+  return rawPages.length ? rawPages : [text];
+}
+
+export function paginateCargoBody(cargo) {
+  const body = String((cargo && cargo.body) || '');
+  const lineCount = body.split('\n').length;
+  const allTokens = tokenizeBodyWithGlobalIds(body);
+  if (body.length <= 95 && lineCount <= 4) {
+    return [{ index: 0, text: body, tokens: allTokens }];
+  }
+  const maxTarget = lineCount > 4 ? 115 : Math.max(90, Math.min(115, Math.ceil(body.length / Math.ceil(body.length / 108))));
+  const chunks = splitChunkTextRanges(body, maxTarget, 4);
+  const pages = [];
+  let tCursor = 0;
+  for (let pi = 0; pi < chunks.length; pi++) {
+    const chunkText = chunks[pi];
+    const chunkNonSpace = chunkText.split(/\s+/).filter(Boolean);
+    const pTokens = [];
+    // Advance past any leading whitespace separating previous page from this one
+    while (tCursor < allTokens.length && allTokens[tCursor].isSpace) tCursor++;
+    for (let wi = 0; wi < chunkNonSpace.length && tCursor < allTokens.length; wi++) {
+      // Include internal whitespace between tokens inside the same page
+      if (wi > 0 && tCursor < allTokens.length && allTokens[tCursor].isSpace) {
+        pTokens.push(allTokens[tCursor++]);
+      }
+      if (tCursor < allTokens.length && !allTokens[tCursor].isSpace) {
+        pTokens.push(allTokens[tCursor++]);
+      }
+    }
+    pages.push({ index: pi, text: chunkText, tokens: pTokens });
+  }
+  // Safety: never lose trailing tokens if regex spacing differed
+  while (tCursor < allTokens.length) {
+    const rem = allTokens[tCursor++];
+    if (!rem.isSpace && pages.length > 0) {
+      pages[pages.length - 1].tokens.push({ raw: ' ', tid: -1, isSpace: true, isLineStart: false });
+      pages[pages.length - 1].tokens.push(rem);
+    }
+  }
+  return pages.length ? pages : [{ index: 0, text: body, tokens: allTokens }];
+}
+
+export function turnCargoPage(delta) {
+  const s = runtime.state;
+  const c = s.currentCargo;
+  if (!c || !s.envelopeOpened) return false;
+  const pages = paginateCargoBody(c);
+  if (pages.length <= 1) return false;
+  const cur = Math.max(0, Math.min(pages.length - 1, Number(c._pageIdx) || 0));
+  const next = Math.max(0, Math.min(pages.length - 1, cur + delta));
+  if (next === cur) return false;
+  c._pageIdx = next;
+  if (!c._seenPages || typeof c._seenPages !== 'object') c._seenPages = { 0: true };
+  c._seenPages[next] = true;
+  SFX.paperUnfold();
+  renderDeskCargo({ pageTurn: true });
+  return true;
+}
+
+function renderCargoBodyHtml(c, activePageTokens = null) {
+  const s = runtime.state;
+  const tokens = activePageTokens || tokenizeBodyWithGlobalIds(c.body);
+  return tokens.map(tk => {
+    if (tk.isSpace) return tk.raw;
+    const tid = tk.tid;
+    const p = tk.raw;
     const edited = c.edits[tid];
     const cls = ['word-token'];
     if (s.probeWord === p) cls.push('selected-probe');
@@ -870,11 +1003,8 @@ function renderCargoBodyHtml(c) {
     if (edited) cls.push(edited.redacted ? 'redacted-ok' : 'edited-ok');
 
     let display = edited ? escapeHtml(edited.surface) : escapeHtml(p);
-    if (s.highlightFirst && !edited && p.length > 0) {
-      const prevPart = idx > 0 ? parts[idx - 1] : '';
-      if (tid === 0 || (prevPart && prevPart.includes('\n'))) {
-        display = '<span class="first-char-hl">' + escapeHtml(p[0]) + '</span>' + escapeHtml(p.slice(1));
-      }
+    if (s.highlightFirst && !edited && p.length > 0 && tk.isLineStart) {
+      display = '<span class="first-char-hl">' + escapeHtml(p[0]) + '</span>' + escapeHtml(p.slice(1));
     }
     const titleAttr = edited ? (' title="원문: ' + escapeHtml(p) + ' → 수정: ' + escapeHtml(edited.surface) + ' (보존율 ' + edited.P + '%)"') : '';
     return '<span class="' + cls.join(' ') + '" data-tid="' + tid + '" data-raw="' + escapeHtml(p) + '"' + titleAttr + '>' + display + '</span>';
@@ -1106,6 +1236,23 @@ function bindDeskCargoEvents(surf, c) {
   if ($('btn-commit-redact-stamp')) $('btn-commit-redact-stamp').addEventListener('click', commitRedactStamp);
   if ($('btn-cancel-redact')) $('btn-cancel-redact').addEventListener('click', cancelRedactMode);
   if ($('btn-return-cargo')) $('btn-return-cargo').addEventListener('click', () => { recordProceduralAction(); deliverCurrentCargoNow(); });
+  if ($('btn-page-prev')) $('btn-page-prev').addEventListener('click', (e) => { e.stopPropagation(); turnCargoPage(-1); });
+  if ($('btn-page-next')) $('btn-page-next').addEventListener('click', (e) => { e.stopPropagation(); turnCargoPage(1); });
+  if ($('btn-page-corner')) $('btn-page-corner').addEventListener('click', (e) => { e.stopPropagation(); turnCargoPage(1); });
+
+  const auxCol = surf.querySelector('.desk-aux-col');
+  if (auxCol) {
+    const auxCards = auxCol.querySelectorAll('.decl-card, .permit-card, .seal-card, .insert-note-card, .late-check-card, .cipher-panel');
+    auxCards.forEach(card => {
+      card.addEventListener('click', (e) => {
+        if (s.compareMode) return;
+        if (e.target && e.target.closest && e.target.closest('button, input, textarea, select, .compare-target')) return;
+        const wasFocused = card.classList.contains('aux-focused');
+        auxCards.forEach(x => x.classList.remove('aux-focused'));
+        if (!wasFocused) card.classList.add('aux-focused');
+      });
+    });
+  }
 
   // GDD v5 §2.5: 판정(도장) 뒤 종이를 위로 밀어 창구에 즉시 전달할 수 있다.
   if (s.stamped) bindPaperSwipeDelivery();
@@ -1147,7 +1294,7 @@ function handleD30RewriteChoice(c) {
   triggerD30Ending('D');
 }
 
-export function renderDeskCargo() {
+export function renderDeskCargo(opts = {}) {
   const s = runtime.state;
   const c = s.currentCargo;
   if (!c) return;
@@ -1190,23 +1337,49 @@ export function renderDeskCargo() {
       + '</div><div id="inline-edit-msg" class="inline-edit-msg"></div></div>'
     : '';
 
+  const pages = paginateCargoBody(c);
+  const totalPages = pages.length;
+  const pageIdx = Math.max(0, Math.min(totalPages - 1, Number(c._pageIdx) || 0));
+  c._pageIdx = pageIdx;
+  if (!c._seenPages || typeof c._seenPages !== 'object') c._seenPages = { 0: true };
+  c._seenPages[pageIdx] = true;
+  const unseenIdx = [];
+  for (let pi = 0; pi < totalPages; pi++) { if (!c._seenPages[pi]) unseenIdx.push(pi + 1); }
+
+  const pagerHtml = totalPages > 1
+    ? '<div class="paper-pager" aria-label="편지지 쪽 넘김">'
+      + '<button type="button" id="btn-page-prev" class="pager-btn" ' + (pageIdx <= 0 ? 'disabled' : '') + ' title="이전 쪽 (←)">◀</button>'
+      + '<span class="pager-info">' + (pageIdx + 1) + '/' + totalPages + '쪽</span>'
+      + (unseenIdx.length > 0 ? '<span class="page-unread-dot">' + unseenIdx[0] + '쪽 미열람</span>' : '')
+      + '<button type="button" id="btn-page-next" class="pager-btn" ' + (pageIdx >= totalPages - 1 ? 'disabled' : '') + ' title="다음 쪽 (→)">▶</button>'
+      + '</div>'
+      + (pageIdx < totalPages - 1 ? '<button type="button" id="btn-page-corner" class="page-corner-fold" aria-label="다음 쪽으로 넘기기" title="접힌 모서리 클릭 — 다음 쪽으로 넘기기 (→)"></button>' : '')
+    : '';
+
   const foldCls = c.fold === 'left-top' ? 'fold-corner-lt' : (c.fold === 'right-top' ? 'fold-corner-rt' : '');
   const mediaCls = String(c.kind || '').includes('엽서') ? ' media-postcard' : '';
+  const multiCls = (totalPages > 1 ? ' is-multipage' : '') + (opts && opts.pageTurn ? ' page-turning' : '');
   const revTag = c._phase === 'after' ? '<span class="meta-chip" style="border-color:var(--stamp-deny);color:var(--stamp-deny);">개정 후</span>' : '';
   const sealTag = (s.day >= 18 && c.seal)
-    ? '<span class="meta-chip badge-seal" title="정상 관인이 찍힌 공문서는 R12 면제, 위조 관인은 R08 압수">🏛 관인 서류 (R12 확인)</span>'
+    ? '<span class="meta-chip badge-seal" title="정상 관인이 찍힌 공문서는 R12 면제, 위조 관인은 R08 압수">관인 서류 (R12)</span>'
     : '';
   const acrosticTag = ((s.day >= 23 || (s.day === 22 && c._phase === 'after')) && String(c.body || '').includes('\n'))
-    ? '<span class="meta-chip badge-acrostic" title="형광펜(H)으로 각 행 첫 글자 세로 읽기를 확인하세요">↕ 여러 줄 (형광펜 세로 읽기)</span>'
+    ? '<span class="meta-chip badge-acrostic" title="형광펜(H)으로 각 행 첫 글자 세로 읽기를 확인하세요">↕ 여러 줄</span>'
     : '';
   const r15Tag = isMeasureRequired(c)
     ? (c._measured
         ? '<span class="meta-chip" style="border-color:#2ECC71;color:#167A42;font-weight:700;">✓ 측정 완료 (R15)</span>'
-        : '<span class="meta-chip" style="border-color:var(--stamp-deny);color:var(--stamp-deny);font-weight:700;">⚠ 측정 의무 (R15)<button id="btn-r15-quick-scan" class="r15-scan-btn" title="R15 의무 규정 준수용 신속 로그 스캔">⚡ 신속 검증(' + GAME_CONFIG.R15_QUICK_SCAN_MINS + '분)</button></span>')
+        : '<span class="meta-chip" style="border-color:var(--stamp-deny);color:var(--stamp-deny);font-weight:700;">측정 의무 (R15)<button id="btn-r15-quick-scan" class="r15-scan-btn" title="R15 의무 규정 준수용 신속 로그 스캔">신속 검증(' + GAME_CONFIG.R15_QUICK_SCAN_MINS + '분)</button></span>')
     : '';
 
-  surf.innerHTML =
-    '<div class="desk-docs-wrap"><div id="cargo-paper" class="cargo-paper ' + foldCls + mediaCls + '">'
+  const insertsHtml = renderAttachedInsertsHtml(c, s);
+  const lateCheckHtml = renderLateCheckCardHtml(c, s);
+  const subDocsHtml = renderSubDocsHtml(c);
+  const auxContent = subDocsHtml + insertsHtml + lateCheckHtml;
+  const hasAux = !!auxContent;
+  const barsHtml = renderDeskBarsHtml(c);
+
+  const paperHtml = '<div id="cargo-paper" class="cargo-paper ' + foldCls + mediaCls + multiCls + '">'
     + (s.stamped ? renderStampOverlay(s.stamped) : '')
     + '<div class="cargo-meta-bar">'
     + '<span class="' + mkMetaCls('kind') + '" data-cmp-side="doc" data-cmp-key="kind">종류: <strong>' + escapeHtml(c.kind) + '</strong></span>'
@@ -1214,13 +1387,16 @@ export function renderDeskCargo() {
     + '<span class="' + mkMetaCls('origin') + '" data-cmp-side="doc" data-cmp-key="origin">발신: <strong>' + escapeHtml(c.origin) + '</strong></span>'
     + '<span class="' + mkMetaCls('pages') + '" data-cmp-side="doc" data-cmp-key="pages">실물: <strong>' + escapeHtml(c.pages) + '쪽</strong></span>'
     + revTag + sealTag + acrosticTag + r15Tag + '</div>'
-    + '<div class="cargo-body ' + (c.format === 'printed' ? 'printed' : 'handwriting') + '">' + renderCargoBodyHtml(c) + '</div>'
-    + renderHiddenLayerCueHtml(c, s)
-    + renderAttachedInsertsHtml(c, s)
-    + renderLateCheckCardHtml(c, s)
-    + inlineEditHtml + '</div>'
-    + renderSubDocsHtml(c)
-    + renderDeskBarsHtml(c)
+    + '<div class="cargo-body ' + (c.format === 'printed' ? 'printed' : 'handwriting') + '">' + renderCargoBodyHtml(c, pages[pageIdx].tokens) + '</div>'
+    + (pageIdx === totalPages - 1 ? renderHiddenLayerCueHtml(c, s) : '')
+    + pagerHtml
+    + inlineEditHtml + '</div>';
+
+  surf.innerHTML =
+    '<div class="desk-docs-wrap' + (hasAux ? ' has-aux' : '') + '">'
+    + '<div class="desk-main-col">' + paperHtml + '</div>'
+    + (hasAux ? '<div class="desk-aux-col">' + auxContent + '</div>' : '')
+    + (barsHtml ? '<div class="desk-bars-row">' + barsHtml + '</div>' : '')
     + '</div>';
 
   if (isD3OverhaulActive(s)) {

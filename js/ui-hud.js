@@ -1,6 +1,6 @@
 'use strict';
 
-import { PORTRAIT_MAP, PORTRAIT_EXPRESSIONS, RULES_META } from './config.js';
+import { PORTRAIT_MAP, PORTRAIT_EXPRESSIONS, RULES_META, INSPECTOR_DAYS_SET, SURGE_DAYS } from './config.js';
 import { SFX } from './sfx.js';
 import { runtime, loadProgress , loadSeenGuides, saveSeenGuides } from './state.js';
 import {
@@ -307,6 +307,19 @@ export function syncOverhaulWorkChrome() {
   if (shelfMeterBtn && !shelfMeterBtn.dataset.bound) {
     shelfMeterBtn.dataset.bound = '1';
     shelfMeterBtn.addEventListener('click', () => {
+      const isDesktopDocked = typeof window !== 'undefined' && window.innerWidth > 760 && active;
+      if (isDesktopDocked) {
+        const mr = $('meter-row');
+        if (mr) {
+          mr.classList.remove('meter-pulse');
+          void mr.offsetWidth;
+          mr.classList.add('meter-pulse');
+          setTimeout(() => mr.classList.remove('meter-pulse'), 650);
+        }
+        const inp = $('meter-direct-input');
+        if (inp) inp.focus();
+        return;
+      }
       work.classList.toggle('meter-drawer-open');
       const isOpen = work.classList.contains('meter-drawer-open');
       shelfMeterBtn.classList.toggle('active', isOpen);
@@ -426,7 +439,24 @@ export function updateWorkHUD() {
     $('hud-quota-pill').style.display = isLinguistActive() ? 'inline-flex' : 'none';
     $('hud-quota').textContent = Math.max(0, s.dayMeasureQuota - s.dayMeasureUsed) + '/' + s.dayMeasureQuota;
   }
-  $('rack-edit-quota').textContent = s.day >= 23 ? ('수정 잔여 ' + Math.max(0, 4 - s.dayEditsUsed) + '/4') : '';
+  const quotaEl = $('rack-edit-quota');
+  if (quotaEl) {
+    const showQ = s.day >= 23;
+    quotaEl.textContent = showQ ? ('수정 잔여 ' + Math.max(0, 4 - s.dayEditsUsed) + '/4') : '';
+    quotaEl.classList.toggle('active', showQ);
+  }
+  const lampInsp = $('lamp-insp');
+  const lampRev = $('lamp-rev');
+  const lampSurge = $('lamp-surge');
+  const lampFault = $('lamp-fault');
+  if (lampInsp) lampInsp.classList.toggle('lit', INSPECTOR_DAYS_SET.has(s.day));
+  if (lampRev) lampRev.classList.toggle('lit', !!s.revisionArrived);
+  if (lampSurge) lampSurge.classList.toggle('lit', SURGE_DAYS.has(s.day));
+  if (lampFault) lampFault.classList.toggle('lit', (s.meterBrokenUntil > s.clockMins) || (s.dayWarnings > 0));
+  const stickyBtn = $('btn-hud-sticky');
+  if (stickyBtn) {
+    stickyBtn.classList.toggle('sticky-danger', INSPECTOR_DAYS_SET.has(s.day) && !!s.stickyOpen);
+  }
   updateClockUI();
 }
 

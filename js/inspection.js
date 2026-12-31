@@ -30,7 +30,8 @@ import { evaluateAchievements, recordDecodedCipher } from './achievements.js';
 let _activeTool = null;
 let _activeCleanup = null;
 let _emptyNoteShownKey = null;
-let _trayTab = '전체';
+let _trayTab = '비추기';
+let _trayTabUserSet = false;
 let _recentTools = [];
 let _candleCtx = null;
 let _steamCtx = null;
@@ -406,7 +407,11 @@ export function openNotebookModal() {
 function getOrderedUnlockedTools(inv) {
   const unlocked = (inv.unlockedTools || []).filter(id => INSPECTION_TOOLS[id]);
   if (unlocked.length <= 4) return unlocked;
-  if (_trayTab !== '전체') return unlocked.filter(id => INSPECTION_TOOLS[id].category === _trayTab);
+  const effectiveTab = _trayTabUserSet ? _trayTab : '비추기';
+  if (effectiveTab !== '전체') {
+    const filtered = unlocked.filter(id => INSPECTION_TOOLS[id].category === effectiveTab);
+    if (filtered.length > 0) return filtered;
+  }
   const rec = _recentTools.filter(id => unlocked.includes(id));
   const rest = unlocked.filter(id => !rec.includes(id));
   return rec.concat(rest);
@@ -466,11 +471,15 @@ export function renderInspectionTray(containerEl, cargo, handlers = {}) {
     return;
   }
 
+  const effectiveTab = allUnlocked.length <= 4 ? '전체' : (_trayTabUserSet ? _trayTab : '비추기');
   const tabsHtml = allUnlocked.length >= 4
-    ? '<div class="tray-tabs">' + ['전체', '비추기', '대조', '약품'].map(t =>
-        '<button type="button" class="tray-tab-btn' + (_trayTab === t ? ' active' : '') + '" data-tray-tab="' + t + '">' + t + '</button>'
-      ).join('') + '</div>'
-    : '';
+    ? '<div class="tray-tabs">' + ['비추기', '대조', '약품', '전체'].map(t => {
+        const cnt = t === '전체' ? allUnlocked.length : allUnlocked.filter(id => INSPECTION_TOOLS[id].category === t).length;
+        return '<button type="button" class="tray-tab-btn' + (effectiveTab === t ? ' active' : '') + '" data-tray-tab="' + t + '">' + t + (t === '전체' ? '' : ' ' + cnt) + '</button>';
+      }).join('')
+      + '<button id="btn-open-notebook" class="tray-notebook-btn" type="button">수첩 (' + inv.notebook.length + ')</button>'
+      + '</div>'
+    : '<div class="tray-tabs"><span class="tray-tab-label">조사 도구 · ' + allUnlocked.length + '종</span><button id="btn-open-notebook" class="tray-notebook-btn" type="button">수첩 (' + inv.notebook.length + ')</button></div>';
 
   const newlyUnlocked = Array.isArray(dObj && dObj.toolsUnlocked) ? dObj.toolsUnlocked : [];
 
@@ -494,13 +503,12 @@ export function renderInspectionTray(containerEl, cargo, handlers = {}) {
       + badge
       + '<span class="tool-icon-uv" aria-hidden="true">' + renderToolIcon(tid) + '</span>'
       + '<span class="tool-name">' + escapeHtml(spec.name) + '</span>'
-      + '<span class="tool-cost">' + escapeHtml(banned ? '감찰 봉인' : getToolCostLabel(tid, cargo, s)) + '</span>'
+      + '<span class="tool-cost">' + escapeHtml(banned ? '봉인' : getToolCostLabel(tid, cargo, s)) + '</span>'
       + '</button>';
   }).join('');
 
   containerEl.innerHTML =
-    '<div class="tray-section-head"><span>조사 도구 · ' + allUnlocked.length + '종</span><button id="btn-open-notebook" class="tray-notebook-btn" type="button">수첩 (' + inv.notebook.length + ')</button></div>'
-    + tabsHtml
+    tabsHtml
     + '<div class="tray-tools-grid' + (allUnlocked.length >= 2 ? ' multi' : '') + '">' + cardsHtml + '</div>'
     + '<div class="tray-hint">' + (_activeTool ? 'Esc 취소 · 종이에 대어 조사하세요' : '드래그하거나 클릭해 조사하세요') + '</div>';
 
@@ -509,6 +517,7 @@ export function renderInspectionTray(containerEl, cargo, handlers = {}) {
 
   containerEl.querySelectorAll('[data-tray-tab]').forEach(tb => {
     tb.addEventListener('click', () => {
+      _trayTabUserSet = true;
       _trayTab = tb.dataset.trayTab;
       renderInspectionTray(containerEl, cargo, handlers);
     });

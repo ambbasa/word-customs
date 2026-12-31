@@ -723,3 +723,43 @@ test('Milestone 1 Diegetic Asset Overhaul: 3-layer stage, 14 tools, keepsakes, f
   }
   assert.ok(!/[🔍✒🕯📖📏♨💡💨✎💧🪞⚖]/u.test(insp), 'Tool emoji fallback must be removed from js/inspection.js');
 });
+
+test('5-Zone 2080s Overhaul & Multi-Page Letter Flipping', async () => {
+  const { paginateCargoBody } = await imp('js/work.js');
+  assert.equal(typeof paginateCargoBody, 'function', 'paginateCargoBody must be exported');
+
+  // 1) Short cargo stays 1 page
+  const shortRes = paginateCargoBody({ id: 'SHORT', body: '제주에 와 보니 바람이 자유롭다. 사랑하는 사람과 다음엔 같이 오자.' });
+  assert.equal(shortRes.length, 1, 'Short cargo must remain 1 page');
+
+  // 2) R11 4-line poems stay 1 page unbroken
+  for (const fn of ['D12.json', 'D23.json', 'D03.json', 'D29.json']) {
+    const dayObj = JSON.parse(fs.readFileSync(path.join(root, 'stages/days', fn), 'utf8'));
+    for (const cid of ['D12-3', 'D23-2']) {
+      const c = (dayObj.cargos || []).find(x => x.id === cid);
+      if (c) assert.equal(paginateCargoBody(c).length, 1, `${cid} 4-line cargo must stay 1 page`);
+    }
+    for (const cid of ['D3-5', 'D29-3']) {
+      const c = (dayObj.cargos || []).find(x => x.id === cid);
+      if (c) {
+        const pgs = paginateCargoBody(c);
+        assert.ok(pgs.length >= 2, `${cid} long letter must split into >= 2 pages, got ${pgs.length}`);
+        const tids = pgs.flatMap(p => p.tokens.filter(t => !t.isSpace).map(t => t.tid));
+        const expectedTotal = String(c.body).split(/\s+/).filter(Boolean).length;
+        assert.equal(tids.length, expectedTotal, `${cid} total non-space tokens must match`);
+        for (let i = 0; i < tids.length; i++) {
+          assert.equal(tids[i], i, `${cid} global tid must be contiguous at ${i}`);
+        }
+      }
+    }
+  }
+
+  // 3) Assets, HTML line limit, lamp bar, CSS docked meter & pager rules
+  const shellPath = path.join(root, 'assets/ui/console_meter_shell.webp');
+  assert.ok(fs.existsSync(shellPath) && fs.statSync(shellPath).size > 2000, 'console_meter_shell.webp missing');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.ok(html.split('\n').length < 500, `index.html must stay < 500 lines (got ${html.split('\n').length})`);
+  assert.ok(html.includes('id="pilot-lamp-bar"') && html.includes('id="lamp-insp"'), 'Pilot lamp bar markup missing');
+  const css = fs.readFileSync(path.join(root, 'css/game-ui.css'), 'utf8');
+  assert.ok(css.includes('console_meter_shell.webp') && css.includes('.paper-pager') && css.includes('.pilot-lamp-bar'), '5-Zone CSS rules missing');
+});
