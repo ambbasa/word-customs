@@ -52,11 +52,6 @@ export function showScreen(id) {
   $(id).classList.add('active');
   if (id !== 'screen-work') document.body.classList.remove('d30-final');
   document.body.classList.toggle('d3-overhaul-active', id === 'screen-work' && isD3OverhaulActive());
-  if (id === 'screen-work') {
-    ensureStageHomographyObserver();
-    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => syncStageHomographies());
-    else syncStageHomographies();
-  }
 }
 
 // 14차 P2-6: 타이틀 "이어하기" 진행 상황 한 줄을 저장 스냅샷 값으로 갱신한다.
@@ -307,14 +302,6 @@ export function syncOverhaulWorkChrome() {
     if (plates) rack.insertBefore(tray, plates);
     else rack.appendChild(tray);
   }
-  const existingTray = document.getElementById('overhaul-tray');
-  if (existingTray && !existingTray.dataset.homogBound) {
-    existingTray.dataset.homogBound = '1';
-    existingTray.addEventListener('click', () => {
-      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => syncStageHomographies());
-      else syncStageHomographies();
-    });
-  }
 
   const shelfMeterBtn = document.getElementById('btn-meter-drawer');
   if (shelfMeterBtn && !shelfMeterBtn.dataset.bound) {
@@ -390,9 +377,6 @@ export function syncOverhaulWorkChrome() {
     if (progPlate) progPlate.textContent = '처리 ' + (s.dayProcessed || 0) + '/' + total;
     renderQueueSilhouettes(Math.max(0, total - s.queueIndex - (s.currentCargo ? 1 : 0)));
   }
-  ensureStageHomographyObserver();
-  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => syncStageHomographies());
-  else syncStageHomographies();
 }
 
 export function bouncePaper() {
@@ -474,8 +458,6 @@ export function updateWorkHUD() {
     stickyBtn.classList.toggle('sticky-danger', INSPECTOR_DAYS_SET.has(s.day) && !!s.stickyOpen);
   }
   updateClockUI();
-  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => syncStageHomographies());
-  else syncStageHomographies();
 }
 
 export function updateToolButtons() {
@@ -666,7 +648,7 @@ function dialTextWidth(str) {
 
 export function renderMeterDial(res, effLVal, baseLVal) {
   const svg = $('meter-dial-svg');
-  const cx = 145, cy = 86, rOut = 65, rIn = 18;
+  const cx = 146, cy = 94, rOut = 72, rIn = 22;
   let bandPath = '';
   if (res) {
     const [x1, y1] = polarPt(cx, cy, rOut, res.min);
@@ -680,77 +662,83 @@ export function renderMeterDial(res, effLVal, baseLVal) {
       + ' A ' + rIn + ' ' + rIn + ' 0 0 0 ' + x4.toFixed(1) + ' ' + y4.toFixed(1)
       + ' Z" fill="' + bandColor + '" stroke="#E6EDF3" stroke-width="1.2"/>';
   }
-  const [el1, ey1] = polarPt(cx, cy, rIn, effLVal);
+  const isAnalogShell = typeof document !== 'undefined' && document.getElementById('screen-work')?.classList.contains('d3-overhaul');
+  const [el1, ey1] = polarPt(cx, cy, isAnalogShell ? 52 : rIn, effLVal);
   const [el2, ey2] = polarPt(cx, cy, rOut + 5, effLVal);
   let baseLine = '';
   if (baseLVal !== effLVal) {
-    const [bl1, by1] = polarPt(cx, cy, rIn, baseLVal);
+    const [bl1, by1] = polarPt(cx, cy, isAnalogShell ? 52 : rIn, baseLVal);
     const [bl2, by2] = polarPt(cx, cy, rOut + 5, baseLVal);
-    baseLine = '<line x1="' + bl1.toFixed(1) + '" y1="' + by1.toFixed(1) + '" x2="' + bl2.toFixed(1) + '" y2="' + by2.toFixed(1) + '" stroke="#F4B942" stroke-width="1.6" stroke-dasharray="3 2.5" opacity="0.85"/>';
+    baseLine = '<line x1="' + bl1.toFixed(1) + '" y1="' + by1.toFixed(1) + '" x2="' + bl2.toFixed(1) + '" y2="' + by2.toFixed(1) + '" stroke="#F4B942" stroke-width="1.8" stroke-dasharray="3 2.5" opacity="0.88"/>';
   }
-  const [nx, ny] = polarPt(cx, cy, rOut - 4, res ? res.displayed : 0);
+  const [nx, ny] = polarPt(cx, cy, rOut - 5, res ? res.displayed : 0);
   const rangeLabel = res ? ('구간 ' + res.min + '~' + res.max) : ('경계 L' + effLVal);
 
-  // 꼭대기 눈금은 50(0·100과 같은 눈금 색). 경계 L 라벨은 고정 위치가 아니라 빨간 경계선(effLVal) 끝을 따라간다.
-  const effTxt = 'L' + effLVal + (baseLVal !== effLVal ? ' (원래 ' + baseLVal + ')' : '');
-  const effW = dialTextWidth(effTxt);
+  const effTxt = String(effLVal);
   const [lx0, ly0] = polarPt(cx, cy, rOut + 12, effLVal);
-  let lAnchor = 'middle';
-  let lx = lx0;
-  if (lx0 >= cx + 8) { lAnchor = 'start'; lx = Math.min(lx0, 282 - effW); }
-  else if (lx0 <= cx - 8) { lAnchor = 'end'; lx = Math.max(lx0, 10 + effW); }
-  else { lx = Math.max(10 + effW / 2, Math.min(282 - effW / 2, lx0)); }
-  const ly = Math.max(ly0, 16);
-  const showTick50 = !(effLVal >= 46 && effLVal <= 54);
-  const showTick0 = effLVal > 8;
-  const showTick100 = effLVal < 92;
-
-  const isAnalogShell = typeof document !== 'undefined' && document.getElementById('screen-work')?.classList.contains('d3-overhaul');
+  const lx = lx0;
+  const ly = Math.max(ly0, 14);
+  const lAnchor = lx0 >= cx + 8 ? 'start' : (lx0 <= cx - 8 ? 'end' : 'middle');
   const [d1x, d1y] = polarPt(cx, cy, rOut, effLVal);
   const [d2x, d2y] = polarPt(cx, cy, rOut, 100);
-  const [d3x, d3y] = polarPt(cx, cy, rOut - 11, 100);
-  const [d4x, d4y] = polarPt(cx, cy, rOut - 11, effLVal);
+  const [d3x, d3y] = polarPt(cx, cy, rOut - 10, 100);
+  const [d4x, d4y] = polarPt(cx, cy, rOut - 10, effLVal);
   const dangerArc = isAnalogShell
     ? '<path d="M ' + d1x.toFixed(1) + ' ' + d1y.toFixed(1)
       + ' A ' + rOut + ' ' + rOut + ' 0 0 1 ' + d2x.toFixed(1) + ' ' + d2y.toFixed(1)
       + ' L ' + d3x.toFixed(1) + ' ' + d3y.toFixed(1)
-      + ' A ' + (rOut - 11) + ' ' + (rOut - 11) + ' 0 0 0 ' + d4x.toFixed(1) + ' ' + d4y.toFixed(1)
-      + ' Z" fill="rgba(224,71,53,0.78)" stroke="none"/>'
+      + ' A ' + (rOut - 10) + ' ' + (rOut - 10) + ' 0 0 0 ' + d4x.toFixed(1) + ' ' + d4y.toFixed(1)
+      + ' Z" fill="rgba(220,62,48,0.88)" stroke="none"/>'
     : '';
-  const tickColor = isAnalogShell ? '#132025' : '#647B91';
-  const lblColor = isAnalogShell ? '#101B20' : '#9CB0C4';
-  const needleColor = isAnalogShell ? '#10171B' : '#F8FAFC';
-  const effLabelColor = isAnalogShell ? '#8F1912' : '#FCA5A5';
-  const effStroke = isAnalogShell ? '#A8D8CA' : '#0B1117';
+  const tickColor = isAnalogShell ? '#111E22' : '#647B91';
+  const lblColor = isAnalogShell ? '#0F1C20' : '#9CB0C4';
+  const needleColor = isAnalogShell ? '#0E171B' : '#F8FAFC';
+  const effLabelColor = isAnalogShell ? '#991B1B' : '#FCA5A5';
+  const effStroke = isAnalogShell ? '#B6E0D3' : '#0B1117';
   const bgSvg = isAnalogShell
     ? dangerArc
     : '<rect x="6" y="4" width="280" height="112" rx="5" fill="#0B1117"/>'
-      + '<path d="M 103.5 86 A 41.5 41.5 0 0 1 186.5 86" fill="none" stroke="#182430" stroke-width="47"/>';
+      + '<path d="M 103.5 94 A 42.5 42.5 0 0 1 188.5 94" fill="none" stroke="#182430" stroke-width="46"/>';
   const arcTrack = isAnalogShell
-    ? '<path d="M 80 86 A 65 65 0 0 1 210 86" fill="none" stroke="#152328" stroke-width="2.2"/>'
-      + '<path d="M 96 86 A 49 49 0 0 1 194 86" fill="none" stroke="#1E3136" stroke-width="1" stroke-dasharray="2 3"/>'
-      + '<text x="145" y="66" font-size="18" font-weight="900" letter-spacing="1.8" fill="#101B1F" text-anchor="middle" opacity="0.88">NULL</text>'
-    : '<path d="M 80 86 A 65 65 0 0 1 210 86" fill="none" stroke="#3E5266" stroke-width="2"/>'
-      + '<path d="M 127 86 A 18 18 0 0 1 163 86" fill="none" stroke="#3E5266" stroke-width="1.6"/>';
+    ? '<path d="M ' + (cx - rOut) + ' ' + cy + ' A ' + rOut + ' ' + rOut + ' 0 0 1 ' + (cx + rOut) + ' ' + cy + '" fill="none" stroke="#112024" stroke-width="2.4"/>'
+      + '<path d="M ' + (cx - rOut + 15) + ' ' + cy + ' A ' + (rOut - 15) + ' ' + (rOut - 15) + ' 0 0 1 ' + (cx + rOut - 15) + ' ' + cy + '" fill="none" stroke="#1C3136" stroke-width="1" stroke-dasharray="2 3"/>'
+      + '<text x="' + cx + '" y="68" font-size="22" font-weight="900" letter-spacing="2" fill="#0E1B1F" text-anchor="middle" opacity="0.9">NULL</text>'
+    : '<path d="M ' + (cx - rOut) + ' ' + cy + ' A ' + rOut + ' ' + rOut + ' 0 0 1 ' + (cx + rOut) + ' ' + cy + '" fill="none" stroke="#3E5266" stroke-width="2"/>'
+      + '<path d="M ' + (cx - rIn) + ' ' + cy + ' A ' + rIn + ' ' + rIn + ' 0 0 1 ' + (cx + rIn) + ' ' + cy + '" fill="none" stroke="#3E5266" stroke-width="1.6"/>';
+
+  const tickVals = [0, 20, 40, 50, 80, 100];
+  let ticksSvg = '';
+  for (const tv of tickVals) {
+    const [t1x, t1y] = polarPt(cx, cy, rOut, tv);
+    const [t2x, t2y] = polarPt(cx, cy, rOut - 9, tv);
+    ticksSvg += '<line x1="' + t1x.toFixed(1) + '" y1="' + t1y.toFixed(1) + '" x2="' + t2x.toFixed(1) + '" y2="' + t2y.toFixed(1) + '" stroke="' + tickColor + '" stroke-width="2"/>';
+    if (Math.abs(tv - effLVal) >= 8 || !isAnalogShell) {
+      const [tx, ty] = polarPt(cx, cy, rOut + 11, tv);
+      const anc = tv < 42 ? 'end' : (tv > 58 ? 'start' : 'middle');
+      const dyOff = tv === 50 ? 2 : 3.5;
+      ticksSvg += '<text x="' + tx.toFixed(1) + '" y="' + (ty + dyOff).toFixed(1) + '" font-size="10.5" font-weight="900" fill="' + lblColor + '" text-anchor="' + anc + '">' + tv + '</text>';
+    }
+  }
+  const sideBadge = isAnalogShell
+    ? '<text x="278" y="88" font-size="11.5" font-weight="900" fill="#183032" text-anchor="end">경계</text>'
+      + '<text x="278" y="106" font-size="15.5" font-weight="900" fill="#8F1D14" text-anchor="end">L' + effLVal + '</text>'
+      + (baseLVal !== effLVal ? '<text x="278" y="117" font-size="8.5" font-weight="800" fill="#5B3B0C" text-anchor="end">(원래 ' + baseLVal + ')</text>' : '')
+      + (res ? '<text x="14" y="112" font-size="11" font-weight="900" fill="#0F2024">' + rangeLabel + '</text>' : '')
+    : '<text x="' + cx + '" y="113" font-size="10.5" font-weight="800" fill="' + lblColor + '" text-anchor="middle">' + rangeLabel + '</text>';
 
   svg.innerHTML =
     '<g>'
     + bgSvg
     + bandPath
     + arcTrack
-    + '<line x1="80" y1="86" x2="91" y2="86" stroke="' + tickColor + '" stroke-width="2.2"/>'
-    + '<line x1="145" y1="21" x2="145" y2="32" stroke="' + tickColor + '" stroke-width="2.2"/>'
-    + '<line x1="210" y1="86" x2="199" y2="86" stroke="' + tickColor + '" stroke-width="2.2"/>'
+    + ticksSvg
     + baseLine
-    + '<line x1="' + el1.toFixed(1) + '" y1="' + ey1.toFixed(1) + '" x2="' + el2.toFixed(1) + '" y2="' + ey2.toFixed(1) + '" stroke="#DC3A2A" stroke-width="3.2"/>'
-    + '<line x1="' + cx + '" y1="' + cy + '" x2="' + nx.toFixed(1) + '" y2="' + ny.toFixed(1) + '" stroke="' + needleColor + '" stroke-width="2.8" stroke-linecap="round"/>'
-    + '<circle cx="' + cx + '" cy="' + cy + '" r="5.5" fill="' + (isAnalogShell ? '#1A2428' : '#35F2A0') + '" stroke="' + (isAnalogShell ? '#CBE8DF' : '#0B1117') + '" stroke-width="1.8"/>'
+    + '<line x1="' + el1.toFixed(1) + '" y1="' + ey1.toFixed(1) + '" x2="' + el2.toFixed(1) + '" y2="' + ey2.toFixed(1) + '" stroke="#C8281D" stroke-width="3.2"/>'
+    + '<line x1="' + cx + '" y1="' + cy + '" x2="' + nx.toFixed(1) + '" y2="' + ny.toFixed(1) + '" stroke="' + needleColor + '" stroke-width="3.2" stroke-linecap="round"/>'
+    + '<circle cx="' + cx + '" cy="' + cy + '" r="6" fill="' + (isAnalogShell ? '#142024' : '#35F2A0') + '" stroke="' + (isAnalogShell ? '#D1ECE4' : '#0B1117') + '" stroke-width="2"/>'
     + '</g>'
-    + '<text x="145" y="109" font-size="10.5" font-weight="800" fill="' + lblColor + '" text-anchor="middle">' + rangeLabel + '</text>'
-    + (showTick50 ? '<text x="145" y="16" font-size="10" font-weight="800" fill="' + lblColor + '" text-anchor="middle">50</text>' : '')
-    + (showTick0 ? '<text x="72" y="89" font-size="9.5" font-weight="800" fill="' + lblColor + '" text-anchor="end">0</text>' : '')
-    + (showTick100 ? '<text x="218" y="89" font-size="9.5" font-weight="800" fill="' + lblColor + '">100</text>' : '')
-    + '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" font-size="10.5" font-weight="900" fill="' + effLabelColor + '" text-anchor="' + lAnchor + '" stroke="' + effStroke + '" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke">' + effTxt + '</text>';
+    + '<text x="' + lx.toFixed(1) + '" y="' + (ly + 2).toFixed(1) + '" font-size="11" font-weight="900" fill="' + effLabelColor + '" text-anchor="' + lAnchor + '" stroke="' + effStroke + '" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">' + effTxt + '</text>'
+    + sideBadge;
 
   runtime.state.lastMeterRes = { res, effLVal, baseLVal };
   if (runtime.state.meterView === 'radar') renderSemanticRadar(res, effLVal);
@@ -897,21 +885,15 @@ function renderRulebookSummaryBoard(ph) {
   const { ENGINE, LEX, DAYS_DATA, state: s } = runtime;
   const d = DAYS_DATA[s.day] || {};
 
-  // 1) 오늘의 통제어 & 경계선 (NEW 상단)
   const terms = [...getActiveTermsList()].sort((a, b) => {
     const aN = (LEX.TERMS[a] && LEX.TERMS[a].startDay === s.day) ? 1 : 0;
     const bN = (LEX.TERMS[b] && LEX.TERMS[b].startDay === s.day) ? 1 : 0;
     return bN - aN;
   });
-  const termChips = terms.map(t => {
-    const info = LEX.TERMS[t];
-    const isNew = info.startDay === s.day;
-    const bL = LEX.baseL(t, s.day, ph);
-    return '<span class="pin-chip' + (isNew ? ' is-new' : '') + '">' + (isNew ? '<b>NEW</b> ' : '') + escapeHtml(t) + ' <em>L' + bL + '</em></span>';
-  }).join('');
-  const zoneNote = (s.day >= 7 && s.day <= 19) ? '<div class="pin-sub">※ 제3구역 발신: 감정어 제외 경계선 -10</div>' : '';
+  const hasNewTerm = terms.some(t => LEX.TERMS[t] && LEX.TERMS[t].startDay === s.day);
+  const minL = terms.length ? Math.min(...terms.map(t => LEX.baseL(t, s.day, ph))) : 70;
+  const zoneTag = (s.day >= 7 && s.day <= 19) ? ' · 3구역-10' : '';
 
-  // 2) 오늘의 핵심 규칙 · 개정 (최대 4개 요약, NEW 최우선)
   const activeRules = RULES_META
     .filter(r => ENGINE.RULE_DAY[r.id] <= s.day)
     .sort((a, b) => {
@@ -920,26 +902,27 @@ function renderRulebookSummaryBoard(ph) {
       if (bNew !== aNew) return bNew - aNew;
       return ENGINE.RULE_DAY[b.id] - ENGINE.RULE_DAY[a.id];
     });
-  const topRules = activeRules.slice(0, 4).map(r => {
-    const isNew = ENGINE.RULE_DAY[r.id] === s.day;
-    return '<div class="pin-rule-row' + (isNew ? ' is-new' : '') + '">'
-      + (isNew ? '<span class="rb-new-tag">NEW</span>' : '')
-      + '<strong>' + r.id + '</strong> ' + escapeHtml(r.name)
-      + '</div>';
-  }).join('');
-  const revHtml = (d.revision && s.revisionArrived)
-    ? '<div class="rb-sub rb-rev-block"><span class="rb-rev-tag">개정</span> [' + escapeHtml(d.revision.at || '') + '] ' + escapeHtml((d.revision.items || []).join(' ')) + '</div>'
-    : '';
+  const topRule = activeRules[0];
+  const hasNewRule = !!(topRule && ENGINE.RULE_DAY[topRule.id] === s.day);
+  const hasRev = !!(d.revision && s.revisionArrived);
+  const ruleTopLine = topRule ? ((hasNewRule ? 'NEW ' : '') + topRule.id + ' ' + topRule.name) : ('규칙 ' + activeRules.length + '종');
+  const ruleBotLine = hasRev
+    ? ('긴급 개정 · ' + (d.revision.at || '적용 중'))
+    : (s.day >= 23 ? ('수정 ' + Math.max(0, 4 - s.dayEditsUsed) + '/4') : ('전체 규칙 ' + activeRules.length + '종'));
 
-  // 3) 공문 공개 예시 (무료 참값)
-  const exHtml = d.noticeExamples
-    ? '<div class="pin-example-text">' + escapeHtml(d.noticeExamples) + '</div>'
-    : '<div class="pin-sub">오늘 별도 공개 예시 없음</div>';
+  const exTop = d.noticeExamples ? '공문 예시' : '오늘 공문';
+  const exBot = d.noticeExamples ? '무료 참값 보기' : '규칙집에서 확인';
 
   return '<div class="pinboard-cards">'
-    + '<div class="rb-card pin-card"><div class="rb-card-head"><span>① 오늘의 통제어</span><span class="rb-sub">D' + s.day + '</span></div><div class="pin-chip-wrap">' + (termChips || '<span class="pin-sub">없음</span>') + '</div>' + zoneNote + '</div>'
-    + '<div class="rb-card pin-card"><div class="rb-card-head"><span>② 핵심 규칙 · 개정</span><span class="rb-sub">상위 ' + Math.min(4, activeRules.length) + '/' + activeRules.length + '</span></div>' + revHtml + '<div class="pin-rule-list">' + topRules + '</div></div>'
-    + '<div class="rb-card pin-card pin-card-ex"><div class="rb-card-head"><span>③ 공문 공개 예시</span><span class="rb-sub">무료 참값</span></div>' + exHtml + '</div>'
+    + '<button type="button" class="rb-card pin-card pin-ticker-btn' + (hasNewTerm ? ' is-new' : '') + '" data-open-rb-tab="terms" title="클릭하여 통제어 목록 펼치기 [R]">'
+    + '<span class="ticker-top">' + (hasNewTerm ? '<span class="rb-new-tag">NEW</span> ' : '') + '통제어 ' + terms.length + '종</span>'
+    + '<span class="ticker-bot">최하 L' + minL + zoneTag + '</span></button>'
+    + '<button type="button" class="rb-card pin-card pin-ticker-btn pin-ticker-rule' + ((hasNewRule || hasRev) ? ' is-new' : '') + '" data-open-rb-tab="rules" title="클릭하여 규칙 목록 펼치기 [R]">'
+    + '<span class="ticker-top">' + escapeHtml(ruleTopLine) + '</span>'
+    + '<span class="ticker-bot">' + escapeHtml(ruleBotLine) + '</span></button>'
+    + '<button type="button" class="rb-card pin-card pin-ticker-btn pin-card-ex" data-open-rb-tab="notices" title="클릭하여 공문 공개 예시 보기 [R]">'
+    + '<span class="ticker-top">' + exTop + '</span>'
+    + '<span class="ticker-bot">' + exBot + '</span></button>'
     + '</div>';
 }
 
@@ -957,16 +940,18 @@ export function renderRulebook() {
   if (col) col.classList.toggle('pinboard-mode', !isDetail);
   if (col) col.classList.toggle('detail-mode', isDetail);
   if (tabsBar) tabsBar.style.display = isDetail ? 'flex' : 'none';
-  if (btnLabel) btnLabel.textContent = isDetail ? '요약 보드로 [R]' : '상세 규칙집 [R]';
+  if (btnLabel) btnLabel.textContent = isDetail ? '요약으로 [R]' : '규칙집 [R]';
 
   if (!isDetail) {
     box.innerHTML = renderRulebookSummaryBoard(ph);
-    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => syncStageHomographies());
-    else syncStageHomographies();
+    box.querySelectorAll('[data-open-rb-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        s.rbTab = btn.dataset.openRbTab || 'terms';
+        toggleRulebookDetail(true);
+      });
+    });
     return;
   }
-  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => syncStageHomographies());
-  else syncStageHomographies();
 
   document.querySelectorAll('.rb-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
 
@@ -1294,206 +1279,7 @@ export function initModalFocusAndEsc() {
       first.focus();
     }
   });
-}
 
-/* ==========================================================================
-   Phase 4: Dynamic 4-Corner Projective Homography Engine (CSS matrix3d)
-   Glues trapezoidal 2D DOM surfaces pixel-exact onto stage_booth_interior.webp
-   at any desktop viewport (> 760px); clears transforms on mobile (<= 760px).
-   ========================================================================== */
-const STAGE_QUADS = Object.freeze({
-  billboard:    [[29.8, 29.8], [36.2, 25.3], [36.2, 30.4], [29.8, 33.8]],
-  pinboard:     [[84.8, 31.2], [96.6, 35.2], [96.6, 59.2], [84.8, 51.4]],
-  dial:         [[57.2, 55.6], [66.2, 55.4], [67.2, 62.9], [58.0, 63.1]],
-  slit:         [[58.1, 63.8], [67.3, 63.4], [67.8, 66.8], [58.6, 67.2]],
-  keycaps:      [[67.9, 54.9], [81.4, 54.4], [83.6, 65.6], [69.4, 66.2]],
-  editLcd:      [[59.2, 71.4], [66.4, 70.8], [67.8, 76.2], [60.2, 76.8]],
-  drawerTabs:   [[60.6, 80.6], [88.6, 77.8], [89.4, 80.8], [61.1, 83.6]],
-  drawerBays:   [[62.6, 84.4], [91.4, 80.8], [96.8, 93.8], [66.4, 98.6]],
-  speech:       [[28.2, 50.2], [43.2, 50.0], [44.6, 55.4], [28.8, 55.8]],
-  letterHasAux: [[6.2, 63.2],  [35.4, 63.2], [37.4, 86.4], [4.2, 86.4]],
-  letterSolo:   [[5.5, 62.5],  [40.2, 62.5], [42.6, 86.4], [3.8, 86.4]],
-  form87:       [[38.6, 63.4], [52.6, 64.0], [56.2, 86.2], [40.4, 86.0]]
-});
-
-function computeHomographyMatrix3d(w, h, dstPts) {
-  if (!Number.isFinite(w) || !Number.isFinite(h) || w < 2 || h < 2 || !dstPts || dstPts.length !== 4) return '';
-  const src = [[0, 0], [w, 0], [w, h], [0, h]];
-  const A = [];
-  for (let i = 0; i < 4; i++) {
-    const [x, y] = src[i];
-    const [X, Y] = dstPts[i];
-    A.push([x, y, 1, 0, 0, 0, -x * X, -y * X, X]);
-    A.push([0, 0, 0, x, y, 1, -x * Y, -y * Y, Y]);
-  }
-  const n = 8;
-  for (let col = 0; col < n; col++) {
-    let pivot = col;
-    let maxAbs = Math.abs(A[col][col]);
-    for (let r = col + 1; r < n; r++) {
-      const av = Math.abs(A[r][col]);
-      if (av > maxAbs) { maxAbs = av; pivot = r; }
-    }
-    if (maxAbs < 1e-10) return '';
-    if (pivot !== col) { const tmp = A[col]; A[col] = A[pivot]; A[pivot] = tmp; }
-    const diag = A[col][col];
-    for (let r = col + 1; r < n; r++) {
-      const f = A[r][col] / diag;
-      for (let c = col; c <= n; c++) A[r][c] -= f * A[col][c];
-    }
-  }
-  const xSol = new Array(n).fill(0);
-  for (let r = n - 1; r >= 0; r--) {
-    let sum = A[r][n];
-    for (let c = r + 1; c < n; c++) sum -= A[r][c] * xSol[c];
-    xSol[r] = sum / A[r][r];
-  }
-  const [a, b, c, d, e, f, g, hh] = xSol;
-  if (![a, b, c, d, e, f, g, hh].every(Number.isFinite)) return '';
-  const vals = [a, d, 0, g, b, e, 0, hh, 0, 0, 1, 0, c, f, 0, 1]
-    .map(v => Math.abs(v) < 1e-12 ? 0 : Number(v.toFixed(6)));
-  return 'matrix3d(' + vals.join(',') + ')';
-}
-
-function getUnTransformedOffsetInStage(el, stage) {
-  let ox = 0;
-  let oy = 0;
-  let p = el;
-  while (p && p !== stage) {
-    ox += p.offsetLeft - (p.scrollLeft || 0);
-    oy += p.offsetTop - (p.scrollTop || 0);
-    p = p.offsetParent;
-  }
-  if (p !== stage) return null;
-  return [ox, oy];
-}
-
-function clearElHomography(el) {
-  if (!el) return;
-  if (el.dataset.homogApplied || el.classList.contains('homog-2x')) {
-    el.classList.remove('homog-2x');
-    el.style.removeProperty('width');
-    el.style.removeProperty('height');
-    el.style.removeProperty('transform');
-    el.style.removeProperty('transform-origin');
-    delete el.dataset.homogApplied;
-  }
-}
-
-function applyQuadToEl(el, stage, quadPct, W, H, scale = 2) {
-  if (!el) return;
-  const dstStage = quadPct.map(([px, py]) => [(px / 100) * W, (py / 100) * H]);
-  const topW = Math.hypot(dstStage[1][0] - dstStage[0][0], dstStage[1][1] - dstStage[0][1]);
-  const botW = Math.hypot(dstStage[2][0] - dstStage[3][0], dstStage[2][1] - dstStage[3][1]);
-  const leftH = Math.hypot(dstStage[3][0] - dstStage[0][0], dstStage[3][1] - dstStage[0][1]);
-  const rightH = Math.hypot(dstStage[2][0] - dstStage[1][0], dstStage[2][1] - dstStage[1][1]);
-  const preW = Math.max(40, Math.round(((topW + botW) / 2) * scale));
-  const preH = Math.max(24, Math.round(((leftH + rightH) / 2) * scale));
-
-  el.classList.add('homog-2x');
-  el.style.setProperty('width', preW + 'px', 'important');
-  el.style.setProperty('height', preH + 'px', 'important');
-
-  const off = getUnTransformedOffsetInStage(el, stage);
-  if (!off) { clearElHomography(el); return; }
-  const [ox, oy] = off;
-  const dstLocal = dstStage.map(([x, y]) => [x - ox, y - oy]);
-  const mat = computeHomographyMatrix3d(preW, preH, dstLocal);
-  if (!mat) { clearElHomography(el); return; }
-  el.style.setProperty('transform-origin', '0 0', 'important');
-  el.style.setProperty('transform', mat, 'important');
-  el.dataset.homogApplied = '1';
-}
-
-export function syncStageHomographies() {
-  if (typeof document === 'undefined' || typeof window === 'undefined') return;
-  const stage = document.getElementById('booth-stage');
-  const work = document.getElementById('screen-work');
-  const billboardEl = document.querySelector('#window-strip #billboard');
-  const pinBinderEl = document.querySelector('#rulebook-col.pinboard-mode .rb-binder');
-  const anyBinderEl = document.querySelector('#rulebook-col .rb-binder');
-  const dialEl = document.querySelector('#meter-row .meter-dial-wrap');
-  const slitEl = document.querySelector('#meter-row .meter-readout');
-  const keycapsEl = document.querySelector('#meter-row .meter-left');
-  const editLcdEl = document.querySelector('.rack-top-bar');
-  const drawerTabsEl = document.querySelector('#overhaul-tray .tray-tabs');
-  const drawerGridEl = document.querySelector('#overhaul-tray .tray-tools-grid');
-  const speechEl = document.getElementById('visitor-speech');
-  const paperEl = document.getElementById('cargo-paper');
-  const auxColEl = document.querySelector('#desk-surface .desk-aux-col');
-
-  const allTargets = [billboardEl, anyBinderEl, dialEl, slitEl, keycapsEl, editLcdEl, drawerTabsEl, drawerGridEl, speechEl, paperEl, auxColEl];
-  if (window.innerWidth <= 760 || !stage || !work || !work.classList.contains('active') || stage.offsetWidth < 100 || stage.offsetHeight < 100) {
-    allTargets.forEach(clearElHomography);
-    return;
-  }
-
-  const W = stage.offsetWidth;
-  const H = stage.offsetHeight;
-
-  applyQuadToEl(billboardEl, stage, STAGE_QUADS.billboard, W, H);
-  if (pinBinderEl) applyQuadToEl(pinBinderEl, stage, STAGE_QUADS.pinboard, W, H);
-  else clearElHomography(anyBinderEl);
-
-  const meterLocked = document.getElementById('meter-row')?.classList.contains('locked');
-  if (!meterLocked) {
-    applyQuadToEl(dialEl, stage, STAGE_QUADS.dial, W, H);
-    applyQuadToEl(slitEl, stage, STAGE_QUADS.slit, W, H);
-    applyQuadToEl(keycapsEl, stage, STAGE_QUADS.keycaps, W, H);
-  } else {
-    clearElHomography(dialEl);
-    clearElHomography(slitEl);
-    clearElHomography(keycapsEl);
-  }
-
-  applyQuadToEl(editLcdEl, stage, STAGE_QUADS.editLcd, W, H);
-  applyQuadToEl(drawerTabsEl, stage, STAGE_QUADS.drawerTabs, W, H);
-
-  if (drawerGridEl && drawerGridEl.querySelectorAll('.tool-card').length <= 4) {
-    applyQuadToEl(drawerGridEl, stage, STAGE_QUADS.drawerBays, W, H);
-  } else {
-    clearElHomography(drawerGridEl);
-  }
-
-  applyQuadToEl(speechEl, stage, STAGE_QUADS.speech, W, H);
-
-  const skipPaperHomog = !paperEl
-    || paperEl.classList.contains('flat-zoom')
-    || !!paperEl.querySelector('.inline-edit-box')
-    || paperEl.dataset.swiping === '1';
-  if (!skipPaperHomog) {
-    const hasAux = !!document.querySelector('#desk-surface .desk-docs-wrap.has-aux');
-    applyQuadToEl(paperEl, stage, hasAux ? STAGE_QUADS.letterHasAux : STAGE_QUADS.letterSolo, W, H);
-  } else {
-    clearElHomography(paperEl);
-  }
-
-  const skipAuxHomog = !auxColEl || !!auxColEl.querySelector('.aux-focused');
-  if (!skipAuxHomog) {
-    applyQuadToEl(auxColEl, stage, STAGE_QUADS.form87, W, H);
-  } else {
-    clearElHomography(auxColEl);
-  }
-}
-
-let _homogObserverBound = false;
-let _homogRaf = 0;
-function _scheduleHomogSync() {
-  if (_homogRaf) return;
-  const run = () => { _homogRaf = 0; syncStageHomographies(); };
-  if (typeof requestAnimationFrame === 'function') _homogRaf = requestAnimationFrame(run);
-  else run();
-}
-
-export function ensureStageHomographyObserver() {
-  if (typeof document === 'undefined' || typeof window === 'undefined' || _homogObserverBound) return;
-  _homogObserverBound = true;
-  const stage = document.getElementById('booth-stage');
-  if (stage && typeof ResizeObserver !== 'undefined') {
-    const ro = new ResizeObserver(_scheduleHomogSync);
-    ro.observe(stage);
-  }
-  window.addEventListener('resize', _scheduleHomogSync);
   window.addEventListener('keydown', (e) => {
     if (e.isComposing || e.keyCode === 229 || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key !== 'z' && e.key !== 'Z') return;

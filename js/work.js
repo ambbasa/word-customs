@@ -80,8 +80,7 @@ import {
   renderMeterDial,
   renderRulebook,
   confirmModal,
-  triggerFirstTimeGuide,
-  syncStageHomographies
+  triggerFirstTimeGuide
 } from './ui-hud.js';
 import { addWarning, openSettlement, showEnding } from './day-cycle.js';
 import { playCutscene, getD30Cutscene } from './cutscene.js';
@@ -1181,7 +1180,6 @@ function bindPaperSwipeDelivery() {
     delete paper.dataset.swiping;
     paper.style.transition = 'transform 0.16s ease';
     paper.style.transform = '';
-    syncStageHomographies();
   };
   paper.addEventListener('pointercancel', () => {
     if (!down) return;
@@ -1254,7 +1252,6 @@ function bindDeskCargoEvents(surf, c) {
       $('btn-paper-zoom').classList.toggle('active', !!s._paperFlatZoom);
       $('btn-paper-zoom').textContent = s._paperFlatZoom ? '⤡' : '⤢';
       $('btn-paper-zoom').title = s._paperFlatZoom ? '책상 위로 내려놓기 (Z)' : '편지지 정면 확대/복귀 (Z)';
-      syncStageHomographies();
     });
   }
 
@@ -1268,7 +1265,6 @@ function bindDeskCargoEvents(surf, c) {
         const wasFocused = card.classList.contains('aux-focused');
         auxCards.forEach(x => x.classList.remove('aux-focused'));
         if (!wasFocused) card.classList.add('aux-focused');
-        syncStageHomographies();
       });
     });
   }
@@ -1445,8 +1441,6 @@ export function renderDeskCargo(opts = {}) {
 
   if (runtime.state.day >= 2) triggerFirstTimeGuide('ux_question', { targetSelector: '#btn-question' });
   bindDeskCargoEvents(surf, c);
-  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => syncStageHomographies());
-  else syncStageHomographies();
 }
 
 export function toggleCompareMode() {
